@@ -24,6 +24,7 @@ class RoutineListView(OrgMemberRequiredMixin, View):
             'title': 'Routines',
             'active': 'routines',
             'team': team,
+            'team_label': team.name if team else 'No team',
             'routines': routines,
             'routine': selected,
         })

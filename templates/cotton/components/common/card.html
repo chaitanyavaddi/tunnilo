@@ -9,7 +9,7 @@ stays visible.
 {% endcomment %}
 <section class="flex flex-col overflow-hidden rounded-card border border-border bg-surface {% if fills %}min-h-0 flex-1{% endif %} {{ class }}" {{ attrs }}>
   {% if title or actions %}
-    <div class="flex h-[--card-head-h] shrink-0 items-center justify-between py-0 pl-4 pr-3">
+    <div class="flex h-(--card-head-h) shrink-0 items-center justify-between py-0 pl-4 pr-3">
       <div class="flex min-w-0 items-center gap-2">
         <h2 class="m-0 truncate text-heading font-semibold text-ink">{{ title }}</h2>
         {% if count != '' and count != None %}<c-components.common.count-chip-slot>{{ count }}</c-components.common.count-chip-slot>{% endif %}

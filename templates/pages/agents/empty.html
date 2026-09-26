@@ -13,7 +13,7 @@
   </c-slot>
   <c-slot name="main">
     <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="[{'label': team.name|default:'No team'}, {'label':'Agents'}]" />
+      <c-components.common.breadcrumb :crumbs="[{'label': team_label}, {'label': 'Agents'}]" />
     </c-layouts.topbar>
     <c-layouts.page-content class="items-center justify-center">
       <c-components.common.empty-state title="No agents on this team yet" icon="bot"

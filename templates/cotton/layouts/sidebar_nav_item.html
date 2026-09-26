@@ -5,7 +5,7 @@ right. Light plum is the active state — "where you are", the same tint the
 selected agent and a selected table row use (DECISIONS section 9).
 {% endcomment %}
 <a href="{{ href }}" {% if active %}aria-current="page"{% endif %}
-   class="flex h-[--nav-row-h] items-center gap-2.5 rounded-field px-2.5 text-body no-underline
+   class="flex h-(--nav-row-h) items-center gap-2.5 rounded-field px-2.5 text-body no-underline
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}"
    {{ attrs }}>
   {% if icon %}<c-primitives.icon name="{{ icon }}" size="15" class="{% if active %}text-primary{% else %}text-muted{% endif %}" />{% endif %}

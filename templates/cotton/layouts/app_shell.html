@@ -12,7 +12,7 @@ Note the frame has no left padding. The rail sits flush against the window
 edge and the 10px gap only appears to its right, which is what makes the rail
 read as part of the frame rather than as a floating column.
 {% endcomment %}
-<div class="flex h-screen gap-0 bg-frame pl-0 pr-[--frame-pad] py-[--frame-pad] text-body text-text">
+<div class="flex h-screen gap-0 bg-frame pl-0 pr-(--frame-pad) py-(--frame-pad) text-body text-text">
   {{ sidebar_rail }}
   <div class="flex min-w-0 flex-1 overflow-hidden rounded-panel bg-surface">
     {{ sidebar }}

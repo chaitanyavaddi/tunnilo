@@ -9,7 +9,7 @@ Library are the sidebar's, and duplicating them would give the same
 destination two different "you are here" states.
 {% endcomment %}
 <nav aria-label="Teams and app"
-     class="flex w-[--rail-w] shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
+     class="flex w-(--rail-w) shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
 
   {% if workspace %}
   <a href="/" aria-label="{{ workspace.name }}"
@@ -21,10 +21,10 @@ destination two different "you are here" states.
 
   {% for team in teams %}
     {% if team.slug == active_team_slug %}
-      <a href="{{ team.url }}" aria-label="{{ team.name }}" aria-current="true"
+      <a href="{% url 'teams:set_current' team.slug %}" aria-label="{{ team.name }}" aria-current="true"
          class="flex size-10 items-center justify-center rounded-tile border-2 border-white bg-white text-small font-bold text-primary no-underline">{{ team.initials }}</a>
     {% else %}
-      <a href="{{ team.url }}" aria-label="{{ team.name }}"
+      <a href="{% url 'teams:set_current' team.slug %}" aria-label="{{ team.name }}"
          class="relative flex size-10 items-center justify-center rounded-tile bg-on-frame-tile text-small font-semibold text-accent-soft no-underline hover:bg-on-frame-active">
         {{ team.initials }}
         {% if team.unread %}

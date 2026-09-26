@@ -8,7 +8,7 @@ def favicon_svg(request):
     org = getattr(request, 'org', None)
     if org:
         letter = (org.name or 'A')[0].upper()
-        color = org.brand_primary or default_color
+        color = getattr(settings, 'BRAND_PRIMARY', default_color)
     else:
         letter = 'A'
         color = default_color

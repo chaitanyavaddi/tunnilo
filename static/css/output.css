@@ -354,6 +354,9 @@
   .mt-2 {
     margin-top: calc(var(--spacing) * 2);
   }
+  .mt-3 {
+    margin-top: calc(var(--spacing) * 3);
+  }
   .mt-\[18px\] {
     margin-top: 18px;
   }
@@ -448,6 +451,21 @@
     width: 38px;
     height: 38px;
   }
+  .h-\(--card-head-h\) {
+    height: var(--card-head-h);
+  }
+  .h-\(--nav-row-h\) {
+    height: var(--nav-row-h);
+  }
+  .h-\(--row-h\) {
+    height: var(--row-h);
+  }
+  .h-\(--table-head-h\) {
+    height: var(--table-head-h);
+  }
+  .h-\(--topbar-h\) {
+    height: var(--topbar-h);
+  }
   .h-4 {
     height: calc(var(--spacing) * 4);
   }
@@ -465,21 +483,6 @@
   }
   .h-12 {
     height: calc(var(--spacing) * 12);
-  }
-  .h-\[--card-head-h\] {
-    height: --card-head-h;
-  }
-  .h-\[--nav-row-h\] {
-    height: --nav-row-h;
-  }
-  .h-\[--row-h\] {
-    height: --row-h;
-  }
-  .h-\[--table-head-h\] {
-    height: --table-head-h;
-  }
-  .h-\[--topbar-h\] {
-    height: --topbar-h;
   }
   .h-\[18px\] {
     height: 18px;
@@ -514,29 +517,32 @@
   .min-h-9 {
     min-height: calc(var(--spacing) * 9);
   }
+  .min-h-\[30px\] {
+    min-height: 30px;
+  }
   .min-h-screen {
     min-height: 100vh;
   }
+  .w-\(--pane-w\) {
+    width: var(--pane-w);
+  }
+  .w-\(--pane-w-agent\) {
+    width: var(--pane-w-agent);
+  }
+  .w-\(--pane-w-routine\) {
+    width: var(--pane-w-routine);
+  }
+  .w-\(--pane-w-task\) {
+    width: var(--pane-w-task);
+  }
+  .w-\(--rail-w\) {
+    width: var(--rail-w);
+  }
+  .w-\(--sidebar-w\) {
+    width: var(--sidebar-w);
+  }
   .w-5 {
     width: calc(var(--spacing) * 5);
-  }
-  .w-\[--pane-w-agent\] {
-    width: --pane-w-agent;
-  }
-  .w-\[--pane-w-routine\] {
-    width: --pane-w-routine;
-  }
-  .w-\[--pane-w-task\] {
-    width: --pane-w-task;
-  }
-  .w-\[--pane-w\] {
-    width: --pane-w;
-  }
-  .w-\[--rail-w\] {
-    width: --rail-w;
-  }
-  .w-\[--sidebar-w\] {
-    width: --sidebar-w;
   }
   .w-\[26px\] {
     width: 26px;
@@ -675,6 +681,9 @@
   }
   .gap-3 {
     gap: calc(var(--spacing) * 3);
+  }
+  .gap-3\.5 {
+    gap: calc(var(--spacing) * 3.5);
   }
   .gap-4 {
     gap: calc(var(--spacing) * 4);
@@ -946,6 +955,9 @@
   .px-\[18px\] {
     padding-inline: 18px;
   }
+  .py-\(--frame-pad\) {
+    padding-block: var(--frame-pad);
+  }
   .py-0 {
     padding-block: 0px;
   }
@@ -976,9 +988,6 @@
   .py-10 {
     padding-block: calc(var(--spacing) * 10);
   }
-  .py-\[--frame-pad\] {
-    padding-block: --frame-pad;
-  }
   .py-\[3px\] {
     padding-block: 3px;
   }
@@ -990,6 +999,9 @@
   }
   .pt-5 {
     padding-top: calc(var(--spacing) * 5);
+  }
+  .pr-\(--frame-pad\) {
+    padding-right: var(--frame-pad);
   }
   .pr-2 {
     padding-right: calc(var(--spacing) * 2);
@@ -1005,9 +1017,6 @@
   }
   .pr-9 {
     padding-right: calc(var(--spacing) * 9);
-  }
-  .pr-\[--frame-pad\] {
-    padding-right: --frame-pad;
   }
   .pb-1 {
     padding-bottom: var(--spacing);
@@ -1117,6 +1126,10 @@
   .tracking-\[-0\.01em\] {
     --tw-tracking: -0.01em;
     letter-spacing: -0.01em;
+  }
+  .tracking-\[-0\.015em\] {
+    --tw-tracking: -0.015em;
+    letter-spacing: -0.015em;
   }
   .tracking-\[0\.06em\] {
     --tw-tracking: 0.06em;

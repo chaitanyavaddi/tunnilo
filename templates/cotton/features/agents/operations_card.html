@@ -1,5 +1,5 @@
 <c-vars :agent="None" :operations="[]" />
-<c-components.common.card title="Operations" count="{{ operations|length }}" :fills="True">
+<c-components.common.card title="Operations" count="{{ operations.count }}" :fills="True">
   <c-slot name="actions">
     <form method="post" action="{% url 'agents:operation_create' agent.slug %}">
       {% csrf_token %}

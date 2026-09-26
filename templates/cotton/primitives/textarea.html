@@ -7,7 +7,7 @@ dragged taller is a pane whose layout the user can break.
 <textarea name="{{ name }}" rows="{{ rows }}"
           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
           {% if label %}aria-label="{{ label }}"{% endif %}
-          class="w-full min-w-0 resize-none overflow-hidden font-sans text-body leading-5 text-ink outline-0 placeholder:text-faint
+          class="scroll-thin w-full min-w-0 resize-none overflow-y-auto font-sans text-body leading-5 text-ink outline-0 placeholder:text-faint
                  {% if soft %}-ml-2.5 rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-2
                  {% else %}rounded-control border border-border bg-surface px-3 py-2{% endif %} {{ class }}"
           {{ attrs }}>{{ value }}</textarea>

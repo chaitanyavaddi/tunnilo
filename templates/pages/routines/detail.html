@@ -14,7 +14,7 @@
 
   <c-slot name="main">
     <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="[{'label': team.name|default:'No team'}, {'label':'Routines'}]" />
+      <c-components.common.breadcrumb :crumbs="[{'label': team_label}, {'label': 'Routines'}]" />
       <c-slot name="right">
         <c-components.common.search-field placeholder="Search routines" />
         {% if routine %}<c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>{% endif %}
@@ -27,7 +27,7 @@
       <div class="flex w-[228px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface-subtle p-2 scroll-thin">
         {% for item in routines %}
           <a href="?routine={{ item.slug }}"
-             class="flex h-[--nav-row-h] items-center gap-2 rounded-field px-2.5 text-body no-underline
+             class="flex h-(--nav-row-h) items-center gap-2 rounded-field px-2.5 text-body no-underline
                     {% if routine and item.slug == routine.slug %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
             <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
             <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>

@@ -18,6 +18,17 @@ class Team(BaseModel):
     def __str__(self):
         return f"{self.name} ({self.org})"
 
+    @property
+    def initials(self) -> str:
+        """Two letters for the rail tile. One place decides, so the same team
+        is never "CT" in the rail and "C" anywhere else."""
+        parts = [p for p in self.name.split() if p]
+        if not parts:
+            return '?'
+        if len(parts) == 1:
+            return parts[0][:2].upper()
+        return (parts[0][0] + parts[1][0]).upper()
+
 
 class TeamMember(models.Model):
     class Role(models.TextChoices):

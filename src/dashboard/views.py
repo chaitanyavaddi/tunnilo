@@ -126,10 +126,9 @@ def settings_view(request, section=None):
     if request.method == 'POST':
         org.name             = request.POST.get('name', '').strip() or org.name
         org.bio              = request.POST.get('bio', '').strip()
-        org.brand_primary    = request.POST.get('brand_primary', '').strip() or org.brand_primary
-        org.brand_soft       = request.POST.get('brand_soft', '').strip() or org.brand_soft
-        org.brand_secondary  = request.POST.get('brand_secondary', '').strip() or org.brand_secondary
-        org.brand_background = request.POST.get('brand_background', '').strip() or org.brand_background
+        # Brand colours are not editable yet. The palette is fixed (see
+        # core.context_processors.brand); org settings adds the seven
+        # themeable tokens when it is built — Phase 12.
         org.logo_display     = request.POST.get('logo_display', 'name')
         org.nav_sticky       = request.POST.get('nav_sticky', 'none')
         new_domain = request.POST.get('custom_domain', '').strip().lower()

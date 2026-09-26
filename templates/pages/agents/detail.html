@@ -51,7 +51,7 @@
 
     <div class="flex min-h-0 flex-1">
       <c-layouts.page-content>
-        <c-features.agents.agent-header :agent="agent" :operation_count="operations|length" />
+        <c-features.agents.agent-header :agent="agent" :operation_count="operation_count" />
         <c-features.agents.agent-stats :stats="stats" />
         <c-features.agents.operations-card :agent="agent" :operations="operations" />
         <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />

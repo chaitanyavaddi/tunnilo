@@ -1,14 +1,17 @@
-<c-vars :folder="None" :open_keys="None" />
+<c-vars :node="None" :open_keys="None" />
 {% comment %}
-A shelf. Open/closed is `?open=` in the URL rather than client state, so a
-link to an agent inside a folder arrives with that folder already expanded and
-survives a reload — see the note in core.templatetags.ui.
+A shelf. `node` is a core.foldering.Node, not an AgentFolder — the sidebar is
+drawn from a tree the service builds, so a template never has to know how a
+folder relates to the agents inside it.
+
+Open/closed is `?open=` in the URL rather than client state, so a link to an
+agent inside a folder arrives with that folder already expanded and survives a
+reload — see the note in core.templatetags.ui.
 {% endcomment %}
-{% with is_open=folder.key|in_set:open_keys %}
-<a href="{% qs_toggle 'open' folder.key %}" aria-expanded="{{ is_open|yesno:'true,false' }}"
-   class="flex h-[--nav-row-h] items-center gap-2.5 rounded-field px-2.5 text-body text-text no-underline hover:bg-surface-muted">
-  <c-primitives.icon name="folder" size="15" class="text-muted" />
-  <span class="min-w-0 flex-1 truncate">{{ folder.name }}</span>
-  {% if folder.count %}<span class="text-label text-muted">{{ folder.count }}</span>{% endif %}
+<a href="{% qs_toggle 'open' node.key %}"
+   aria-expanded="{{ node.key|in_set:open_keys|yesno:'true,false' }}"
+   class="flex h-(--nav-row-h) items-center gap-2.5 rounded-field px-2.5 text-body text-text no-underline hover:bg-surface-muted">
+  <c-primitives.icon name="{{ node.icon|default:'folder' }}" size="15" class="text-muted" />
+  <span class="min-w-0 flex-1 truncate">{{ node.label }}</span>
+  {% if node.children %}<span class="text-label text-muted">{{ node.children|length }}</span>{% endif %}
 </a>
-{% endwith %}

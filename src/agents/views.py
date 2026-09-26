@@ -52,6 +52,7 @@ class AgentWorkspaceView(OrgMemberRequiredMixin, View):
             return redirect('agents:detail', agent_slug=agent.slug)
         return render(request, 'pages/agents/empty.html', {
             'title': 'Agents', 'active': 'agents', 'team': team,
+            'team_label': team.name if team else 'No team',
         })
 
 
@@ -61,6 +62,7 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
     def get(self, request, agent_slug):
         agent = self.agent
         team = agent.team
+        operations = list(OperationService.rows(agent))
         return render(request, 'pages/agents/detail.html', {
             'title': agent.name,
             'active': 'agents',
@@ -72,14 +74,48 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             # actually sits.
             'open_keys': _open_keys(request, agent),
             'team': team,
+            'team_label': team.name if team else 'No team',
             'agent': agent,
             'crumbs': _breadcrumbs(team, agent),
             'stats': AgentService.stats(agent),
-            'operations': OperationService.rows(agent),
+            'operations': operations,
+            'operation_count': len(operations),
             'runs': _recent_runs(agent),
             'models': available_models(),
+            'model_label': _model_label(agent.llm_model),
             'pane': request.GET.get('pane', 'config'),
         })
+
+
+# Words that are initialisms, not words. Without this "gpt-4o" reads back as
+# "Gpt 4o", which looks like a typo in a dropdown somebody is choosing from.
+_ACRONYMS = {'gpt', 'ai', 'llm', 'xai', 'o1', 'o3', 'r1'}
+
+
+def _model_label(model_id: str) -> str:
+    """"gemini/gemini-2.5-flash" as "Gemini 2.5 Flash".
+
+    The provider prefix and the hyphens are how a model is addressed, not how
+    it is read, and the Config pane is for an owner picking one rather than
+    for somebody typing one.
+
+    Split version numbers are rejoined with a dot — "claude-sonnet-4-5" is
+    Claude Sonnet 4.5, and "4 5" would read as two separate numbers.
+    """
+    if not model_id:
+        return 'Not set'
+
+    words = []
+    for part in model_id.split('/', 1)[-1].replace('-', ' ').split():
+        if part.replace('.', '').isdigit() and words and words[-1].replace('.', '').isdigit():
+            words[-1] = f'{words[-1]}.{part}'
+        elif part.lower() in _ACRONYMS:
+            words.append(part.upper())
+        elif part[0].isalpha():
+            words.append(part[0].upper() + part[1:])
+        else:
+            words.append(part)
+    return ' '.join(words)
 
 
 def _open_keys(request, agent):

@@ -64,8 +64,6 @@ class OrgCreateView(LoginRequiredMixin, View):
 
         org = Organization.objects.create(
             name=name, subdomain=subdomain,
-            brand_primary=getattr(settings, 'BRAND_PRIMARY', '#a03e10'),
-            brand_soft=getattr(settings, 'BRAND_SOFT', '#c58e7c'),
         )
         OrgMember.objects.create(org=org, user=request.user, role=OrgMember.Role.OWNER)
         return redirect_to(request, _org_dashboard_url(org))

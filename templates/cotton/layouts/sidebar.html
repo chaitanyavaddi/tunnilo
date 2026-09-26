@@ -5,7 +5,7 @@ Inside a team: the team switcher, the four destinations, then AGENTS.
 There is no GROUPS section, and there is not going to be one — DECISIONS
 section 4 removed the concept outright, not just its page.
 {% endcomment %}
-<aside class="flex w-[--sidebar-w] shrink-0 flex-col gap-px border-r border-border bg-surface-subtle px-2 py-2.5">
+<aside class="flex w-(--sidebar-w) shrink-0 flex-col gap-px border-r border-border bg-surface-subtle px-2 py-2.5">
 
   <div class="mb-2.5 flex h-8 items-center justify-between px-2.5">
     <button type="button"
@@ -30,16 +30,17 @@ section 4 removed the concept outright, not just its page.
 
   <div class="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto scroll-thin">
     {% for folder in folders %}
-      <c-layouts.sidebar-folder :folder="folder" :open_keys="open_keys" />
+      <c-layouts.sidebar-folder :node="folder" :open_keys="open_keys" />
       {% if folder.key|in_set:open_keys %}
-        {% for agent in folder.agents %}
-          <c-layouts.sidebar-agent :agent="agent" :nested="True" :active="agent.slug|is_current:active_agent_slug" />
+        {% for node in folder.children %}
+          <c-layouts.sidebar-agent :node="node" :nested="True"
+                                   active_slug="{{ active_agent_slug }}" />
         {% endfor %}
       {% endif %}
     {% endfor %}
 
-    {% for agent in loose_agents %}
-      <c-layouts.sidebar-agent :agent="agent" :active="agent.slug|is_current:active_agent_slug" />
+    {% for node in loose_agents %}
+      <c-layouts.sidebar-agent :node="node" active_slug="{{ active_agent_slug }}" />
     {% endfor %}
   </div>
 

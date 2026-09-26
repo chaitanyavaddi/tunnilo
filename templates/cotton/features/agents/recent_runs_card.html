@@ -3,11 +3,9 @@
 "See all logs" opens the Activity tab rather than a separate page — the
 sessions list is the pane's third tab (DECISIONS section 5).
 {% endcomment %}
-<c-components.common.card title="Recent runs" count="{{ runs|length }}">
+<c-components.common.card title="Recent runs" count="{{ runs|length }}" :fills="True">
   <c-slot name="actions">
-    {% if runs %}
-      <a href="?pane=activity" class="text-small font-medium text-primary no-underline hover:underline">See all logs</a>
-    {% endif %}
+    <a href="?pane=activity" class="text-small font-medium text-primary no-underline hover:underline">See all logs →</a>
   </c-slot>
 
   <c-components.table.table cols="minmax(0, 1fr) 150px 110px 90px">
@@ -23,7 +21,7 @@ sessions list is the pane's third tab (DECISIONS section 5).
       </c-components.table.row>
     {% empty %}
       <c-components.common.empty-state title="No runs yet" icon="clock"
-        note="Slack threads and steps in routines show up here once the agent is published." />
+        note="Tasks from Slack threads and steps in routines show up here once the agent is published." />
     {% endfor %}
   </c-components.table.table>
 </c-components.common.card>

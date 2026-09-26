@@ -8,10 +8,16 @@ class Organization(models.Model):
     name            = models.CharField(max_length=200)
     subdomain       = models.CharField(max_length=100, unique=True)
     bio             = models.TextField(blank=True, default='')
-    brand_primary    = models.CharField(max_length=20, blank=True, default='#a03e10')
-    brand_soft       = models.CharField(max_length=20, blank=True, default='#c58e7c')
-    brand_secondary  = models.CharField(max_length=20, blank=True, default='#101D4A')
-    brand_background = models.CharField(max_length=20, blank=True, default='#f6f2ea')
+    # No brand columns. The palette is fixed for now (see
+    # core.context_processors.brand and static/css/app.css): org settings is
+    # not built, and the four that used to live here were the OLD four-colour
+    # scheme — primary/soft/secondary/background — which does not map onto the
+    # seven themeable tokens the new design has.
+    #
+    # Leaving them in place was not harmless: `brand_primary` still held
+    # #a03e10, and the context processor picked it up as an override, so every
+    # button in the rebuilt UI came out terracotta. When org settings lands it
+    # adds the seven it actually needs.
     custom_domain        = models.CharField(max_length=255, blank=True)
     custom_domain_verified = models.BooleanField(default=False)
     avatar          = models.URLField(blank=True)

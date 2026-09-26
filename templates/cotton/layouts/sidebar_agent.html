@@ -1,16 +1,22 @@
-<c-vars :agent="None" :active="False" :nested="False" />
+<c-vars :node="None" :nested="False" active_slug="" />
 {% comment %}
-An agent row. 28px when nested under a folder (and indented to 35px so the
-mark lines up under the folder's label), 30px when loose.
+An agent row. 28px when nested under a folder (indented to 35px so the mark
+lines up under the folder's label), 30px when loose.
 
-The status on the right is the word "Draft" or nothing — a live agent is the
-normal case and does not need saying. DECISIONS section 5.
+`node.badge` is the word "Draft" or nothing — a live agent is the normal case
+and does not need saying (DECISIONS section 5).
+
+Selected-ness is worked out here rather than passed in, because cotton's
+`:attr` evaluates a Python expression and a Django filter in one is silently
+dropped — which is exactly how the selected row lost its highlight once.
 {% endcomment %}
-<a href="{% url 'agents:detail' agent.slug %}" {% if active %}aria-current="page"{% endif %}
+{% with active=node.slug|is_current:active_slug %}
+<a href="{{ node.url }}" {% if active %}aria-current="page"{% endif %}
    class="flex items-center gap-2 rounded-field text-body no-underline
-          {% if nested %}h-7 py-0 pl-[35px] pr-2.5{% else %}h-[--nav-row-h] gap-2.5 px-2.5{% endif %}
+          {% if nested %}h-7 py-0 pl-[35px] pr-2.5{% else %}h-(--nav-row-h) gap-2.5 px-2.5{% endif %}
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
-  <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
-  <span class="min-w-0 flex-1 truncate">{{ agent.name }}</span>
-  {% if not agent.is_live %}<span class="shrink-0 text-label font-normal text-muted">Draft</span>{% endif %}
+  <c-primitives.agent-mark size="18" tone="{% if node.badge %}draft{% else %}live{% endif %}" />
+  <span class="min-w-0 flex-1 truncate">{{ node.label }}</span>
+  {% if node.badge %}<span class="shrink-0 text-label font-normal text-muted">{{ node.badge }}</span>{% endif %}
 </a>
+{% endwith %}
