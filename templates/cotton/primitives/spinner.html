@@ -1,2 +1,14 @@
-<c-vars size="14" />
-<span class="inline-block animate-spin rounded-full border-2 border-current/30 border-t-current" style="width:{{ size }}px;height:{{ size }}px"></span>
+<c-vars size="14" label="Loading" class="" />
+{% comment %}
+Shown while an htmx request is in flight. aria-hidden with a visually-hidden
+label beside it, so a screen reader hears "Loading" once rather than
+announcing a spinning graphic.
+{% endcomment %}
+<span role="status" class="inline-flex items-center {{ class }}" {{ attrs }}>
+  <svg viewBox="0 0 20 20" width="{{ size }}" height="{{ size }}" fill="none" aria-hidden="true"
+       class="animate-spin text-muted">
+    <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" opacity="0.25"/>
+    <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>
+  <span class="sr-only">{{ label }}</span>
+</span>

@@ -1,0 +1,19 @@
+<c-vars
+  status="draft" size="6" class=""
+  :colors="{
+    'draft':       'bg-faint',
+    'live':        'bg-online',
+    'online':      'bg-online',
+    'in-queue':    'bg-faint',
+    'in-progress': 'bg-accent',
+    'need-human':  'bg-status-need-human',
+    'done':        'bg-status-done',
+    'failed':      'bg-status-failed',
+  }"
+/>
+{% comment %}
+The bare dot, for the places a full pill would be too loud — a sidebar agent
+row, the "Draft saved" line in the topbar, presence on the rail avatar.
+{% endcomment %}
+<span class="inline-block shrink-0 rounded-full {{ colors|get_item:status }} {{ class }}"
+      style="width: {{ size }}px; height: {{ size }}px" {{ attrs }}></span>

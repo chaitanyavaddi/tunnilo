@@ -1,1 +1,16 @@
-<c-vars name size=16 extra_class="" />{% svg_icon name size extra_class %}
+<c-vars name="" size="15" class="" />
+{% comment %}
+One outline icon. 20x20 viewBox at stroke-width 1.6 — every board declares
+exactly that as `svg.i`, and mixing in a 24/stroke-2 set reads noticeably
+heavier beside it.
+
+Decorative by default: an icon that sits next to its own label is noise to a
+screen reader. Pass a label to override, which is what an icon-only control
+does (though that control should be <c-primitives.icon-button>, which handles
+it for you).
+{% endcomment %}
+<svg viewBox="0 0 20 20" width="{{ size }}" height="{{ size }}" fill="none"
+     stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+     class="shrink-0 {{ class }}"
+     {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}
+     {{ attrs }}>{% icon_paths name %}</svg>

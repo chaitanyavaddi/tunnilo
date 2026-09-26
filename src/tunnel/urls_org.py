@@ -12,6 +12,8 @@ urlpatterns = [
     path("favicon.svg", website_views.favicon_svg, name="favicon_svg"),
     # Uploaded media, on both urlconfs for the same reason /admin/ is.
     path("", include("core.media_urls")),
+    # The component gallery (DEBUG only). See core.views.
+    path("ui/", include("core.urls")),
     # Bare subdomain root → dashboard. authentication.urls (included at ""
     # below) only defines login/, signup/, … so without this an org's own
     # front door, http://<org>.<domain>/, 404s. Matches the empty path only,

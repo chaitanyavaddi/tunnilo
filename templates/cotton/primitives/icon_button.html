@@ -1,5 +1,26 @@
-<c-vars variant="ghost" size="md" :accent="False" href="" class="" />
-<c-primitives.button :attrs="attrs" href="{{ href }}"
-                     variant="{% if accent %}primary{% else %}{{ variant }}{% endif %}"
-                     size="{{ size }}"
-                     class="aspect-square !p-1.5 {{ class }}">{{ slot }}</c-primitives.button>
+<c-vars
+  name="" label="" size="md" variant="bordered" href="" type="button" class=""
+  :disabled="False"
+  :variants="{
+    'bordered': 'border border-border bg-surface text-ink hover:bg-surface-subtle',
+    'ghost':    'border-0 bg-transparent text-muted hover:bg-surface-muted hover:text-ink',
+    'on-frame': 'border-0 bg-transparent text-on-frame hover:bg-on-frame-tile',
+  }"
+  :boxes="{'sm': 'size-[26px]', 'md': 'size-8', 'lg': 'size-[38px]'}"
+  :glyphs="{'sm': '14', 'md': '15', 'lg': '18'}"
+/>
+{% comment %}
+An icon with nothing to read. `label` is required and becomes the aria-label —
+FRONTEND.md rule 8, and the reason this is a separate component from
+<c-primitives.button> rather than a variant of it: a variant can be used
+without a label, a component whose whole contract is the label cannot.
+{% endcomment %}
+{% if href %}
+<a href="{{ href }}" aria-label="{{ label }}" title="{{ label }}" {{ attrs }}
+   class="relative inline-flex cursor-pointer items-center justify-center rounded-control no-underline transition-colors {{ variants|get_item:variant }} {{ boxes|get_item:size }} {{ class }}"
+><c-primitives.icon name="{{ name }}" size="{{ glyphs|get_item:size }}" />{{ slot }}</a>
+{% else %}
+<button type="{{ type }}" aria-label="{{ label }}" title="{{ label }}" {% if disabled %}disabled{% endif %} {{ attrs }}
+        class="relative inline-flex cursor-pointer items-center justify-center rounded-control transition-colors disabled:cursor-not-allowed disabled:opacity-60 {{ variants|get_item:variant }} {{ boxes|get_item:size }} {{ class }}"
+><c-primitives.icon name="{{ name }}" size="{{ glyphs|get_item:size }}" />{{ slot }}</button>
+{% endif %}

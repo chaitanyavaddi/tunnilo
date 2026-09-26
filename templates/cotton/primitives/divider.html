@@ -1,0 +1,10 @@
+<c-vars orientation="horizontal" class="" />
+{% comment %}
+A hairline. Vertical is the topbar's, separating the visibility control from
+the save state; horizontal separates sections inside a pane.
+{% endcomment %}
+{% if orientation == 'vertical' %}
+<span aria-hidden="true" class="h-5 w-px shrink-0 bg-border {{ class }}" {{ attrs }}></span>
+{% else %}
+<hr class="my-0 h-px w-full shrink-0 border-0 bg-border {{ class }}" {{ attrs }}>
+{% endif %}

@@ -1,0 +1,12 @@
+<c-vars title="" note="" />
+{% comment %}
+One section of pages/ui/gallery.html. Lives in layouts/ rather than
+components/ because it is the gallery's own furniture — no screen composes it.
+{% endcomment %}
+<section class="flex flex-col gap-3 border-t border-border pt-5 first:border-0 first:pt-0">
+  <div class="flex flex-col gap-0.5">
+    <h2 class="m-0 text-heading font-semibold text-ink">{{ title }}</h2>
+    {% if note %}<p class="m-0 text-small text-muted">{{ note }}</p>{% endif %}
+  </div>
+  <div class="flex flex-wrap items-center gap-3">{{ slot }}</div>
+</section>

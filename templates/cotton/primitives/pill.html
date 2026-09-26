@@ -1,0 +1,30 @@
+<c-vars
+  tone="neutral" dot="" class=""
+  :tones="{
+    'neutral': 'bg-surface-muted text-muted',
+    'brand':   'bg-accent-soft text-primary',
+    'success': 'bg-success-soft text-success',
+    'amber':   'bg-amber-soft text-amber',
+    'danger':  'bg-danger-soft text-danger',
+  }"
+  :dots="{
+    'draft':   'bg-faint',
+    'live':    'bg-online',
+    'done':    'bg-status-done',
+    'failed':  'bg-status-failed',
+    'waiting': 'bg-status-need-human',
+  }"
+/>
+{% comment %}
+A status or count pill: 22px tall, 8px of side padding, optionally led by a
+6px dot.
+
+Tones are not interchangeable with each other (DECISIONS section 9): `brand`
+is light plum and means "where you are"; `amber` means blocked; `neutral` is
+everything with no state. Ivory is deliberately absent — it is a card, not a
+pill, and lives in <c-components.common.ivory-card>.
+{% endcomment %}
+<span class="inline-flex h-[22px] shrink-0 items-center gap-[5px] whitespace-nowrap rounded-pill px-2 text-small font-medium {{ tones|get_item:tone }} {{ class }}" {{ attrs }}>
+  {% if dot %}<span class="size-1.5 shrink-0 rounded-full {{ dots|get_item:dot }}"></span>{% endif %}
+  {{ slot }}
+</span>

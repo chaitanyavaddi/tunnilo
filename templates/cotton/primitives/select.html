@@ -1,7 +1,33 @@
-<c-vars size="md" placeholder="" class="" :sizes="{'sm': 'px-2 py-1', 'md': 'px-2.5 py-1.5', 'lg': 'px-3 py-2'}" />
-<select {{ attrs }}
-        class="w-full appearance-none rounded-control border border-border bg-canvas bg-[length:14px] bg-[right_0.5rem_center] bg-no-repeat pr-7 text-sm text-ink transition-colors focus:border-accent focus:outline-none disabled:opacity-60 {{ sizes|get_item:size }} {{ class }}"
-        style="background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E&quot;)">
-  {% if placeholder %}<option value="" disabled selected>{{ placeholder }}</option>{% endif %}
-  {{ slot }}
-</select>
+<c-vars name="" value="" label="" icon="" class="" soft="1" :open="False" />
+{% comment %}
+The soft field with a chevron. Not a native <select>: the boards draw the
+options as a menu with icons, chips and two-line rows, and a native control
+renders none of that.
+
+It is a <button aria-haspopup="listbox"> plus a hidden input carrying the
+value, so the form it sits in still submits normally. The panel itself is the
+caller's, passed in the `options` slot, and opens on the `data-open` attribute
+this sets — one hx-live expression away from anything that wants to watch it.
+{% endcomment %}
+<div class="relative min-w-0 {{ class }}" data-open="{{ open|yesno:'true,false' }}"
+     hx-on:click="this.dataset.open = this.dataset.open === 'true' ? 'false' : 'true'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
+     {{ attrs }}>
+  {% if name %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}
+  <button type="button" aria-haspopup="listbox" aria-expanded="{{ open|yesno:'true,false' }}"
+          {% if label %}aria-label="{{ label }}"{% endif %}
+          class="flex w-full min-w-0 items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap text-body text-ink
+                 {% if soft %}-ml-2.5 h-[30px] rounded-field border border-surface-muted bg-surface-subtle px-2.5
+                 {% else %}h-[30px] rounded-control border border-border bg-surface px-2.5{% endif %}">
+    <span class="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis">
+      {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}
+      {{ value|default:slot }}
+    </span>
+    <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
+  </button>
+  {% if options %}
+    <div role="listbox" class="absolute right-0 top-full z-50 mt-1 hidden min-w-full rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+      {{ options }}
+    </div>
+  {% endif %}
+</div>

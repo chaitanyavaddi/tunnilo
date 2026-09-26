@@ -1,3 +1,23 @@
-<c-vars type="text" size="md" class="" :sizes="{'sm': 'px-2 py-1', 'md': 'px-2.5 py-1.5', 'lg': 'px-3 py-2'}" />
-<input type="{{ type }}" {{ attrs }}
-       class="w-full rounded-control border border-border bg-canvas text-sm text-ink transition-colors placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60 {{ sizes|get_item:size }} {{ class }}">
+<c-vars
+  type="text" name="" value="" placeholder="" label="" class="" soft="1"
+  :disabled="False" :readonly="False"
+/>
+{% comment %}
+A text field. `soft` is the default because that is what a property pane draws
+(DECISIONS section 11: editable values sit in a soft field — surface-subtle
+with a faint border); pass soft="" for the bordered form field the auth and
+modal screens use.
+
+The -10px left margin on the soft variant is not a mistake. It pulls the
+field's padding back so the text inside lines up with the plain read-only
+text in the row above it, which is what stops a property pane looking like
+two ragged columns.
+{% endcomment %}
+<input type="{{ type }}" name="{{ name }}" value="{{ value }}"
+       {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+       {% if label %}aria-label="{{ label }}"{% endif %}
+       {% if disabled %}disabled{% endif %} {% if readonly %}readonly{% endif %}
+       class="w-full min-w-0 font-sans text-body text-ink outline-0 placeholder:text-faint disabled:cursor-not-allowed disabled:opacity-60
+              {% if soft %}-ml-2.5 h-[30px] rounded-field border border-surface-muted bg-surface-subtle px-2.5
+              {% else %}h-9 rounded-control border border-border bg-surface px-3{% endif %} {{ class }}"
+       {{ attrs }}>

@@ -66,8 +66,19 @@
   --text-small: 12px; --text-small--line-height: 18px;
   --text-label: 11px; --text-label--line-height: 16px; --text-label--letter-spacing: 0.06em;
 
-  --radius-chip: 5px; --radius-pill: 6px; --radius-control: 8px;
-  --radius-card: 10px; --radius-tile: 12px; --radius-panel: 14px;
+  /* The radius scale, as the boards actually draw it. --field and --mark are
+     not in docs/design/tokens.css but every board uses them: 7px on a soft
+     field and a sidebar nav row, 11px on the 44px agent tile. Named here so
+     components stay token-only (FRONTEND.md rule 5) instead of reaching for
+     rounded-[7px]. */
+  --radius-chip: 5px;      /* count chip, the 18px agent tile */
+  --radius-pill: 6px;      /* status and brand pills */
+  --radius-field: 7px;     /* soft fields, sidebar nav rows */
+  --radius-control: 8px;   /* buttons, the 32px agent tile */
+  --radius-card: 10px;     /* cards, the workspace tile */
+  --radius-mark: 11px;     /* the 44px agent tile */
+  --radius-tile: 12px;     /* rail team tiles */
+  --radius-panel: 14px;    /* the white panel */
 
   /* The spacing scale is 4px-based, so p-5 is the boards' 20px and px-6
      their 24px. The page padding rule in FRONTEND.md ("20px 24px") is

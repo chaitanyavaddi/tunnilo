@@ -1,37 +1,42 @@
 from urllib.parse import quote, urlencode
 
-# DiceBear "Adventurer" style, recolored to the brand palette (accent clay /
-# ink navy / bg-sec cream) instead of the library's default skin tones — every
-# agent gets a distinct illustrated avatar, generated from its name.
+# The face an agent wears *on another platform*. Not the in-app agent mark:
+# every agent in Tunnilo's own UI is the fixed robot on an accent-soft tile
+# (primitives/agent_mark.html), because a page listing six agents wants six
+# identical marks and one name to read, not six illustrated faces competing.
 #
-# The colours are not arbitrary: each is the brand token it stands in for, or a
-# tint/shade of it, so the faces sit in the same temperature as the rest of the
-# app rather than reading as stock clip art dropped onto it.
+# Slack is the opposite case. Several agents answer in one thread, each
+# message is a row, and the avatar is the only thing distinguishing them at a
+# glance — so there a per-agent generated face earns its place, and
+# chat.postMessage wants a real hosted PNG in icon_url regardless.
 #
-# A face follows --brand-soft, not --brand-primary. Primary is the action
-# colour, and at full saturation it makes an avatar shout louder than the
-# button next to it; soft is the tint layer these belong to.
-#   skin   = --brand-soft lightened  ┐
-#   lips   = --brand-soft            ├ the soft tone, at four steps
-#   tongue = --brand-soft darkened   │
-#   hair / throat / uvula = darker still┘
-#   ink / eyes                  = --brand-secondary
-#   background                  = --soft, so the circle matches the tile it
-#                                 sits on (primitives/avatar.html)
-#   sclera / teeth              = --brand-background
+# DiceBear "Adventurer", recoloured from the library's default skin tones to
+# the plum palette so the faces sit in the same temperature as the rest of
+# the product rather than reading as stock clip art.
+#
+# A face follows --color-accent, not --color-primary. Primary is the action
+# colour, and at full saturation it makes an avatar shout louder than the one
+# filled button on the screen; accent is the tint layer these belong to.
+#   skin   = accent lightened   ┐
+#   lips   = accent             ├ the accent tone, at four steps
+#   tongue = accent darkened    │
+#   hair / throat / uvula = primary and primary-hover
+#   ink / eyes  = --color-ink
+#   sclera / teeth = --color-surface
+#   background  = --color-accent-soft, matching the tile it sits on
 AGENT_AVATAR_STYLE = "adventurer"
 AGENT_AVATAR_PARAMS = {
-    "backgroundColor": "f5eae7",
-    "skinColor": "dbb9ae",
-    "hairColor": "8e6659",
-    "inkColor": "101d4a",
-    "eyesColor": "101d4a",
-    "scleraColor": "f6f2ea",
-    "lipsColor": "c58e7c",
-    "tongueColor": "b07a68",
-    "throatColor": "6d4a3e",
-    "uvulaColor": "6d4a3e",
-    "teethColor": "f6f2ea",
+    "backgroundColor": "f3e6ef",
+    "skinColor": "d4aec6",
+    "hairColor": "6d3b60",
+    "inkColor": "1c1917",
+    "eyesColor": "1c1917",
+    "scleraColor": "ffffff",
+    "lipsColor": "9c5a87",
+    "tongueColor": "8a4f78",
+    "throatColor": "532b49",
+    "uvulaColor": "532b49",
+    "teethColor": "ffffff",
     # A sequence, not a comma-joined string. DiceBear validates each
     # detailsVariant against ^[a-z][a-zA-Z0-9]*$, so one parameter holding
     # "birthmark,freckles,mustache" — however it is escaped — is a 400, and a
@@ -52,19 +57,6 @@ def _encode(query) -> str:
     against Slack by hand, and this is not the place to be interesting.
     """
     return urlencode(query, doseq=True, quote_via=quote)
-
-
-def agent_avatar_params(fmt='svg'):
-    """The style and palette with no seed, for client-side URLs that
-    interpolate a live-typed seed themselves (the agent editor's preview, and
-    renaming a node in the agent tree).
-
-    Encoded here rather than in the template, because a template that builds
-    its own query string builds a different one: this used to interpolate the
-    parameter dict itself, so every client-side avatar asked DiceBear for
-    `?{'backgroundColor': 'f6f2ea', ...}` and got a 400.
-    """
-    return f'{AGENT_AVATAR_STYLE}/{fmt}?{_encode(AGENT_AVATAR_PARAMS)}'
 
 
 def agent_avatar_url(seed, fmt='svg', styled=True):

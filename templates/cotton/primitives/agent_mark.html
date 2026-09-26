@@ -1,0 +1,54 @@
+<c-vars
+  size="32" tone="live" class=""
+  :tiles="{
+    '18': 'size-[18px] rounded-chip bg-surface border-border',
+    '32': 'size-8 rounded-control bg-accent-soft border-accent-soft-border',
+    '44': 'size-11 rounded-mark bg-accent-soft border-accent-soft-border',
+  }"
+  :glyphs="{'18': '14', '32': '22', '44': '32'}"
+/>
+{% comment %}
+The robot, on its tile. Every agent in the app wears this same mark — the
+boards never give an agent a photo or a generated face, because a list of six
+agents wants six identical marks and one name to read.
+
+(A generated face does earn its place in Slack, where several agents answer in
+one thread and the avatar is the only thing telling their rows apart. That is
+core.avatars, and it is not this.)
+
+`tone` is the agent's lifecycle, not decoration: `live` is the primary-bodied
+robot, `draft` the muted one. Sizes are a closed set — 18 in the sidebar, 32
+in a table row, 44 in a page header — and each carries the radius the boards
+draw at that size.
+{% endcomment %}
+<span class="inline-flex shrink-0 items-center justify-center border {{ tiles|get_item:size }} {{ class }}" {{ attrs }}>
+  {% with g=glyphs|get_item:size %}
+  {% if tone == 'draft' %}
+  <svg viewBox="0 0 60 60" width="{{ g }}" height="{{ g }}" aria-hidden="true">
+    <line x1="30" y1="9" x2="30" y2="16" stroke="#B0869F" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="30" cy="8" r="3" fill="#6D3B60"/>
+    <rect x="10" y="25" width="5" height="9" rx="2.5" fill="#6D3B60"/>
+    <rect x="45" y="25" width="5" height="9" rx="2.5" fill="#6D3B60"/>
+    <rect x="14" y="16" width="32" height="27" rx="10" fill="#B0869F"/>
+    <rect x="19" y="21" width="22" height="16" rx="6" fill="#FFFFFF"/>
+    <circle cx="25.5" cy="28.5" r="2.3" fill="#3A1C33"/>
+    <circle cx="34.5" cy="28.5" r="2.3" fill="#3A1C33"/>
+    <path d="M26.5 32.5q3.5 2.6 7 0" fill="none" stroke="#3A1C33" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="23" y="44" width="14" height="8" rx="4" fill="#B0869F"/>
+  </svg>
+  {% else %}
+  <svg viewBox="0 0 60 60" width="{{ g }}" height="{{ g }}" aria-hidden="true">
+    <line x1="30" y1="9" x2="30" y2="16" stroke="#6D3B60" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="30" cy="8" r="3" fill="#9C5A87"/>
+    <rect x="10" y="25" width="5" height="9" rx="2.5" fill="#9C5A87"/>
+    <rect x="45" y="25" width="5" height="9" rx="2.5" fill="#9C5A87"/>
+    <rect x="14" y="16" width="32" height="27" rx="10" fill="#6D3B60"/>
+    <rect x="19" y="21" width="22" height="16" rx="6" fill="#FFFFFF"/>
+    <circle cx="25.5" cy="28.5" r="2.3" fill="#3A1C33"/>
+    <circle cx="34.5" cy="28.5" r="2.3" fill="#3A1C33"/>
+    <path d="M26.5 32.5q3.5 2.6 7 0" fill="none" stroke="#3A1C33" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="23" y="44" width="14" height="8" rx="4" fill="#6D3B60"/>
+  </svg>
+  {% endif %}
+  {% endwith %}
+</span>

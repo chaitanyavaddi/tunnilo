@@ -1,5 +1,13 @@
-<c-vars size="md" height="md" class=""
-        :sizes="{'sm': 'px-2 py-1', 'md': 'px-2.5 py-1.5', 'lg': 'px-3 py-2'}"
-        :heights="{'xs': 'min-h-16', 'sm': 'min-h-24', 'md': 'min-h-32', 'lg': 'min-h-48', 'xl': 'min-h-64'}" />
-<textarea {{ attrs }}
-          class="w-full resize-y rounded-control border border-border bg-canvas text-sm leading-relaxed text-ink transition-colors placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60 {{ sizes|get_item:size }} {{ heights|get_item:height }} {{ class }}">{{ slot }}</textarea>
+<c-vars name="" value="" rows="3" placeholder="" label="" class="" soft="1" />
+{% comment %}
+Three lines by default — the height the Config pane's Goal and Backstory rows
+are drawn at (76px for rows="3"). Resize is off: a pane whose fields can be
+dragged taller is a pane whose layout the user can break.
+{% endcomment %}
+<textarea name="{{ name }}" rows="{{ rows }}"
+          {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+          {% if label %}aria-label="{{ label }}"{% endif %}
+          class="w-full min-w-0 resize-none overflow-hidden font-sans text-body leading-5 text-ink outline-0 placeholder:text-faint
+                 {% if soft %}-ml-2.5 rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-2
+                 {% else %}rounded-control border border-border bg-surface px-3 py-2{% endif %} {{ class }}"
+          {{ attrs }}>{{ value }}</textarea>

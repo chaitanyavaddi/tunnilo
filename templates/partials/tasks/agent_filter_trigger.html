@@ -1,7 +1,0 @@
-{% comment %} Mirrors member_filter_trigger.html — see that file for why this has its own id. {% endcomment %}
-{% if selected_agent %}
-<img src="{% agent_avatar_url selected_agent.name %}" class="h-4 w-4 flex-shrink-0 rounded-full bg-bg-sec object-cover" alt="">
-{% else %}
-<c-primitives.icon name="bot" size="13" />
-{% endif %}
-<span>{{ agent_filter_label }}</span>

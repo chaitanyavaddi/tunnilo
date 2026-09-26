@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Component gallery{% endblock %}
+
+{% comment %}
+Every primitive and component, with all its variants, before any screen uses
+it — FRONTEND.md rule 6.
+
+This is a real page on a real route, not a scratch file: a component that only
+ever renders inside the screen that needed it is a component nobody can check
+against the boards, and this is where a reviewer looks when a row is 2px off.
+{% endcomment %}
+
+{% block body %}
+<div class="min-h-screen bg-page p-6">
+  <div class="mx-auto flex max-w-[1100px] flex-col gap-6 rounded-panel bg-surface p-8">
+
+    <header class="flex flex-col gap-1">
+      <h1 class="m-0 text-title text-ink">Component gallery</h1>
+      <p class="m-0 text-small text-muted">
+        Every primitive and component, all variants. Built from
+        docs/design/boards at 1440&times;900.
+      </p>
+    </header>
+
+    <c-layouts.gallery-section title="Icons" note="20&times;20 viewBox, stroke-width 1.6, currentColor. {{ icon_names|length }} in the set.">
+      {% for name in icon_names %}
+        <span class="flex w-[86px] flex-col items-center gap-1.5 rounded-card border border-border p-2 text-muted">
+          <c-primitives.icon name="{{ name }}" size="18" class="text-ink" />
+          <span class="truncate text-[10px] leading-3">{{ name }}</span>
+        </span>
+      {% endfor %}
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Button" note="One filled primary per view (DECISIONS 11). Everything else is secondary, ghost or a link.">
+      <c-primitives.button variant="primary">Publish</c-primitives.button>
+      <c-primitives.button variant="primary" icon="globe">Publish</c-primitives.button>
+      <c-primitives.button>Add operation</c-primitives.button>
+      <c-primitives.button icon="plus">Add operation</c-primitives.button>
+      <c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>
+      <c-primitives.button variant="ghost">Cancel</c-primitives.button>
+      <c-primitives.button variant="danger">Delete</c-primitives.button>
+      <c-primitives.button :disabled="True">Disabled</c-primitives.button>
+      <c-primitives.button href="#">As a link</c-primitives.button>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Icon button" note="Always labelled (rule 8). The on-frame variant is the rail's.">
+      <c-primitives.icon-button name="dots-vertical" label="More" />
+      <c-primitives.icon-button name="search" label="Search" variant="ghost" />
+      <c-primitives.icon-button name="plus" label="Add" size="sm" />
+      <c-primitives.icon-button name="settings" label="Settings" size="lg" />
+      <span class="flex items-center gap-2 rounded-control bg-frame p-2">
+        <c-primitives.icon-button name="bell" label="Notifications" variant="on-frame" size="lg" />
+        <c-primitives.icon-button name="moon" label="Dark mode" variant="on-frame" size="lg" />
+        <c-primitives.icon-button name="help" label="Help and support" variant="on-frame" size="lg" />
+      </span>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Pill" note="Light plum is 'where you are'. Amber is blocked. Never swapped (DECISIONS 9).">
+      <c-primitives.pill dot="draft">Draft</c-primitives.pill>
+      <c-primitives.pill tone="brand">1 operation</c-primitives.pill>
+      <c-primitives.pill tone="success" dot="live">Live</c-primitives.pill>
+      <c-primitives.pill tone="amber">Need human</c-primitives.pill>
+      <c-primitives.pill tone="danger" dot="failed">Failed</c-primitives.pill>
+      <c-primitives.pill tone="neutral" dot="done">Done</c-primitives.pill>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Count chip">
+      <c-primitives.count-chip>1</c-primitives.count-chip>
+      <c-primitives.count-chip>12</c-primitives.count-chip>
+      <c-primitives.count-chip>129</c-primitives.count-chip>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Status dot">
+      {% for s in status_names %}
+        <span class="flex items-center gap-1.5 text-small text-muted">
+          <c-primitives.status-dot status="{{ s }}" />{{ s }}
+        </span>
+      {% endfor %}
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Avatar" note="A person. An agent is the agent mark — deliberately a different shape.">
+      <c-primitives.avatar name="Dana Vaughn" size="xs" />
+      <c-primitives.avatar name="Dana Vaughn" size="sm" />
+      <c-primitives.avatar name="Dana Vaughn" />
+      <c-primitives.avatar name="Dana Vaughn" size="lg" />
+      <span class="flex items-center gap-2 rounded-control bg-frame p-2">
+        <c-primitives.avatar name="Dana Vaughn" size="lg" presence="online" />
+      </span>
+      <c-primitives.avatar name="chaitanya.vaddi@getcerta.com" />
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Agent mark" note="18 in the sidebar, 32 in a table row, 44 in a page header.">
+      <c-primitives.agent-mark size="18" />
+      <c-primitives.agent-mark size="32" />
+      <c-primitives.agent-mark size="44" />
+      <c-primitives.agent-mark size="18" tone="draft" />
+      <c-primitives.agent-mark size="32" tone="draft" />
+      <c-primitives.agent-mark size="44" tone="draft" />
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Switch" note="A real role=switch, styled off its own aria-checked.">
+      <c-primitives.switch label="Operation on" />
+      <c-primitives.switch label="Operation on" :checked="True" />
+      <c-primitives.switch label="Operation on" :checked="True" :disabled="True" />
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Input, textarea, select" note="Soft is the property-pane field. Pass an empty soft for the bordered form field.">
+      <span class="w-[240px]"><c-primitives.input value="New agent (3)" label="Name" /></span>
+      <span class="w-[240px]"><c-primitives.input placeholder="Search tasks" label="Search" soft="" /></span>
+      <span class="w-[240px]"><c-primitives.textarea value="Answer setup questions fast from the current runbooks." label="Goal" /></span>
+      <span class="w-[200px]"><c-primitives.select value="Gemini 2.5 Flash" icon="sparkle" label="Model" /></span>
+      <span class="w-[200px]"><c-primitives.select value="Private" icon="lock" label="Visibility" soft="" /></span>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Kbd, divider, spinner">
+      <span class="flex items-center gap-1"><c-primitives.kbd>⌘</c-primitives.kbd><c-primitives.kbd>[</c-primitives.kbd></span>
+      <span class="flex items-center gap-1"><c-primitives.kbd>⌘</c-primitives.kbd><c-primitives.kbd>]</c-primitives.kbd></span>
+      <c-primitives.divider orientation="vertical" />
+      <c-primitives.spinner />
+      <span class="w-[160px]"><c-primitives.divider /></span>
+    </c-layouts.gallery-section>
+
+  </div>
+</div>
+{% endblock %}

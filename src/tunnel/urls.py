@@ -12,6 +12,8 @@ urlpatterns = [
     path("favicon.svg", website_views.favicon_svg, name="favicon_svg"),
     # Uploaded media, on both urlconfs for the same reason /admin/ is.
     path("", include("core.media_urls")),
+    # The component gallery (DEBUG only). See core.views.
+    path("ui/", include("core.urls")),
     # One Slack app, one callback URL, every workspace. The org comes from
     # Slack's own team_id (see channels.views.SlackWebhookView), so this has
     # to be reachable on the bare domain and not only under an org subdomain.

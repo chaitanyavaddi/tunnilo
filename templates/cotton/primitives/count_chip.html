@@ -1,0 +1,7 @@
+<c-vars class="" />
+{% comment %}
+The number beside a card heading ("Operations 1"). Its own component because
+it is a fixed 18px box that grows sideways for a 3-digit count and must not
+change the 48px header's height when it does.
+{% endcomment %}
+<span class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-muted px-1.5 text-label font-medium text-muted {{ class }}" {{ attrs }}>{{ slot }}</span>

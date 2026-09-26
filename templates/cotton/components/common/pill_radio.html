@@ -1,9 +1,0 @@
-<c-vars name="" value="" label="" checked=False />
-{% comment %}
-Segmented-choice pill: a visually hidden radio input with a styled label,
-same idiom as the logo-display picker on the org settings page.
-{% endcomment %}
-<label class="inline-flex cursor-pointer select-none items-center rounded-[5px] border px-2.5 py-[0.3rem] text-xs transition-colors {% if checked %}border-ink bg-ink text-white{% else %}border-border text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
-  <input type="radio" name="{{ name }}" value="{{ value }}" {% if checked %}checked{% endif %} class="hidden">
-  {{ label }}
-</label>

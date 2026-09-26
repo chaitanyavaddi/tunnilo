@@ -1,13 +1,24 @@
-<c-vars src="" seed="" initials="" alt="" size="24" class="" />
+<c-vars
+  name="" size="md" class="" presence=""
+  :sizes="{
+    'xs': 'size-5 text-[10px]',
+    'sm': 'size-6 text-label',
+    'md': 'size-[26px] text-small',
+    'lg': 'size-[34px] text-small',
+  }"
+/>
 {% comment %}
-One face. `seed` renders the platform's generated avatar for a name; `src` is
-an explicit image; `initials` is the text fallback.
+A person, as initials on light plum. Not an agent — an agent is
+<c-primitives.agent-mark>, and the two are deliberately different shapes so a
+requester and the agent answering them are never confused in one row.
+
+Initials are computed here rather than by the caller so every avatar in the
+app derives them the same way.
 {% endcomment %}
-{% if src or seed %}
-<img src="{% if src %}{{ src }}{% else %}{% agent_avatar_url seed %}{% endif %}" alt="{{ alt|default:seed }}" title="{{ alt|default:seed }}"
-     {{ attrs }} style="width:{{ size }}px;height:{{ size }}px"
-     class="flex-shrink-0 rounded-full bg-soft object-cover {{ class }}">
-{% else %}
-<span {{ attrs }} style="width:{{ size }}px;height:{{ size }}px"
-      class="flex flex-shrink-0 items-center justify-center rounded-full bg-accent text-2xs font-bold text-white {{ class }}">{{ initials|default:"?" }}</span>
-{% endif %}
+<span class="relative inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-primary {{ sizes|get_item:size }} {{ class }}"
+      {% if name %}title="{{ name }}"{% endif %} {{ attrs }}>
+  {{ name|initials }}
+  {% if presence %}
+    <span class="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-frame {% if presence == 'online' %}bg-online{% else %}bg-faint{% endif %}"></span>
+  {% endif %}
+</span>

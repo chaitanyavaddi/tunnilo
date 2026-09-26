@@ -1,4 +1,29 @@
+import re
+
 from django.conf import settings
+from django.utils.safestring import mark_safe
+
+# What may appear inside the <style> block base.html emits.
+#
+# These values go into a CSS declaration, not into HTML, and Django's HTML
+# autoescaping is actively wrong there: it turned the quotes in
+# `'Segoe UI'` into &#x27;, which made the whole font-family declaration
+# invalid and silently dropped the entire app to the browser's default serif.
+#
+# So the values are marked safe — which means this allowlist is the thing
+# standing between an org's settings row and a `</style><script>`. Hex,
+# rgb()/hsl(), font names, spaces, commas, quotes, dots and dashes get
+# through; angle brackets, semicolons, braces, backslashes and parens'
+# contents do not.
+_CSS_VALUE = re.compile(r"^[A-Za-z0-9 ,.'\"#%()/_-]{0,200}$")
+
+
+def _css_safe(value):
+    """A declaration value, or '' if it could break out of one."""
+    value = (value or '').strip()
+    if not value or not _CSS_VALUE.match(value):
+        return ''
+    return mark_safe(value)
 
 
 def brand(request):
@@ -23,12 +48,12 @@ def brand(request):
         # exists, getattr simply misses and the setting wins.
         column = 'brand_' + name.replace('-', '_')
         override = getattr(org, column, '') if org is not None else ''
-        values[name] = override or getattr(settings, setting, '')
+        values[name] = _css_safe(override or getattr(settings, setting, ''))
 
     return {
         'brand_tokens': values,
         'brand_font_url': getattr(settings, 'BRAND_FONT_URL', ''),
-        'brand_font_family': getattr(settings, 'BRAND_FONT_FAMILY', ''),
+        'brand_font_family': _css_safe(getattr(settings, 'BRAND_FONT_FAMILY', '')),
     }
 
 
