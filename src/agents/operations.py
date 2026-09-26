@@ -289,3 +289,68 @@ class OperationService:
             is_active=True, source_operations__operation__agent=agent,
             source_operations__operation__is_enabled=True,
         ).distinct()
+
+
+class OperationPicker:
+    """What the `{{ }}` picker offers, and whether it is already attached.
+
+    Everything in the org, not only what this operation already has —
+    the picker is how a tool gets attached in the first place, and one that
+    only listed what was attached would be a list nobody could add to.
+    """
+
+    @staticmethod
+    def resources(operation) -> dict:
+        attached = OperationService.attached(operation)
+        return {
+            'tools': [(tool, tool.pk in attached[TOOL])
+                      for tool in Tool.objects.filter(org=operation.org, is_active=True).order_by('name')],
+            'knowledge': [(source, source.pk in attached[KNOWLEDGE])
+                          for source in KnowledgeSource.objects.filter(
+                              org=operation.org, is_active=True).order_by('name')],
+        }
+
+
+class OperationChecks:
+    """The advisory checklist in the editor's right pane.
+
+    Advisory and never blocking (DECISIONS section 6). A checklist that
+    refuses to let you save is one people learn to game; a checklist that
+    tells you what is missing is one they use.
+
+    Each check is a fact about the operation as written, not a rule about how
+    it ought to be written — "uses at least one tool" is worth saying because
+    an operation with none can only produce prose, not because prose is wrong.
+    """
+
+    @staticmethod
+    def of(operation) -> list:
+        body = (operation.skill.markdown_body or '').lower()
+        return [
+            {
+                'ok': operation.operation_tools.exists(),
+                'label': 'Uses at least one tool',
+            },
+            {
+                'ok': bool((operation.description or '').strip()),
+                'label': 'Has a "when to use" line',
+            },
+            {
+                'ok': 'output' in body and 'rules' in body,
+                'label': 'Output and Rules filled in',
+            },
+        ]
+
+    @staticmethod
+    def tool_uses(operation) -> dict:
+        """How many times each attached tool is named in the instructions.
+
+        Counted from the body rather than stored, so "Used N× in instructions"
+        can never disagree with the prose it is describing.
+        """
+        found = OperationReferences.parse(operation.skill.markdown_body or '')
+        counts = {}
+        for reference in found:
+            if reference.kind == TOOL:
+                counts[reference.slug] = counts.get(reference.slug, 0) + 1
+        return counts

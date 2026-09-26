@@ -1,0 +1,24 @@
+<c-vars :operation="None" :siblings="[]" :agent="None" />
+{% comment %}
+The breadcrumb's last rung, as a switcher. A soft pill rather than a bordered
+control, because it is still reading as part of the breadcrumb — the border
+would make it a second toolbar.
+{% endcomment %}
+<div class="relative shrink-0" data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+  <button type="button" aria-haspopup="menu" aria-label="Switch operation"
+          class="-ml-2 flex h-7 items-center gap-1.5 rounded-field bg-surface-muted pl-2 pr-1.5 text-body font-medium text-ink hover:bg-border"
+          hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+    {{ operation.name|default:"Untitled" }}
+    <c-primitives.icon name="chevron-down" size="13" class="text-muted" />
+  </button>
+  <div role="menu" class="absolute left-0 top-full z-50 mt-1 hidden min-w-[220px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+    {% for sibling in siblings %}
+      <c-components.common.menu-item icon="operations"
+                                     href="{% url 'agents:operation' agent.slug sibling.slug %}">
+        {{ sibling.name|default:"Untitled" }}
+      </c-components.common.menu-item>
+    {% endfor %}
+  </div>
+</div>

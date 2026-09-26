@@ -1,0 +1,62 @@
+<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" tab="tools" />
+{% comment %}
+380px: Tools (with a count), Knowledge, Approvals. The Checks card sits at the
+bottom of the pane whichever tab is showing — it is about the operation, not
+about one tab.
+{% endcomment %}
+<c-layouts.right-pane width="380" label="Operation resources">
+  <c-slot name="tabs">
+    <c-components.common.tabs label="Operation resources">
+      <c-components.common.tab label="Tools {{ tools|length }}" name="tools" active="{{ tab }}" />
+      <c-components.common.tab label="Knowledge" name="knowledge" active="{{ tab }}" />
+      <c-components.common.tab label="Approvals" name="approvals" active="{{ tab }}" />
+    </c-components.common.tabs>
+  </c-slot>
+
+  <div class="flex flex-col gap-2.5 px-[18px] py-3.5">
+    {% if tab == 'knowledge' %}
+      {% for link in knowledge %}
+        <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
+          <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
+            <c-primitives.icon name="file-text" size="14" />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-body font-medium text-ink">{{ link.source.name }}</span>
+            <span class="truncate text-small text-muted">{{ link.source.get_source_type_display }}</span>
+          </span>
+        </div>
+      {% empty %}
+        <c-components.common.empty-state title="Nothing attached" icon="library"
+          note="Attach a document from the Library and this operation can read it." />
+      {% endfor %}
+
+    {% elif tab == 'approvals' %}
+      <p class="m-0 text-small text-muted">
+        Approvals are set per tool, on the Tools tab. A tool set to ask pauses the
+        run until the named person says yes.
+      </p>
+      {% for link in tools %}
+        {% if link.needs_approval %}
+          <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
+            <c-primitives.icon name="key" size="14" class="text-primary" />
+            <span class="min-w-0 flex-1 truncate text-body text-ink">{{ link.tool.name }}</span>
+            <span class="shrink-0 text-small text-muted">{{ link.get_approval_display }}</span>
+          </div>
+        {% endif %}
+      {% empty %}
+        <c-components.common.empty-state title="Nothing needs approval" icon="key"
+          note="Every tool on this operation runs without asking." />
+      {% endfor %}
+
+    {% else %}
+      {% for link in tools %}
+        <c-features.operations.tool-card :link="link" :uses="link.uses" />
+      {% empty %}
+        <c-components.common.empty-state title="No tools yet" icon="tool"
+          note="A tool is something this operation can actually do. Without one it can only write." />
+      {% endfor %}
+    {% endif %}
+
+    <c-features.operations.checks :checks="checks" />
+  </div>
+</c-layouts.right-pane>

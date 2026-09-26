@@ -1,0 +1,45 @@
+<c-vars :operation="None" :references="[]" />
+{% comment %}
+One rich-text page. No markdown tab (DECISIONS section 6): two views of the
+same text is two things to keep in step, and the person writing an operation
+is describing a job, not authoring a document.
+
+Typing a double brace opens the reference picker. A picked tool or document is stored
+as a reference and rendered as an inline chip — never as text, because text
+that says "Read repository" does not tell the engine which tool that is.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col gap-1.5 px-6 pb-5 pt-1.5">
+  <div class="flex h-10 shrink-0 items-center gap-0.5 rounded-cta border border-border bg-surface-subtle px-1.5">
+    <button type="button" aria-label="Text style" class="flex h-7 items-center gap-1 rounded-pill px-1.5 text-small font-medium text-text hover:bg-surface-muted">
+      Heading<c-primitives.icon name="chevron-down" size="12" />
+    </button>
+    <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
+    <button type="button" aria-label="Bold" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><b>B</b></button>
+    <button type="button" aria-label="Italic" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><i class="font-serif">I</i></button>
+    <button type="button" aria-label="Bulleted list" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+      <c-primitives.icon name="tasks" size="15" />
+    </button>
+    <button type="button" aria-label="Link" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+      <c-primitives.icon name="link" size="15" />
+    </button>
+    <button type="button" aria-label="Image or video" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+      <c-primitives.icon name="image" size="15" />
+    </button>
+    <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
+    <button type="button" aria-label="Insert a reference" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 font-mono text-small font-semibold text-primary hover:bg-surface-muted">{% templatetag openvariable %}&nbsp;{% templatetag closevariable %}</button>
+    <span class="flex-1"></span>
+    <button type="button" class="flex h-7 items-center gap-1.5 rounded-pill px-2 text-small font-medium text-primary hover:bg-accent-soft">
+      <c-primitives.icon name="sparkles" size="14" />Help write instructions
+    </button>
+  </div>
+
+  <div contenteditable="true" role="textbox" aria-multiline="true" aria-label="Instructions"
+       data-editable data-placeholder="Write down how this job is done."
+       data-references="{{ references|operation_refs_json }}"
+       class="prose-instructions min-h-0 flex-1 overflow-y-auto rounded-card border border-border bg-surface px-4 py-3 text-body leading-6 text-text outline-0 scroll-thin">{{ operation.skill.body_html|safe }}</div>
+
+  <p class="m-0 flex gap-4 text-small text-faint">
+    <span>Type <span class="font-mono text-primary">{% templatetag openvariable %}</span> to reference a tool or knowledge</span>
+    <span>Paste or drop images and videos</span>
+  </p>
+</div>

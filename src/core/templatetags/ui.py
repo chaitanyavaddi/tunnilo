@@ -89,6 +89,30 @@ def is_current(slug, active_slug):
     return bool(slug) and slug == active_slug
 
 
+@register.filter
+def operation_refs_json(resources):
+    """The `{{ }}` picker's whole data source, as JSON on the element.
+
+    Rendered rather than fetched: this is the same list the pane beside the
+    editor already draws, and a second round-trip for it would be a second
+    place for the two to disagree about what an operation may reach.
+    """
+    import json
+
+    if not resources:
+        return '[]'
+    rows = [
+        {'kind': 'tool', 'slug': tool.slug, 'name': tool.name,
+         'detail': tool.get_kind_display(), 'on': on}
+        for tool, on in resources.get('tools', [])
+    ] + [
+        {'kind': 'knowledge', 'slug': source.slug, 'name': source.name,
+         'detail': source.get_source_type_display(), 'on': on}
+        for source, on in resources.get('knowledge', [])
+    ]
+    return json.dumps(rows)
+
+
 # ── URL-as-state helpers ─────────────────────────────────────────────
 # View state (which sidebar folders are open, which tab is showing, the
 # search term) lives in the query string rather than in JS or the session, so

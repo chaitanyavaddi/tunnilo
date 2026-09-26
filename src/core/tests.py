@@ -22,10 +22,8 @@ from teams.models import Team, TeamMember
 # screen 500s.
 #
 # Still to come (see PORT_PLAN.md section 9):
-#   Phase 7  /agents/<slug>/operations/<slug>/   the operation editor
 #   Phase 8  the tasks board (kanban) view; the list is up
 #   Phase 10 the routines flow editor (the page itself is up)
-#   Phase 11 /dashboard/                         the home brief
 #   Phase 12 /library/ /teams/ /channels/ /dashboard/settings/ /platform/
 #
 # Gone for good: /agents/groups/ (DECISIONS section 4) and /pipelines/
@@ -65,6 +63,14 @@ class EveryPageRendersTheShell(TestCase):
         # the page you land on.
         return self.client.get(path, params, follow=True,
                                headers={'host': 'acme.lvh.me:8000'})
+
+    def test_the_operation_editor_renders(self):
+        """Not in PAGES because it needs an operation to exist, and PAGES is
+        deliberately a list of bare routes anybody can hit."""
+        from agents.operations import OperationService
+        operation = OperationService.create(self.agent, self.user)
+        response = self.get(f'/agents/{self.agent.slug}/operations/{operation.slug}/')
+        self.assertEqual(response.status_code, 200)
 
     def test_every_page_renders(self):
         for path in PAGES:

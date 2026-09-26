@@ -4,6 +4,7 @@
 @layer theme {
   :root, :host {
     --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
     --color-white: #fff;
@@ -366,6 +367,9 @@
   .mt-\[18px\] {
     margin-top: 18px;
   }
+  .mr-1 {
+    margin-right: var(--spacing);
+  }
   .-mb-px {
     margin-bottom: -1px;
   }
@@ -506,6 +510,9 @@
   .h-9 {
     height: calc(var(--spacing) * 9);
   }
+  .h-10 {
+    height: calc(var(--spacing) * 10);
+  }
   .h-12 {
     height: calc(var(--spacing) * 12);
   }
@@ -596,6 +603,9 @@
   .w-\[240px\] {
     width: 240px;
   }
+  .w-\[260px\] {
+    width: 260px;
+  }
   .w-\[380px\] {
     width: 380px;
   }
@@ -632,6 +642,9 @@
   .min-w-4 {
     min-width: calc(var(--spacing) * 4);
   }
+  .min-w-7 {
+    min-width: calc(var(--spacing) * 7);
+  }
   .min-w-\[18px\] {
     min-width: 18px;
   }
@@ -640,6 +653,9 @@
   }
   .min-w-\[180px\] {
     min-width: 180px;
+  }
+  .min-w-\[220px\] {
+    min-width: 220px;
   }
   .min-w-full {
     min-width: 100%;
@@ -941,6 +957,9 @@
   .p-2 {
     padding: calc(var(--spacing) * 2);
   }
+  .p-3 {
+    padding: calc(var(--spacing) * 3);
+  }
   .p-4 {
     padding: calc(var(--spacing) * 4);
   }
@@ -1049,6 +1068,9 @@
   .pr-\(--frame-pad\) {
     padding-right: var(--frame-pad);
   }
+  .pr-1\.5 {
+    padding-right: calc(var(--spacing) * 1.5);
+  }
   .pr-2 {
     padding-right: calc(var(--spacing) * 2);
   }
@@ -1076,8 +1098,14 @@
   .pb-4 {
     padding-bottom: calc(var(--spacing) * 4);
   }
+  .pb-5 {
+    padding-bottom: calc(var(--spacing) * 5);
+  }
   .pl-0 {
     padding-left: 0px;
+  }
+  .pl-2 {
+    padding-left: calc(var(--spacing) * 2);
   }
   .pl-2\.5 {
     padding-left: calc(var(--spacing) * 2.5);
@@ -1120,6 +1148,9 @@
   }
   .font-sans {
     font-family: var(--font-sans);
+  }
+  .font-serif {
+    font-family: var(--font-serif);
   }
   .text-title {
     font-size: var(--text-title);
@@ -1169,6 +1200,10 @@
   .leading-5 {
     --tw-leading: calc(var(--spacing) * 5);
     line-height: calc(var(--spacing) * 5);
+  }
+  .leading-6 {
+    --tw-leading: calc(var(--spacing) * 6);
+    line-height: calc(var(--spacing) * 6);
   }
   .leading-\[1\.6\] {
     --tw-leading: 1.6;
@@ -1351,6 +1386,9 @@
     }
     .hover\:bg-accent-soft:hover {
       background-color: var(--color-accent-soft);
+    }
+    .hover\:bg-border:hover {
+      background-color: var(--color-border);
     }
     .hover\:bg-on-frame-active:hover {
       background-color: var(--color-on-frame-active);

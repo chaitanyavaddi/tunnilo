@@ -1,0 +1,44 @@
+<c-vars :operation="None" :agent="None" :position="1" :total="1" :prev="None" :next="None" />
+{% comment %}
+Inline-editable name, the operation's own On/Off, and prev/next with "N of M".
+
+The switch says "On", not "Live". Live is reserved for the agent, and an
+operation being on inside a draft agent is a different fact from the agent
+answering in Slack (DECISIONS section 6).
+{% endcomment %}
+<div class="flex flex-col gap-2.5 px-6 pt-5">
+  <div class="flex items-center gap-2.5">
+    <label class="flex h-9 items-center gap-2">
+      <span class="sr-only">Operation name</span>
+      <input value="{{ operation.name }}" placeholder="Name this operation"
+             name="name" hx-trigger="blur, change" hx-vals='{"field": "name"}'
+             class="w-[260px] border-0 bg-transparent p-0 font-sans text-title font-semibold tracking-[-0.015em] text-ink outline-0 placeholder:text-faint">
+      <c-primitives.icon name="pencil" size="14" class="text-faint" />
+    </label>
+
+    <span class="flex h-7 items-center gap-2 rounded-field border border-border px-2.5 text-small font-medium text-ink">
+      <c-primitives.switch name="is_enabled" label="Operation on" :checked="operation.is_enabled" />
+      {{ operation.is_enabled|yesno:"On,Off" }}
+    </span>
+
+    <span class="flex-1"></span>
+
+    <div class="flex items-center gap-1">
+      <span class="mr-1 text-small text-muted">{{ position }} of {{ total }}</span>
+      {% if prev %}
+        <c-primitives.icon-button name="chevron-left" label="Previous operation (⌘[)" size="sm"
+                                  href="{% url 'agents:operation' agent.slug prev.slug %}" />
+      {% else %}
+        <c-primitives.icon-button name="chevron-left" label="Previous operation" size="sm" :disabled="True" />
+      {% endif %}
+      {% if next %}
+        <c-primitives.icon-button name="chevron-right" label="Next operation (⌘])" size="sm"
+                                  href="{% url 'agents:operation' agent.slug next.slug %}" />
+      {% else %}
+        <c-primitives.icon-button name="chevron-right" label="Next operation" size="sm" :disabled="True" />
+      {% endif %}
+    </div>
+  </div>
+
+  <c-features.operations.when-to-use :operation="operation" />
+</div>

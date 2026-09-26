@@ -17,7 +17,7 @@ from django.views import View
 
 from agents.mixins import AgentPermissionRequiredMixin
 from agents.models import Agent, AgentFolder
-from agents.operations import OperationService
+from agents.operations import OperationChecks, OperationPicker, OperationService
 from agents.service import AgentService
 from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
@@ -127,6 +127,81 @@ def _recent_runs(agent, limit=6):
     return (ChatRun.objects.filter(agent=agent)
             .select_related('chat', 'operation', 'started_by')
             .order_by('-started_at')[:limit])
+
+
+class OperationEditorView(AgentPermissionRequiredMixin, View):
+    """One operation, written as a single page.
+
+    Its own route rather than a mode of the agent page: writing instructions
+    is a different job from configuring an agent, and the breadcrumb switcher
+    plus prev/next only make sense when the operation is what the URL is
+    about.
+    """
+    permission_required = 'agents.view_agent'
+
+    def get(self, request, agent_slug, operation_slug):
+        agent = self.agent
+        operation = OperationService.open(agent, operation_slug)
+        if operation is None:
+            raise Http404('No such operation')
+
+        siblings = list(OperationService.rows(agent))
+        index = next((i for i, op in enumerate(siblings) if op.pk == operation.pk), 0)
+        uses = OperationChecks.tool_uses(operation)
+
+        tools = list(operation.operation_tools.select_related('tool', 'approver'))
+        for link in tools:
+            # Annotated rather than queried per card: the count comes from
+            # parsing the body once, and a template that asked per row would
+            # parse it once per tool.
+            link.uses = uses.get(link.tool.slug, 0)
+
+        return render(request, 'pages/operations/editor.html', {
+            'title': operation.name or 'Operation',
+            'active': 'agents',
+            'active_agent_slug': agent.slug,
+            'team': agent.team,
+            'open_keys': _open_keys(request, agent),
+            'agent': agent,
+            'operation': operation,
+            'siblings': siblings,
+            'position': index + 1,
+            'total': len(siblings),
+            'prev': siblings[index - 1] if index > 0 else None,
+            'next': siblings[index + 1] if index + 1 < len(siblings) else None,
+            # Agents > Agent, without the team rung: this page is about the
+            # operation, and a fourth crumb pushes the switcher off the end.
+            'crumbs': [
+                {'label': 'Agents', 'url': reverse('agents:list')},
+                {'label': agent.name,
+                 'url': reverse('agents:detail', kwargs={'agent_slug': agent.slug})},
+            ],
+            'tools': tools,
+            'knowledge': list(operation.operation_knowledge_links.select_related('source')),
+            'checks': OperationChecks.of(operation),
+            'references': OperationPicker.resources(operation),
+            'tab': request.GET.get('tab', 'tools'),
+        })
+
+
+class OperationAutosaveView(AgentPermissionRequiredMixin, View):
+    """One field of an operation, saved on blur. Same contract as the agent
+    config pane's — the field posts itself and only the save state swaps."""
+    permission_required = 'agents.change_agent'
+
+    def post(self, request, agent_slug, operation_slug):
+        operation = OperationService.open(self.agent, operation_slug)
+        if operation is None:
+            raise Http404('No such operation')
+        field = request.POST.get('field', '')
+        value = request.POST.get('value', '')
+        if field == 'name':
+            OperationService.autosave(operation, name=value)
+        elif field == 'description':
+            OperationService.autosave(operation, description=value)
+        elif field == 'body_html':
+            OperationService.autosave(operation, body_html=value)
+        return render(request, PARTIAL_CONFIG_FIELD, {'field': field, 'saved': True})
 
 
 class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):

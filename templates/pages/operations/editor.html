@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ operation.name|default:"Operation" }}{% endblock %}
+
+{% block body %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    active_team_slug="{{ team.slug }}" />
+  </c-slot>
+  <c-slot name="sidebar">
+    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+                       active="agents" active_agent_slug="{{ active_agent_slug }}"
+                       :open_keys="open_keys" />
+  </c-slot>
+
+  <c-slot name="main">
+    <c-layouts.topbar>
+      {% comment %}
+      The last crumb is a control, not a label: moving between an agent's
+      operations is the most common thing to do from this page, and the
+      breadcrumb is already where your eye is.
+
+      A {# #} comment here would render as text — cotton rewrites the slot
+      region before Django sees it, so only {% comment %} survives.
+      {% endcomment %}
+      <c-components.common.breadcrumb :crumbs="crumbs" />
+      <c-features.operations.switcher :operation="operation" :siblings="siblings" :agent="agent" />
+
+      <c-slot name="right">
+        <span class="flex items-center gap-1.5 text-small text-muted">
+          <c-primitives.status-dot status="live" />Saved
+        </span>
+        <c-components.common.menu label="More">
+          <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
+          <form method="post" action="{% url 'agents:operation_delete' agent.slug %}">
+            {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
+            <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete operation</c-components.common.menu-item>
+          </form>
+        </c-components.common.menu>
+      </c-slot>
+    </c-layouts.topbar>
+
+    <div class="flex min-h-0 flex-1">
+      <form class="flex min-w-0 flex-1 flex-col"
+            hx-post="{% url 'agents:operation_save' agent.slug operation.slug %}"
+            hx-swap="none">
+        {% csrf_token %}
+        <c-features.operations.editor-header :operation="operation" :agent="agent"
+                                             :position="position" :total="total"
+                                             :prev="prev" :next="next" />
+        <c-features.operations.instructions-editor :operation="operation" :references="references" />
+      </form>
+
+      <c-features.operations.operation-pane :operation="operation" :tools="tools"
+                                            :knowledge="knowledge" :checks="checks"
+                                            tab="{{ tab }}" />
+    </div>
+  </c-slot>
+</c-layouts.app-shell>
+{% endblock %}

@@ -24,7 +24,9 @@ urlpatterns = [
     path('<slug:agent_slug>/operations/toggle/', views.OperationToggleView.as_view(), name='operation_toggle'),
     path('<slug:agent_slug>/operations/delete/', views.OperationDeleteView.as_view(), name='operation_delete'),
 
-    # The operation editor is its own page (Phase 7), reached by clicking a row.
+    # The operation editor is its own page, reached by clicking a row.
     path('<slug:agent_slug>/operations/<slug:operation_slug>/',
-         views.AgentDetailView.as_view(), name='operation'),
+         views.OperationEditorView.as_view(), name='operation'),
+    path('<slug:agent_slug>/operations/<slug:operation_slug>/save/',
+         views.OperationAutosaveView.as_view(), name='operation_save'),
 ]

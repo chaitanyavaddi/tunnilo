@@ -1,0 +1,15 @@
+<c-vars :checks="[]" />
+{% comment %}
+Advisory, never blocking (DECISIONS section 6). A checklist that refuses to
+let you save is a checklist people learn to game; one that tells you what is
+missing is one they use.
+{% endcomment %}
+<div class="flex flex-col gap-2 rounded-card border border-border bg-surface-subtle p-3">
+  <span class="text-label font-medium uppercase tracking-[0.06em] text-muted">Checks</span>
+  {% for check in checks %}
+    <span class="flex items-start gap-2 text-small {% if check.ok %}text-muted{% else %}text-amber{% endif %}">
+      <c-primitives.icon name="{% if check.ok %}check{% else %}alert{% endif %}" size="14" class="mt-0.5" />
+      {{ check.label }}
+    </span>
+  {% endfor %}
+</div>

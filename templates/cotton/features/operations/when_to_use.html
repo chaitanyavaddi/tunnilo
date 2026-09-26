@@ -1,0 +1,17 @@
+<c-vars :operation="None" />
+{% comment %}
+The one line that decides whether this operation gets picked at all. Directly
+under the title because it is the field most likely to be left empty and the
+most expensive one to leave empty — an operation with no "when to use" line
+is an operation the task manager cannot route to.
+{% endcomment %}
+<label class="grid h-9 items-center gap-2 rounded-control border border-border bg-surface-subtle px-3"
+       style="grid-template-columns: 96px minmax(0, 1fr)">
+  <span class="flex items-center gap-1.5 text-small text-muted">
+    <c-primitives.icon name="target" size="14" />When to use
+  </span>
+  <input name="description" value="{{ operation.description }}"
+         hx-trigger="blur, change" hx-vals='{"field": "description"}'
+         placeholder="One line, for example: when someone asks for an SEO audit of a page"
+         class="min-w-0 border-0 bg-transparent p-0 font-sans text-body text-ink outline-0 placeholder:text-faint">
+</label>
