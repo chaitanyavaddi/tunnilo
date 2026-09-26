@@ -1,0 +1,9 @@
+<c-vars class="" />
+{% comment %}
+The centre column of an entity page: 20px/24px padding, 16px between blocks
+(DECISIONS section 11). Scrolls on its own, so a long Operations card never
+pushes the topbar off screen.
+{% endcomment %}
+<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 scroll-thin {{ class }}" {{ attrs }}>
+  {{ slot }}
+</div>

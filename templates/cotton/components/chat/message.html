@@ -1,0 +1,28 @@
+<c-vars author="" time="" operation="" :is_agent="False" :is_error="False" :agent_tone="live" />
+{% comment %}
+One turn. The canvas behind these stays grey — DECISIONS section 9 is explicit
+that ivory is never used for a large area, and a transcript is the largest
+area on the screen.
+
+`operation` is what makes an agent's reply auditable: the test chat shows
+which operation answered, so a wrong answer can be traced to the instructions
+that produced it rather than to "the agent".
+{% endcomment %}
+<div class="flex gap-2.5 px-4 py-2.5" {{ attrs }}>
+  {% if is_agent %}
+    <c-primitives.agent-mark size="32" tone="{{ agent_tone }}" />
+  {% else %}
+    <c-primitives.avatar name="{{ author }}" size="lg" />
+  {% endif %}
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <div class="flex items-baseline gap-2">
+      <span class="text-body font-semibold text-ink">{{ author }}</span>
+      {% if time %}<span class="text-label text-faint">{{ time }}</span>{% endif %}
+      {% if operation %}
+        <c-primitives.pill tone="brand" class="h-[18px] px-1.5 text-label">{{ operation }}</c-primitives.pill>
+      {% endif %}
+    </div>
+    <div class="min-w-0 text-body leading-5 {% if is_error %}text-danger{% else %}text-text{% endif %}">{{ slot }}</div>
+    {% if extras %}<div class="flex flex-col gap-1.5 pt-1">{{ extras }}</div>{% endif %}
+  </div>
+</div>

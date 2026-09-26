@@ -14,7 +14,9 @@
 :root {
   --rail-w: 64px;
   --sidebar-w: 228px;
-  --topbar-h: 58px;
+  /* 50px, not the 58px in docs/design/tokens.css: all eleven boards draw the
+     topbar at 50px, and FRONTEND.md rule 9 says the boards are the spec. */
+  --topbar-h: 50px;
   --frame-pad: 10px;
 
   /* Right pane widths. DECISIONS section 11: 380 default, 440 on Agent

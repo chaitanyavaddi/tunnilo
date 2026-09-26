@@ -1,0 +1,21 @@
+<c-vars title="" count="" class="" :fills="False" />
+{% comment %}
+The standard card: a 48px header carrying a title, an optional count chip and
+one action, then the body (DECISIONS section 11).
+
+`fills` makes it take the remaining height of the page column and scroll its
+own body — what the Operations card does, so the Recent runs card below it
+stays visible.
+{% endcomment %}
+<section class="flex flex-col overflow-hidden rounded-card border border-border bg-surface {% if fills %}min-h-0 flex-1{% endif %} {{ class }}" {{ attrs }}>
+  {% if title or actions %}
+    <div class="flex h-[--card-head-h] shrink-0 items-center justify-between py-0 pl-4 pr-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <h2 class="m-0 truncate text-heading font-semibold text-ink">{{ title }}</h2>
+        {% if count != '' and count != None %}<c-components.common.count-chip-slot>{{ count }}</c-components.common.count-chip-slot>{% endif %}
+      </div>
+      {% if actions %}<div class="flex shrink-0 items-center gap-2">{{ actions }}</div>{% endif %}
+    </div>
+  {% endif %}
+  <div class="flex min-h-0 flex-1 flex-col {% if fills %}overflow-y-auto scroll-thin{% endif %}">{{ slot }}</div>
+</section>

@@ -1,0 +1,12 @@
+<c-vars placeholder="Search" name="q" value="" label="Search" width="200" class="" />
+{% comment %}
+The toolbar search. Submits with htmx on keystroke; the caller supplies
+hx-get and hx-target, because what a search filters is never this component's
+business.
+{% endcomment %}
+<label class="relative flex shrink-0 items-center {{ class }}" style="width: {{ width }}px">
+  <c-primitives.icon name="search" size="14" class="pointer-events-none absolute left-2.5 text-muted" />
+  <input type="search" name="{{ name }}" value="{{ value }}" placeholder="{{ placeholder }}" aria-label="{{ label }}"
+         class="h-[30px] w-full rounded-control border border-border bg-surface pl-[30px] pr-2.5 text-small text-ink outline-0 placeholder:text-faint"
+         {{ attrs }}>
+</label>

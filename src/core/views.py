@@ -9,6 +9,8 @@ from django.conf import settings
 from django.http import Http404
 from django.views.generic import TemplateView
 
+from dataclasses import dataclass
+
 from core.icons import icon_names
 
 # Every status a dot can carry, in the order the Tasks list shows them
@@ -16,6 +18,19 @@ from core.icons import icon_names
 STATUS_NAMES = [
     'draft', 'live', 'in-queue', 'in-progress', 'need-human', 'done', 'failed',
 ]
+
+
+@dataclass
+class _Approval:
+    """Stand-in for an ApprovalRequest, so the gallery can draw the card
+    before the model exists (it lands in Phase 9). Deliberately a dataclass
+    and not a dict: the component reads `.is_pending`, and a dict that only
+    happens to have the right keys would hide a rename."""
+    is_pending: bool = True
+    decided_by: object = None
+
+    def get_status_display(self):
+        return 'Pending'
 
 
 class GalleryView(TemplateView):
@@ -32,5 +47,6 @@ class GalleryView(TemplateView):
         return super().get_context_data(
             icon_names=icon_names(),
             status_names=STATUS_NAMES,
+            pending_approval=_Approval(),
             **kwargs,
         )

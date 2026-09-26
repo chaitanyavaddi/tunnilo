@@ -1,0 +1,10 @@
+<c-vars label="Tabs" class="" />
+{% comment %}
+The 48px tab strip. Local state, so hx-live: each <c-components.common.tab>
+sets data-tab on this element, and the panels watch it. Nothing round-trips
+to the server to change a tab.
+{% endcomment %}
+<div role="tablist" aria-label="{{ label }}"
+     class="flex shrink-0 gap-[22px] border-b border-border px-[18px] {{ class }}" {{ attrs }}>
+  {{ slot }}
+</div>

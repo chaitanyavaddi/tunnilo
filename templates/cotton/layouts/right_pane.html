@@ -1,0 +1,22 @@
+<c-vars
+  width="380" label="Side panel" class=""
+  :widths="{
+    '320': 'w-[--pane-w-routine]',
+    '380': 'w-[--pane-w]',
+    '420': 'w-[--pane-w-task]',
+    '440': 'w-[--pane-w-agent]',
+  }"
+/>
+{% comment %}
+The pane on the right of an entity page. Four widths, and they are not a free
+choice: 380 default, 440 on Agent details, 420 on Tasks, 320 on Routines
+(DECISIONS section 11).
+
+`tabs` is an optional slot for the 48px tab strip; with nothing in it the
+body starts at the top, which is what the Routines schedule pane wants.
+{% endcomment %}
+<aside aria-label="{{ label }}"
+       class="flex shrink-0 flex-col border-l border-border bg-surface {{ widths|get_item:width }} {{ class }}" {{ attrs }}>
+  {% if tabs %}{{ tabs }}{% endif %}
+  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-thin">{{ slot }}</div>
+</aside>

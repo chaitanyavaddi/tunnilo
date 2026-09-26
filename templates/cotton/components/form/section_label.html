@@ -1,0 +1,9 @@
+<c-vars class="" />
+{% comment %}
+PROFILE, GENERAL, SLACK — 11px uppercase with 0.06em tracking. The `action`
+slot is the "+" some of them carry (the sidebar's AGENTS heading).
+{% endcomment %}
+<div class="flex h-[26px] shrink-0 items-center justify-between text-label font-medium uppercase tracking-[0.06em] text-muted {{ class }}" {{ attrs }}>
+  <span class="truncate">{{ slot }}</span>
+  {% if action %}{{ action }}{% endif %}
+</div>

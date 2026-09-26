@@ -112,6 +112,144 @@ against the boards, and this is where a reviewer looks when a row is 2px off.
       <span class="w-[200px]"><c-primitives.select value="Private" icon="lock" label="Visibility" soft="" /></span>
     </c-layouts.gallery-section>
 
+
+    <c-layouts.gallery-section title="Card and stat cards" note="48px header, count chip, one action. Stat cards are the three under an entity header.">
+      <div class="flex w-full gap-3">
+        <c-components.common.stat-card label="Operations" value="1" note="1 on" />
+        <c-components.common.stat-card label="Tasks handled" value="0" note="After publishing" />
+        <c-components.common.stat-card label="Routine runs" value="0" note="Not in a routine" />
+      </div>
+      <div class="w-full">
+        <c-components.common.card title="Operations" count="1">
+          <c-slot name="actions">
+            <c-primitives.button size="sm" icon="plus">Add operation</c-primitives.button>
+          </c-slot>
+          <c-components.table.table cols="minmax(0, 1fr) 90px 100px 32px">
+            <c-components.table.head :columns="[{'label':'Name'},{'label':'Tools'},{'label':'Knowledge'},{'label':''}]" />
+            <c-components.table.row href="#">
+              <c-components.table.cell-two-line icon="operations" title="Answer a setup question"
+                                                subtitle="When someone asks how to get an environment running." />
+              <span class="text-small text-muted">2</span>
+              <span class="text-small text-muted">1</span>
+              <c-components.common.menu label="Operation actions">
+                <c-components.common.menu-item icon="x">Turn off</c-components.common.menu-item>
+                <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
+                <c-components.common.menu-item icon="trash" tone="danger">Delete</c-components.common.menu-item>
+              </c-components.common.menu>
+            </c-components.table.row>
+            <c-components.table.row href="#" :selected="True">
+              <c-components.table.cell-two-line icon="operations" title="Write a runbook"
+                                                subtitle="No &#39;when to use&#39; line yet" />
+              <span class="text-small text-muted">0</span>
+              <span class="text-small text-muted">3</span>
+              <c-components.common.menu label="Operation actions">
+                <c-components.common.menu-item icon="x">Turn off</c-components.common.menu-item>
+              </c-components.common.menu>
+            </c-components.table.row>
+          </c-components.table.table>
+        </c-components.common.card>
+      </div>
+      <div class="w-full">
+        <c-components.common.card title="Recent runs" count="0">
+          <c-components.common.empty-state title="No runs yet" icon="clock"
+            note="Slack threads and steps in routines show up here once the agent is published." />
+        </c-components.common.card>
+      </div>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Tabs, breadcrumb, toolbar controls">
+      <div class="w-full rounded-card border border-border">
+        <c-components.common.tabs label="Agent side panel">
+          <c-components.common.tab label="Config" :selected="True" />
+          <c-components.common.tab label="Test chat" />
+          <c-components.common.tab label="Activity" />
+        </c-components.common.tabs>
+      </div>
+      <c-components.common.breadcrumb :crumbs="[{'label':'Content Team','url':'#'},{'label':'Agents','url':'#'},{'label':'Engineering','url':'#'},{'label':'New agent (3)'}]" />
+      <c-components.common.search-field placeholder="Search tasks" />
+      <c-components.common.segmented label="Period" value="30"
+        :options="[{'value':'7','label':'7 days'},{'value':'30','label':'30 days'},{'value':'all','label':'All time'}]" />
+      <c-components.common.dropdown label="Visibility" value="Private" icon="lock">
+        <c-components.common.menu-item icon="lock">Private</c-components.common.menu-item>
+        <c-components.common.menu-item icon="users">Team</c-components.common.menu-item>
+        <c-components.common.menu-item icon="globe">Organization</c-components.common.menu-item>
+      </c-components.common.dropdown>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Ivory and news" note="Ivory is only ever 'Tunnilo proposes, you decide'. News is a white card with a NEW pill — never ivory.">
+      <div class="w-[520px]">
+        <c-components.common.ivory-card title="Task manager suggestion">
+          None of your agents has a role for writing articles, so this task is waiting.
+          Hire a content writer agent and I&rsquo;ll hand it over.
+          <c-slot name="actions">
+            <c-components.common.ivory-action>Hire a content writer</c-components.common.ivory-action>
+            <c-components.common.ivory-action variant="secondary">Assign an agent</c-components.common.ivory-action>
+          </c-slot>
+        </c-components.common.ivory-card>
+      </div>
+      <div class="w-[520px]">
+        <c-components.chat.approval-card title="Approval needed" :request="pending_approval" action_url="#">
+          Wants to post the weekly digest to <strong>#content</strong>.
+        </c-components.chat.approval-card>
+      </div>
+      <div class="w-[228px]">
+        <c-components.common.news-card title="Coordination notes" href="#">
+          Pick several agents on one task and tell the task manager how to split it.
+        </c-components.common.news-card>
+      </div>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Property rows" note="Label and icon left, value right. Editable values sit in a soft field; read-only meta is plain text.">
+      <div class="w-[420px] rounded-card border border-border px-[18px] py-3.5">
+        <c-components.form.section-label>PROFILE</c-components.form.section-label>
+        <c-components.form.prop-row label="Name" icon="tag">
+          <c-primitives.input value="New agent (3)" label="Name" />
+        </c-components.form.prop-row>
+        <c-components.form.prop-row label="Role" icon="align-left">
+          <c-primitives.input value="Engineering helper" label="Role" />
+        </c-components.form.prop-row>
+        <c-components.form.textarea-row label="Goal" icon="target"
+          value="Answer setup questions fast from the current runbooks. Ask the owner before production access." />
+        <c-components.form.section-label class="mt-2">GENERAL</c-components.form.section-label>
+        <c-components.form.prop-row label="Model" icon="sparkle">
+          <c-primitives.select value="Gemini 2.5 Flash" label="Model" />
+        </c-components.form.prop-row>
+        <c-components.form.prop-row label="Visibility" icon="lock">
+          <c-primitives.select value="Private" label="Visibility" />
+        </c-components.form.prop-row>
+        <c-components.form.prop-row label="Owner" icon="user" :editable="False">Dana Vaughn</c-components.form.prop-row>
+        <c-components.form.prop-row label="Created" icon="calendar" :editable="False">Sep 16, 2026</c-components.form.prop-row>
+      </div>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Chat" note="The transcript canvas stays grey. Approval requests render inline, in ivory.">
+      <div class="w-[560px] rounded-card border border-border bg-page">
+        <c-components.chat.day-divider label="Today" />
+        <c-components.chat.message author="Dana Vaughn" time="9:04 AM">
+          Can you write up how to get the staging environment running?
+        </c-components.chat.message>
+        <c-components.chat.message author="Setup helper" time="9:04 AM" operation="Write a runbook" :is_agent="True">
+          Here is the runbook. I checked it against the current compose file.
+          <c-slot name="extras">
+            <c-components.chat.tool-call name="Read repository" status="done" summary="4 files">
+              docker-compose.yml, Dockerfile, .env.example, README.md
+            </c-components.chat.tool-call>
+          </c-slot>
+        </c-components.chat.message>
+        <c-components.chat.composer placeholder="Reply"
+          :chips="[{'label':'Write a runbook','prompt':'Write a runbook for '},{'label':'Answer a setup question','prompt':'How do I '}]" />
+      </div>
+    </c-layouts.gallery-section>
+
+    <c-layouts.gallery-section title="Timeline" note="A session's steps, in the Activity pane.">
+      <div class="w-[380px] rounded-card border border-border p-4">
+        <c-components.timeline.item icon="message" label="Message received" time="9:04 AM">from #content</c-components.timeline.item>
+        <c-components.timeline.item icon="operations" label="Operation picked" time="9:04 AM">Write a runbook</c-components.timeline.item>
+        <c-components.timeline.item icon="tool" label="Tool call" time="9:05 AM">Read repository</c-components.timeline.item>
+        <c-components.timeline.item icon="send" label="Replied" time="9:05 AM" :last="True" />
+      </div>
+    </c-layouts.gallery-section>
+
     <c-layouts.gallery-section title="Kbd, divider, spinner">
       <span class="flex items-center gap-1"><c-primitives.kbd>⌘</c-primitives.kbd><c-primitives.kbd>[</c-primitives.kbd></span>
       <span class="flex items-center gap-1"><c-primitives.kbd>⌘</c-primitives.kbd><c-primitives.kbd>]</c-primitives.kbd></span>

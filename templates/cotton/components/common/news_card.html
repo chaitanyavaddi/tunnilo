@@ -1,0 +1,19 @@
+<c-vars title="" href="" cta="Try it" class="" />
+{% comment %}
+"New: Coordination notes · Try it →" at the foot of the sidebar.
+
+A white card with a light-plum NEW pill — deliberately NOT ivory. DECISIONS
+section 9 is explicit that news is not a proposal: ivory means something is
+waiting on a decision from you, and a product announcement is not waiting on
+anything.
+{% endcomment %}
+<div class="flex flex-col gap-1.5 rounded-card border border-border bg-surface px-3 py-2.5 {{ class }}" {{ attrs }}>
+  <div class="flex items-center gap-1.5">
+    <c-primitives.pill tone="brand" class="h-[18px] px-1.5 text-label font-semibold">NEW</c-primitives.pill>
+    <span class="min-w-0 truncate text-small font-medium text-ink">{{ title }}</span>
+  </div>
+  <span class="text-small text-muted">{{ slot }}</span>
+  {% if href %}
+    <a href="{{ href }}" class="text-small font-medium text-primary no-underline hover:underline">{{ cta }} →</a>
+  {% endif %}
+</div>

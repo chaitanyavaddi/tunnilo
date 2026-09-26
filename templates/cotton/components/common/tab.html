@@ -1,0 +1,11 @@
+<c-vars label="" :selected="False" panel="" />
+{% comment %}
+One tab. A real role="tab" with aria-selected, and the underline is drawn off
+that attribute so the two cannot disagree.
+{% endcomment %}
+<button type="button" role="tab" aria-selected="{{ selected|yesno:'true,false' }}"
+        {% if panel %}aria-controls="{{ panel }}" data-panel="{{ panel }}"{% endif %}
+        class="-mb-px h-12 shrink-0 border-0 border-b-2 bg-transparent px-0.5 text-body
+               aria-selected:border-primary aria-selected:font-semibold aria-selected:text-ink
+               [&:not([aria-selected=true])]:border-transparent [&:not([aria-selected=true])]:font-medium [&:not([aria-selected=true])]:text-muted"
+        {{ attrs }}>{{ label }}{{ slot }}</button>

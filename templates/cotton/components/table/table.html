@@ -1,0 +1,16 @@
+<c-vars cols="" class="" />
+{% comment %}
+A table drawn with CSS grid, not <table>.
+
+The boards' rows are a 32px icon tile, a two-line cell, a couple of counts and
+an action menu — and a real <td> cannot be a flex container with a 52px fixed
+height without a pile of overrides. Semantics are carried by role attributes
+instead, so a screen reader still gets a grid.
+
+`cols` is the grid-template-columns from the board, e.g.
+"minmax(0, 1fr) 90px 100px 32px" on the Operations card. The head and every
+row inherit it from here, so a column cannot drift between them.
+{% endcomment %}
+<div role="table" class="flex min-h-0 flex-col {{ class }}" style="--cols: {{ cols }}" {{ attrs }}>
+  {{ slot }}
+</div>

@@ -1,0 +1,22 @@
+<c-vars label="" icon="" :editable="True" />
+{% comment %}
+Label and icon on the left, value on the right (DECISIONS section 11). The
+label column is 164px on the Agent config pane.
+
+An editable value sits in a soft field; read-only meta is plain text. That is
+the whole difference between "you can change this" and "this is a fact about
+the row", and it is why `editable` defaults to True — almost everything in a
+config pane is editable, and config is always editable and autosaves
+(DECISIONS section 4: read-only config with an Edit button was tried and
+dropped).
+{% endcomment %}
+<div class="grid min-h-9 items-center" style="grid-template-columns: 164px minmax(0, 1fr)" {{ attrs }}>
+  <span class="flex items-center gap-2 text-small text-muted">
+    {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}
+  </span>
+  {% if editable %}
+    <div class="min-w-0">{{ slot }}</div>
+  {% else %}
+    <span class="min-w-0 truncate text-body text-ink">{{ slot }}</span>
+  {% endif %}
+</div>

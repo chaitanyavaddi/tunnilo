@@ -1,0 +1,64 @@
+<c-vars :teams="[]" :workspace="None" :user="None" :unread="0" active_team_slug="" />
+{% comment %}
+App-wide, and the same on every screen: the workspace, one tile per team, a
+dashed tile to add one, then the app-level controls at the bottom.
+
+DECISIONS section 3: the rail never repeats a sidebar item. Nothing that
+belongs to the team you are inside goes here — Home, Tasks, Routines and
+Library are the sidebar's, and duplicating them would give the same
+destination two different "you are here" states.
+{% endcomment %}
+<nav aria-label="Teams and app"
+     class="flex w-[--rail-w] shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
+
+  {% if workspace %}
+  <a href="/" aria-label="{{ workspace.name }}"
+     class="flex size-[34px] items-center justify-center rounded-card bg-accent text-heading font-bold text-white no-underline">
+    {{ workspace.name|initials|slice:":1" }}
+  </a>
+  <span aria-hidden="true" class="my-1 h-px w-[26px] bg-white/15"></span>
+  {% endif %}
+
+  {% for team in teams %}
+    {% if team.slug == active_team_slug %}
+      <a href="{{ team.url }}" aria-label="{{ team.name }}" aria-current="true"
+         class="flex size-10 items-center justify-center rounded-tile border-2 border-white bg-white text-small font-bold text-primary no-underline">{{ team.initials }}</a>
+    {% else %}
+      <a href="{{ team.url }}" aria-label="{{ team.name }}"
+         class="relative flex size-10 items-center justify-center rounded-tile bg-on-frame-tile text-small font-semibold text-accent-soft no-underline hover:bg-on-frame-active">
+        {{ team.initials }}
+        {% if team.unread %}
+          <span class="absolute -right-[3px] -top-[3px] flex h-4 min-w-4 items-center justify-center rounded-lg border-2 border-frame bg-accent px-1 text-[9px] font-bold text-white">{{ team.unread }}</span>
+        {% endif %}
+      </a>
+    {% endif %}
+  {% endfor %}
+
+  <button type="button" aria-label="Add a team"
+          class="flex size-10 items-center justify-center rounded-tile border-[1.5px] border-dashed border-white/30 bg-transparent text-on-frame hover:border-white/50">
+    <c-primitives.icon name="plus" size="16" />
+  </button>
+
+  <span class="flex-1"></span>
+
+  <span class="relative">
+    <c-primitives.icon-button name="whats-new" label="What's new" variant="on-frame" size="lg" />
+    <span class="pointer-events-none absolute right-[7px] top-[7px] size-[7px] rounded-full border-[1.5px] border-frame bg-new-dot"></span>
+  </span>
+
+  <span class="relative">
+    <c-primitives.icon-button name="bell" label="Notifications" variant="on-frame" size="lg" />
+    {% if unread %}
+      <span class="pointer-events-none absolute right-0.5 top-[3px] flex h-4 min-w-4 items-center justify-center rounded-lg border-2 border-frame bg-accent px-1 text-[9px] font-bold text-white">{{ unread }}</span>
+    {% endif %}
+  </span>
+
+  {# Placeholder. DECISIONS section 13: dark theme is out of scope. #}
+  <c-primitives.icon-button name="moon" label="Dark mode" variant="on-frame" size="lg" :disabled="True" />
+  <c-primitives.icon-button name="help" label="Help and support" variant="on-frame" size="lg" />
+  <c-primitives.icon-button name="settings" label="Settings" variant="on-frame" size="lg" />
+
+  <span class="mt-1.5">
+    <c-primitives.avatar name="{{ user.display_name }}" size="lg" presence="online" />
+  </span>
+</nav>

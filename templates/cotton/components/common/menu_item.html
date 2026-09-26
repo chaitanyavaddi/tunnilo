@@ -1,0 +1,13 @@
+<c-vars icon="" href="" tone="default" type="button" />
+{% comment %}
+One row in a menu. `tone="danger"` is the destructive one and is always last.
+{% endcomment %}
+{% if href %}
+<a href="{{ href }}" role="menuitem"
+   class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle {% if tone == 'danger' %}text-danger{% else %}text-text{% endif %}" {{ attrs }}>
+  {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" class="{% if tone == 'danger' %}text-danger{% else %}text-muted{% endif %}" />{% endif %}{{ slot }}</a>
+{% else %}
+<button type="{{ type }}" role="menuitem"
+        class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap border-0 bg-transparent px-3 text-left text-body hover:bg-surface-subtle {% if tone == 'danger' %}text-danger{% else %}text-text{% endif %}" {{ attrs }}>
+  {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" class="{% if tone == 'danger' %}text-danger{% else %}text-muted{% endif %}" />{% endif %}{{ slot }}</button>
+{% endif %}

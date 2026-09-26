@@ -1,0 +1,25 @@
+<c-vars title="Approval needed" action_url="" :request="None" />
+{% comment %}
+An agent has paused and needs a named person to say yes (DECISIONS section 9).
+
+Ivory, because this is the definition of "Tunnilo proposes, you decide" — and
+the reason approvals render inline in the transcript rather than in a separate
+queue is that the decision needs the conversation around it to make sense.
+
+Approve and Decline post over htmx and swap this card for
+partials/approvals/_card.html, so the answer lands in the transcript where the
+question was asked.
+{% endcomment %}
+<c-components.common.ivory-card title="{{ title }}" icon="key" {{ attrs }}>
+  {{ slot }}
+  <c-slot name="actions">
+    {% if request.is_pending %}
+      <c-components.common.ivory-action hx-post="{{ action_url }}" hx-vals='{"decision": "approve"}' hx-swap="outerHTML" hx-target="closest [data-approval]">Approve</c-components.common.ivory-action>
+      <c-components.common.ivory-action variant="secondary" hx-post="{{ action_url }}" hx-vals='{"decision": "decline"}' hx-swap="outerHTML" hx-target="closest [data-approval]">Decline</c-components.common.ivory-action>
+    {% else %}
+      <span class="text-small text-muted">
+        {{ request.get_status_display }}{% if request.decided_by %} by {{ request.decided_by.display_name }}{% endif %}
+      </span>
+    {% endif %}
+  </c-slot>
+</c-components.common.ivory-card>

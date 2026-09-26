@@ -1,0 +1,12 @@
+<c-vars :columns="[]" />
+{% comment %}
+The 34px column header: 11px uppercase on surface-subtle (DECISIONS 11).
+{% endcomment %}
+<div role="row"
+     class="grid h-[--table-head-h] shrink-0 items-center gap-2.5 border-t border-border bg-surface-subtle py-0 pl-4 pr-3 text-label font-medium uppercase tracking-[0.06em] text-muted"
+     style="grid-template-columns: var(--cols)" {{ attrs }}>
+  {% for column in columns %}
+    <span role="columnheader" class="truncate {% if column.align == 'right' %}text-right{% endif %}">{{ column.label }}</span>
+  {% endfor %}
+  {{ slot }}
+</div>

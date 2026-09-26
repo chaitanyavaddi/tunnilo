@@ -1,0 +1,25 @@
+<c-vars label="" value="" icon="" align="right" class="" />
+{% comment %}
+A labelled control that opens a panel — the topbar's visibility control, the
+Tasks member and agent filters, the Home period picker.
+
+Distinct from <c-primitives.select>: that one is a soft field inside a
+property row and submits a value with a form. This is a bordered control that
+stands on its own in a toolbar.
+{% endcomment %}
+<div class="relative shrink-0 {{ class }}" data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
+     {{ attrs }}>
+  <button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ label }}"
+          class="flex h-[30px] items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink hover:bg-surface-subtle"
+          hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
+    {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}
+    {{ value }}
+    <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
+  </button>
+  <div role="listbox" aria-label="{{ label }}"
+       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-50 mt-1 hidden min-w-[180px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+    {{ slot }}
+  </div>
+</div>

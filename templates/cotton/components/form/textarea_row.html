@@ -1,0 +1,11 @@
+<c-vars label="" icon="" name="" value="" rows="3" />
+{% comment %}
+Same 164px grid as prop_row, but top-aligned — a three-line textarea beside a
+vertically-centred label reads as misaligned even when it is not.
+{% endcomment %}
+<div class="grid items-start py-[3px]" style="grid-template-columns: 164px minmax(0, 1fr)" {{ attrs }}>
+  <span class="flex h-[30px] items-center gap-2 text-small text-muted">
+    {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}
+  </span>
+  <c-primitives.textarea name="{{ name }}" value="{{ value }}" rows="{{ rows }}" label="{{ label }}" />
+</div>

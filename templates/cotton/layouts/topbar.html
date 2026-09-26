@@ -1,0 +1,15 @@
+<c-vars />
+{% comment %}
+50px, breadcrumb on the left, actions on the right. DECISIONS section 3.
+
+All eleven boards draw this at 50px; docs/design/tokens.css says 58px and is
+stale, so --topbar-h carries 50 (FRONTEND.md rule 9 — the boards are the spec).
+
+The right slot holds at most one filled button. Everything else there is a
+soft control, a save state or an icon button.
+{% endcomment %}
+<div class="flex h-[--topbar-h] shrink-0 items-center gap-2.5 border-b border-border pl-5 pr-3.5">
+  <div class="flex min-w-0 items-center gap-2">{{ slot }}{{ left }}</div>
+  <div class="flex-1"></div>
+  <div class="flex shrink-0 items-center gap-2.5">{{ right }}</div>
+</div>

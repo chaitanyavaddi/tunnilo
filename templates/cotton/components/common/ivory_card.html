@@ -1,0 +1,30 @@
+<c-vars title="" icon="sparkles" class="" />
+{% comment %}
+Ivory means one thing and only one thing: Tunnilo proposes, you decide.
+
+DECISIONS section 9 — approval requests, task manager suggestions, suggested
+updates and draft diffs. Never for selection (that is light plum), never for
+something being wrong (that is amber), never for news (that is
+<c-components.common.news-card>), and never across a large area: the chat
+canvas stays grey.
+
+At most one of these per area of a screen. If several are waiting, group them
+into one ("5 suggestions to review") rather than stacking them, because a
+column of ivory cards is a column the eye stops reading.
+
+The 38px left padding on the actions is not arbitrary: it is the 28px icon
+tile plus its 10px gap, so the buttons line up under the text rather than
+under the icon.
+{% endcomment %}
+<div class="flex flex-col gap-2.5 rounded-card border border-ivory-border bg-ivory px-3.5 py-3 {{ class }}" {{ attrs }}>
+  <div class="flex gap-2.5">
+    <span class="flex size-7 shrink-0 items-center justify-center rounded-control border border-ivory-border bg-surface text-primary">
+      <c-primitives.icon name="{{ icon }}" size="15" />
+    </span>
+    <div class="flex min-w-0 flex-col gap-0.5">
+      {% if title %}<span class="text-body font-semibold text-ink">{{ title }}</span>{% endif %}
+      <span class="text-small leading-normal text-muted">{{ slot }}</span>
+    </div>
+  </div>
+  {% if actions %}<div class="flex gap-1.5 pl-[38px]">{{ actions }}</div>{% endif %}
+</div>

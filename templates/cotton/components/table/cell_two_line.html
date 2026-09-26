@@ -1,0 +1,22 @@
+<c-vars title="" subtitle="" icon="" :muted_subtitle="True" />
+{% comment %}
+The first cell of a row: a 32px tile, then the name over its one-line
+description.
+
+The subtitle is never empty — an operation with no "when to use" line says so
+("No 'when to use' line yet") rather than collapsing, because a row that
+changes height when a field is blank makes a list of them look broken.
+{% endcomment %}
+<div role="cell" class="flex min-w-0 items-center gap-2.5">
+  {% if icon %}
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-control border border-accent-soft-border bg-accent-soft text-primary">
+      <c-primitives.icon name="{{ icon }}" size="15" />
+    </span>
+  {% else %}
+    {{ tile }}
+  {% endif %}
+  <div class="flex min-w-0 flex-col gap-px">
+    <span class="truncate text-body font-medium text-ink">{{ title }}</span>
+    <span class="truncate text-small {% if muted_subtitle %}text-muted{% else %}text-faint{% endif %}">{{ subtitle }}</span>
+  </div>
+</div>

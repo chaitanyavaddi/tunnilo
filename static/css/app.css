@@ -75,6 +75,7 @@
   --radius-pill: 6px;      /* status and brand pills */
   --radius-field: 7px;     /* soft fields, sidebar nav rows */
   --radius-control: 8px;   /* buttons, the 32px agent tile */
+  --radius-cta: 9px;       /* the sidebar's full-width Create new */
   --radius-card: 10px;     /* cards, the workspace tile */
   --radius-mark: 11px;     /* the 44px agent tile */
   --radius-tile: 12px;     /* rail team tiles */

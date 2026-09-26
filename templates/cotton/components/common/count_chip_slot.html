@@ -1,0 +1,6 @@
+{% comment %}
+Thin wrapper so <c-components.common.card> can pass a count through without a
+component reaching down into a primitive's internals. Exists only because a
+card header's chip is always this one shape.
+{% endcomment %}
+<c-primitives.count-chip>{{ slot }}</c-primitives.count-chip>

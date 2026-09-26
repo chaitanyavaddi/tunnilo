@@ -1,0 +1,14 @@
+<c-vars variant="primary" type="button" />
+{% comment %}
+A button inside an ivory card. 28px rather than the standard 30/32 — the card
+is a proposal, not the page's main business, and its buttons say so.
+
+Its own component so an ivory card cannot accidentally contain a full-size
+primary and start competing with the screen's one real primary action
+(DECISIONS section 11).
+{% endcomment %}
+<button type="{{ type }}"
+        class="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-field px-2.5 text-small
+               {% if variant == 'primary' %}border-0 bg-primary font-semibold text-white hover:bg-primary-hover
+               {% else %}border border-border bg-surface font-medium text-ink hover:bg-surface-subtle{% endif %}"
+        {{ attrs }}>{{ slot }}</button>

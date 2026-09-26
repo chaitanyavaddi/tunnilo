@@ -1,0 +1,16 @@
+<c-vars label="" :options="[]" value="" name="" class="" />
+{% comment %}
+7 days / 30 days / All time. A radiogroup rather than three buttons, so arrow
+keys move between them and a screen reader announces one control with three
+states instead of three unrelated controls.
+{% endcomment %}
+<div role="radiogroup" aria-label="{{ label }}"
+     class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface p-0.5 {{ class }}" {{ attrs }}>
+  {% for option in options %}
+    <button type="button" role="radio" aria-checked="{{ option.value|eq:value|yesno:'true,false' }}"
+            {% if name %}name="{{ name }}" value="{{ option.value }}"{% endif %}
+            class="h-[26px] rounded-[6px] border-0 px-2.5 text-small
+                   aria-checked:bg-accent-soft aria-checked:font-medium aria-checked:text-primary
+                   [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink">{{ option.label }}</button>
+  {% endfor %}
+</div>

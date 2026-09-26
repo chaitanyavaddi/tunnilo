@@ -1,0 +1,18 @@
+<c-vars name="" status="done" summary="" />
+{% comment %}
+A tool call, as a card that opens. Collapsed by default: a transcript where
+every call is expanded is a transcript nobody scrolls to the end of.
+
+<details> rather than hx-live because the open/closed state genuinely is the
+element's own here, and the platform already gives us the keyboard and the
+screen-reader announcement for free.
+{% endcomment %}
+<details class="rounded-control border border-border bg-surface-subtle text-small" {{ attrs }}>
+  <summary class="flex h-8 items-center gap-2 px-2.5 text-muted">
+    <c-primitives.icon name="tool" size="14" />
+    <span class="min-w-0 flex-1 truncate text-ink">{{ name }}</span>
+    {% if summary %}<span class="shrink-0 truncate text-faint">{{ summary }}</span>{% endif %}
+    <c-primitives.status-dot status="{{ status }}" />
+  </summary>
+  <div class="border-t border-border px-2.5 py-2 font-mono text-label leading-normal text-muted">{{ slot }}</div>
+</details>

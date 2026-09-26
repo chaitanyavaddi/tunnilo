@@ -1,0 +1,21 @@
+<c-vars />
+{% comment %}
+The shell: plum frame, then the rail (64px), then the white panel holding the
+sidebar (228px) and everything else.
+
+Slots: `sidebar`, `main`, and nothing else. The topbar and the right pane are
+the page's business and go inside `main`, because how many panes a screen has
+is a property of that screen — Tasks has one at 420px, Routines has one at
+320px, Home has none.
+
+Note the frame has no left padding. The rail sits flush against the window
+edge and the 10px gap only appears to its right, which is what makes the rail
+read as part of the frame rather than as a floating column.
+{% endcomment %}
+<div class="flex h-screen gap-0 bg-frame pl-0 pr-[--frame-pad] py-[--frame-pad] text-body text-text">
+  {{ sidebar_rail }}
+  <div class="flex min-w-0 flex-1 overflow-hidden rounded-panel bg-surface">
+    {{ sidebar }}
+    <main class="flex min-w-0 flex-1 flex-col bg-surface">{{ main }}</main>
+  </div>
+</div>
