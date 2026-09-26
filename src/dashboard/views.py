@@ -76,20 +76,34 @@ def overview(request):
 
 
 def _waiting_items(request, team):
-    """What the Next up card lists.
+    """What the Next up card lists, most blocking first.
 
-    Tasks the manager could not place, which is the one thing that genuinely
-    needs a person right now. Approvals join this list in Phase 9 — and when
-    they do they sort above these, because an approval blocks an agent
-    mid-run while an unrouted task is merely parked.
+    Approvals sort above parked tasks because an approval is holding an agent
+    mid-run, while an unrouted task is merely sitting still. Approvals are
+    also not filtered by team: one blocking somebody's work does not stop
+    doing so because you switched teams.
     """
     from django.urls import reverse
+    from tasks.approvals import ApprovalRequest
     from tasks.models import TunnelTask
+
+    items = [
+        {
+            'icon': 'key',
+            'title': f'{approval.requested_by_agent.name} {approval.action_summary}',
+            'detail': 'Needs your approval',
+            'url': (f"{reverse('tasks:board')}?task={approval.task.ref}"
+                    if approval.task_id else reverse('tasks:board')),
+        }
+        for approval in (ApprovalRequest.objects.filter(org=request.org)
+                         .waiting_on(request.user)
+                         .select_related('requested_by_agent', 'task')[:3])
+    ]
 
     stuck = (TunnelTask.objects.filter(org=request.org, team=team,
                                        status=TunnelTask.Status.NEED_HUMAN)
              .prefetch_related('task_agents')[:3])
-    return [
+    items += [
         {
             'icon': 'sparkles',
             'title': task.title,
@@ -98,6 +112,7 @@ def _waiting_items(request, team):
         }
         for task in stuck if not task.is_routed
     ]
+    return items[:4]
 
 
 @_org_member_required

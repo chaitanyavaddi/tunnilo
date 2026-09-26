@@ -210,3 +210,8 @@ class TaskAgent(models.Model):
 
     def __str__(self):
         return f'{self.task.ref} → {self.agent.name}'
+
+
+# Approvals live in their own module for readability but must be importable
+# from here, which is where Django looks for this app's models.
+from tasks.approvals import ApprovalRequest, ApprovalService  # noqa: E402,F401

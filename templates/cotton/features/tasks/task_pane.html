@@ -1,4 +1,4 @@
-<c-vars :task="None" tab="chat" :show_suggestion="False" />
+<c-vars :task="None" tab="chat" :show_suggestion="False" :approvals="[]" />
 {% comment %}
 420px (DECISIONS section 11): key, title, properties, Chat / Activity, then a
 reply composer.
@@ -45,6 +45,15 @@ below stays grey — ivory is never used for a large area.
     {% empty %}
       <c-components.common.empty-state title="Nothing said yet" icon="message"
         note="Replies here go back to the Slack thread this came from." />
+    {% endfor %}
+
+    {% comment %}
+    Approvals render at the end of the transcript rather than interleaved by
+    time. A pending decision is the thing to do next, and burying it three
+    messages up is how one sits unanswered.
+    {% endcomment %}
+    {% for approval in approvals %}
+      {% include "partials/approvals/_card.html" %}
     {% endfor %}
   </div>
 

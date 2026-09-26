@@ -20,6 +20,7 @@ from core.mixins import OrgMemberRequiredMixin
 from engine.commands import missing_credential
 from events.commands import EventService
 from tasks.activity import ActivityFeed
+from tasks.approvals import ApprovalRequest, ApprovalService
 from tasks.models import TunnelTask
 from tasks.service import TunnelTaskService
 from tasks.stream import TaskStream
@@ -139,6 +140,8 @@ def _pane_ctx(request, task):
         'activity_rows': ActivityFeed().rows(events) if pane == 'activity' else [],
         'stream_after': events[-1].pk if events else 0,
         'llm_credential_missing': _missing_credential(task),
+        'approvals': list(task.approvals.select_related(
+            'requested_by_agent', 'decided_by').order_by('created_at')),
     }
 
 
@@ -197,6 +200,28 @@ class TaskDeleteView(OrgMemberRequiredMixin, View):
     def post(self, request, ref):
         _task(request, ref).delete()
         return redirect('tasks:board')
+
+
+class ApprovalDecideView(OrgMemberRequiredMixin, View):
+    """Approve or decline, from the ivory card in the transcript.
+
+    Scoped to the person it was asked of, not merely to the org. An approval
+    names who has to decide it (DECISIONS section 9) — letting anybody in the
+    org click it would make that name decorative, which is the whole point of
+    asking a named person rather than "somebody".
+    """
+
+    def post(self, request, pk):
+        approval = (ApprovalRequest.objects
+                    .filter(pk=pk, org=request.org, requested_of=request.user)
+                    .select_related('requested_by_agent').first())
+        if approval is None:
+            raise Http404('No such approval')
+
+        ApprovalService.decide(
+            approval, approved=request.POST.get('decision') == 'approve',
+            by=request.user)
+        return render(request, 'partials/approvals/_card.html', {'approval': approval})
 
 
 class TaskStreamView(OrgMemberRequiredMixin, View):

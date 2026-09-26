@@ -8,6 +8,7 @@ app_name = 'tasks'
 urlpatterns = [
     path('',                  views.TaskBoardView.as_view(),        name='board'),
     path('new/',              views.TaskCreateView.as_view(),       name='board_create'),
+    path('approvals/<int:pk>/decide/', views.ApprovalDecideView.as_view(), name='approval_decide'),
     path('<str:ref>/status/', views.TaskStatusUpdateView.as_view(), name='update_status'),
     path('<str:ref>/stream/', views.TaskStreamView.as_view(),       name='stream'),
     path('<str:ref>/delete/', views.TaskDeleteView.as_view(),       name='delete'),

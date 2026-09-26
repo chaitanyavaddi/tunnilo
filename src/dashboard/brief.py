@@ -108,8 +108,12 @@ def build(org, user, team=None, period=DEFAULT_PERIOD) -> Brief:
     # Always last, and always present: what is waiting on this person.
     waiting = _waiting_on(org, user, team)
     if waiting:
+        # The verb agrees too. "1 approval are waiting on you" is the kind of
+        # sentence that makes a reader trust nothing else on the page.
+        noun = 'approval' if waiting == 1 else 'approvals'
+        verb = 'is' if waiting == 1 else 'are'
         clauses.append(Clause(
-            text=f'{waiting} approval{"" if waiting == 1 else "s"} are waiting on you.',
+            text=f'{waiting} {noun} {verb} waiting on you.',
             icon='sparkles', tone='ivory',
         ))
     else:
@@ -125,8 +129,9 @@ def build(org, user, team=None, period=DEFAULT_PERIOD) -> Brief:
 def _waiting_on(org, user, team=None) -> int:
     """Approvals this person owes a decision on.
 
-    Returns 0 until the approvals model lands (Phase 9). Deliberately a
-    function with a real signature rather than a literal in `build`, so
-    switching it on is one query in one place.
+    Deliberately not filtered by team. An approval blocks an agent mid-run,
+    and hiding one because you happened to be looking at a different team
+    would leave it blocked with nobody told.
     """
-    return 0
+    from tasks.approvals import ApprovalService
+    return ApprovalService.waiting_on(org, user)

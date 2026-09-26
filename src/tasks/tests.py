@@ -183,3 +183,69 @@ class ChannelIntake(TaskFixture):
             self.org, self.message(thread='1800.1', msg='1800.1'))
         self.assertTrue(created)
         self.assertEqual(TunnelTask.objects.count(), 2)
+
+
+class Approvals(TaskFixture):
+    """DECISIONS section 9: a pause where an agent needs a NAMED person to
+    approve an action before it continues."""
+
+    def setUp(self):
+        super().setUp()
+        from agents.models import Agent
+        from tasks.approvals import ApprovalService
+        self.agent = Agent.objects.create(
+            org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
+            role='Researcher', goal='Find things', status=Agent.Status.LIVE)
+        self.task = self.open_ticket()
+        self.approval = ApprovalService.ask(
+            org=self.org, chat=self.task.chat, agent=self.agent, of=self.user,
+            summary='wants to post the weekly digest to #content', task=self.task)
+
+    def test_a_decision_is_recorded_once(self):
+        """Two people clicking Approve a second apart must not produce two
+        different records of who allowed it."""
+        from django.contrib.auth import get_user_model
+        from tasks.approvals import ApprovalService
+
+        other = get_user_model().objects.create_user(email='other@test.com', password='x')
+        ApprovalService.decide(self.approval, approved=True, by=self.user)
+        ApprovalService.decide(self.approval, approved=False, by=other)
+
+        self.approval.refresh_from_db()
+        self.assertEqual(self.approval.status, 'approved')
+        self.assertEqual(self.approval.decided_by, self.user)
+
+    def test_only_the_named_person_can_decide(self):
+        """Otherwise the name on the request is decorative, which is the whole
+        point of asking somebody rather than anybody."""
+        from django.contrib.auth import get_user_model
+        from orgs.models import OrgMember
+
+        other = get_user_model().objects.create_user(email='nosy@test.com', password='x')
+        OrgMember.objects.create(org=self.org, user=other, role=OrgMember.Role.EDITOR)
+        self.client.force_login(other)
+
+        response = self.client.post(
+            f'/tasks/approvals/{self.approval.pk}/decide/', {'decision': 'approve'},
+            headers={'host': f'{self.org.subdomain}.lvh.me:8000'})
+
+        self.assertEqual(response.status_code, 404)
+        self.approval.refresh_from_db()
+        self.assertTrue(self.approval.is_pending)
+
+    def test_the_home_brief_counts_what_is_owed(self):
+        from dashboard.brief import build
+        brief = build(self.org, self.user, self.team)
+        last = brief.clauses[-1]
+        self.assertIn('1 approval', last.text)
+        self.assertEqual(last.tone, 'ivory')
+
+    def test_the_last_clause_is_always_what_waits_on_you(self):
+        """DECISIONS section 10 — even with nothing waiting, the sentence ends
+        on the user."""
+        from dashboard.brief import build
+        from tasks.approvals import ApprovalService
+
+        ApprovalService.decide(self.approval, approved=True, by=self.user)
+        brief = build(self.org, self.user, self.team)
+        self.assertIn('Nothing is waiting on you', brief.clauses[-1].text)

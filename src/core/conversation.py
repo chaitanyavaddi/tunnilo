@@ -9,6 +9,11 @@ class MessageRole(models.TextChoices):
 
 class MessageKind(models.TextChoices):
     MESSAGE  = 'message',  'Message'
+    # An agent has paused and needs a named person to say yes. Rendered as
+    # the ivory card inside the transcript rather than in a queue of its own:
+    # the decision needs the conversation around it to make sense
+    # (DECISIONS section 9).
+    APPROVAL = 'approval', 'Approval'
     # Manager-to-member deliberation. Kept in the transcript so the reasoning
     # is auditable, rendered behind a disclosure, never replayed as history
     # and never mirrored out to a channel.

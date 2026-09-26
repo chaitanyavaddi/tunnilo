@@ -1,0 +1,11 @@
+{% comment %}
+One approval, before or after the decision. The same template serves the
+first render and the htmx swap, so the card a person sees after clicking
+Approve is the same one a reload would draw.
+{% endcomment %}
+<div data-approval id="approval-{{ approval.pk }}" class="px-4 py-2">
+  <c-components.chat.approval-card title="Approval needed" :request="approval"
+                                   action_url="{% url 'tasks:approval_decide' approval.pk %}">
+    <strong>{{ approval.requested_by_agent.name }}</strong> {{ approval.action_summary }}
+  </c-components.chat.approval-card>
+</div>

@@ -31,7 +31,8 @@
 
       {% if task %}
         <c-features.tasks.task-pane :task="task" tab="{{ pane }}" :messages="messages"
-                                    :show_suggestion="show_suggestion" />
+                                    :show_suggestion="show_suggestion"
+                                    :approvals="approvals" />
       {% endif %}
     </div>
 
