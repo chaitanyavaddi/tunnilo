@@ -1,0 +1,14 @@
+<c-vars letter="" />
+{% if letter %}
+<div class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[7px] bg-accent text-xs font-bold text-white">{{ letter }}</div>
+{% else %}
+<div class="mb-6 flex justify-center">
+  <a href="/" class="inline-flex no-underline">
+    <svg width="44" height="44" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="40" height="40" rx="10" fill="var(--accent-bg)"/>
+      <path d="M20 10 L28 20 L20 30 L12 20 Z" stroke="var(--accent)" stroke-width="2" fill="var(--accent-bg)" stroke-linejoin="round"/>
+      <path d="M16 20 Q20 15 24 20 Q20 25 16 20Z" fill="var(--accent)" opacity="0.7"/>
+    </svg>
+  </a>
+</div>
+{% endif %}

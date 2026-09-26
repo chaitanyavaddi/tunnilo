@@ -1,0 +1,12 @@
+{% comment %}
+The htmx response for both "a card was clicked" (TaskDetailView.get) and "a
+task was created from the composer" (TaskCreateView.post): the whole board
+re-rendered with `active_ref` set to the task now showing in the panel, plus
+that panel as an out-of-band swap. Two different interactions, one response
+shape, because both need the same two things kept in sync — which row is
+selected, and what the panel shows.
+{% endcomment %}
+{% include "partials/tasks/board_columns.html" with columns=columns active_ref=active_ref %}
+<div id="task-panel" hx-swap-oob="outerHTML" class="flex w-[31rem] flex-shrink-0 flex-col overflow-hidden border-l border-border">
+  {% include "partials/tasks/task_chat_pane.html" %}
+</div>

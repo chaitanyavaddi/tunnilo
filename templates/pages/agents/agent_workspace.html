@@ -1,0 +1,89 @@
+<c-components.layouts.app title="Agents">
+{% if operation %}
+<c-slot name="scripts">
+  <script src="{% static 'js/operation-editor.js' %}"></script>
+</c-slot>
+{% endif %}
+{% comment %}
+One agent: what it is at the top, what it can be asked to do in the middle,
+and beside it either its configuration and test bench, or — while an operation
+is open — what that operation may reach.
+
+There is no inner sidebar. The list of agents is the main sidebar's, where it
+belongs: a second column of the same names, on one screen only, was the thing
+this replaced.
+
+min-h-0 on every level down to the chat scroller, not decoration: a flex
+child's default min-height is `auto`, so without it each level sizes to its
+content and the whole workspace grows past the viewport — which pushes the
+composer below the fold and makes the page scroll instead of the message log.
+{% endcomment %}
+{% if not agent %}
+<div class="flex min-h-0 flex-1 flex-col gap-3 p-4">
+  <c-components.common.messages :messages="messages" />
+  <c-components.common.empty-state icon="bot" title="Build your AI workforce"
+                                   desc="Pick an agent in the sidebar, or make one — give it a role, a goal, and the operations it should handle." />
+</div>
+{% else %}
+<div class="flex min-h-0 flex-1">
+  <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+    {% if operation %}
+      {% comment %}
+      An open operation takes the column whole: one breadcrumb thin enough to
+      get out of the way, then the document. Everything the agent's own page
+      would show is still one click behind that breadcrumb.
+      {% endcomment %}
+      <div class="flex flex-shrink-0 items-center gap-1.5 border-b border-border px-4 py-2 text-xs text-muted">
+        <a href="{% url 'agents:list' %}" class="text-muted no-underline hover:text-ink">Agents</a>
+        <span>/</span>
+        <a href="{% url 'agents:detail' agent.slug %}" class="text-muted no-underline hover:text-ink">{{ agent.name }}</a>
+        <span>/</span>
+        <span class="truncate font-medium text-ink">{{ operation.name }}</span>
+        <div class="flex-1"></div>
+        <form method="post" action="{% url 'agents:operation_delete' agent.slug %}"
+              onsubmit="return confirm('Delete “{{ operation.name }}”? Its instructions go with it.')">
+          {% csrf_token %}
+          <input type="hidden" name="op" value="{{ operation.slug }}">
+          <button type="submit" title="Delete operation"
+                  class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-muted transition-colors hover:bg-bg-sec hover:text-danger">
+            <c-primitives.icon name="trash" size="13" />
+          </button>
+        </form>
+      </div>
+
+      <c-components.agents.agent-operation-editor :agent="agent" :operation="operation"
+                                                  :body="operation_body" :resources="operation_resources" />
+    {% else %}
+      <div class="flex flex-shrink-0 flex-col gap-3 px-5 pt-4">
+        <c-components.common.messages :messages="messages" />
+        <c-components.agents.agent-header :agent="agent" :meta="agent_meta" />
+        <c-components.agents.agent-tabs tab="{{ tab }}" :agent="agent" />
+      </div>
+
+      <div class="scrollbar-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div class="flex flex-1 flex-col gap-3 px-5 pb-5 pt-4">
+          {% if tab == 'work' %}
+            <div class="flex flex-col gap-6">
+              <c-components.agents.agent-operations :agent="agent" :operations="operations" />
+              <c-components.agents.agent-routines :agent="agent" :routines="routines" />
+            </div>
+          {% elif tab == 'deployment' %}
+            <c-components.agents.agent-deployment-tab :agent="agent" :platforms="platforms" :agent_groups="agent_groups" />
+          {% elif tab == 'identity' %}
+            <c-components.agents.agent-identity-tab :agent="agent" />
+          {% else %}
+            <c-components.agents.agent-logs :runs="agent_runs" :agent="agent" />
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <c-components.agents.agent-rail :agent="agent" :properties="properties"
+                                  :operation="operation" :operation_resources="operation_resources"
+                                  :chats="chats" :active_chat="active_chat"
+                                  :chat_messages="chat_messages"
+                                  credential_missing="{{ llm_credential_missing|default:'' }}" />
+</div>
+{% endif %}
+</c-components.layouts.app>

@@ -1,0 +1,8 @@
+<c-vars name="" value="" label="" :checked="False" :disabled="False" class="" />
+<label class="flex cursor-pointer items-center gap-2 text-sm text-ink {% if disabled %}opacity-60{% endif %} {{ class }}">
+  <input type="radio" name="{{ name }}" value="{{ value }}"
+         {% if checked %}checked{% endif %} {% if disabled %}disabled{% endif %} {{ attrs }}
+         class="h-3.5 w-3.5 flex-shrink-0 cursor-pointer appearance-none rounded-full border border-border-strong bg-canvas transition-colors checked:border-[4px] checked:border-accent">
+  {% if label %}<span>{{ label }}</span>{% endif %}
+  {{ slot }}
+</label>

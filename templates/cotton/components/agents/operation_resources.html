@@ -1,0 +1,59 @@
+<c-vars agent=None operation=None resources=None />
+{% comment %}
+What the open operation may reach: tools above, knowledge below.
+
+Scoped to the operation, not the agent — what a listicle may reach is not what
+a case study may, and putting every tool in front of every operation is how a
+model reaches for one that has no business being there.
+
+Three things one row does, and they are three different acts. The switch
+allows it. Clicking the name writes a `{{tool:slug}}` reference at the cursor,
+which is how you say *use this one, here*. And "New" makes one without leaving
+the sentence that needed it — a tool that only exists after a trip to another
+screen is a tool nobody adds while writing.
+{% endcomment %}
+<div id="operation-resources" class="flex min-h-0 flex-1 flex-col">
+
+  <section class="flex min-h-0 flex-1 flex-col gap-1.5 px-3 pb-3 pt-4">
+    <div class="flex flex-shrink-0 items-baseline justify-between gap-2">
+      <span class="flex items-center gap-1.5 text-sm font-bold text-ink">
+        <c-primitives.icon name="wrench" size="13" extra_class="text-accent" /> Tools
+      </span>
+      <c-components.agents.operation-resource-create :agent="agent" :operation="operation" kind="tool" />
+    </div>
+    <p class="flex-shrink-0 text-2xs leading-relaxed text-muted">Click a name to reference it in the instructions.</p>
+
+    <div class="scrollbar-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+      {% for tool, on in resources.tools %}
+      <c-components.agents.operation-resource-row :agent="agent" :operation="operation"
+                                                  kind="tool" :pk="tool.pk" slug="{{ tool.slug }}"
+                                                  name="{{ tool.name }}"
+                                                  detail="{{ tool.get_kind_display }}" icon="wrench" :on="on" />
+      {% empty %}
+      <p class="px-1.5 py-2 text-2xs text-muted">No tools yet. Add one with New.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="border-t border-border"></div>
+
+  <section class="flex min-h-0 flex-1 flex-col gap-1.5 px-3 pb-3 pt-3">
+    <div class="flex flex-shrink-0 items-baseline justify-between gap-2">
+      <span class="flex items-center gap-1.5 text-sm font-bold text-ink">
+        <c-primitives.icon name="library" size="13" extra_class="text-accent" /> Knowledge
+      </span>
+      <c-components.agents.operation-resource-create :agent="agent" :operation="operation" kind="knowledge" />
+    </div>
+
+    <div class="scrollbar-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
+      {% for source, on in resources.knowledge %}
+      <c-components.agents.operation-resource-row :agent="agent" :operation="operation"
+                                                  kind="knowledge" :pk="source.pk" slug="{{ source.slug }}"
+                                                  name="{{ source.name }}"
+                                                  detail="{{ source.get_source_type_display }}" icon="library" :on="on" />
+      {% empty %}
+      <p class="px-1.5 py-2 text-2xs text-muted">Nothing in the Library for this operation yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>

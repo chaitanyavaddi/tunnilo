@@ -1,0 +1,12 @@
+<c-vars href="#" icon="" label="" badge="" :active="False" />
+<a href="{{ href }}"
+   class="flex h-8 items-center gap-2 rounded-lg px-1.5 no-underline transition-colors
+          {% if active %}bg-panel-active font-medium text-ink{% else %}text-ink/80 hover:bg-panel-active hover:text-ink{% endif %}">
+  <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center text-muted">
+    <c-primitives.icon name="{{ icon }}" size="15" />
+  </span>
+  <span class="min-w-0 flex-1 truncate text-sm">{{ label }}</span>
+  {% if badge and badge != '0' %}
+  <span class="flex-shrink-0 rounded-full bg-accent px-1.5 text-2xs font-semibold text-white">{{ badge }}</span>
+  {% endif %}
+</a>

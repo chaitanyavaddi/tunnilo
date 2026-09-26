@@ -1,0 +1,23 @@
+{% comment %}
+The task pane's Activity tab — the default one, and the primary answer to
+"what has happened to this request".
+
+Rows are built by tasks.activity.ActivityFeed over the events recorded for
+this ticket, and each is rendered by partials/tasks/activity_row.html — the
+same partial the live stream pushes, so a row that arrives while you watch and
+the same row after a reload are identical.
+
+The feed is live. The crew that answers a request runs on a worker, minutes
+after the request that triggered it returned, so without this the pane sits
+silent while routing, deliberation and execution all happen out of sight. See
+partials/tasks/task_stream.html for the connection itself.
+{% endcomment %}
+<div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+  <div id="task-activity-rows" class="flex flex-col">
+    {% for row in activity_rows %}
+      {% include "partials/tasks/activity_row.html" with row=row %}
+    {% empty %}
+    <p id="task-activity-empty" class="px-4 py-8 text-center text-sm text-muted">Nothing has happened on this task yet.</p>
+    {% endfor %}
+  </div>
+</div>

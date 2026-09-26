@@ -1,0 +1,3 @@
+{# Re-rendered on its own when a send fails validation. Markup: components/chats/chat_composer.html #}
+<c-components.chats.chat-composer :chat="chat" send_url="{% url 'chats:send' chat.pk %}"
+                                  placeholder="Message {{ agent.name }}…" />

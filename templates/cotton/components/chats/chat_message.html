@@ -1,0 +1,56 @@
+<c-vars message=None agent=None />
+{% comment %}
+One settled turn in a 1:1 agent chat. Rendered on page load and by the SSE
+stream when a run finishes — the same component both times, so the bubble does
+not visibly change when the stream hands over to the database.
+
+A 1:1 only ever has two voices, so the user's own turn needs no name or avatar,
+and the agent's is labelled only when somebody else answered (the task manager's
+routing note, say). A conversation with several participants is a different
+shape and gets its own component — see thread_message.html.
+
+A THINKING message is never a bubble; it routes to the folded disclosure.
+
+Only the assistant's side is rendered as markdown, and only here: half a delta
+is not valid markdown, and the user's own text has no reason to be reinterpreted
+as markup. Raw HTML in a reply is escaped — see core/markdown.py.
+{% endcomment %}
+{% if message.is_thinking %}
+  <c-components.chats.chat-thinking-block :message="message" />
+{% elif message.role == 'user' %}
+<div class="flex flex-col items-end gap-1">
+  {% if message.origin != 'app' %}
+  <span class="text-2xs text-muted">via {{ message.get_origin_display }}</span>
+  {% endif %}
+  <div class="max-w-[80%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-accent px-3.5 py-2 text-sm leading-relaxed text-white">{{ message.content }}</div>
+  <span class="text-2xs text-muted">{{ message.created_at|date:"g:i A" }}</span>
+</div>
+{% else %}
+{% with speaker=message.agent|default:agent %}
+<div class="flex items-start gap-2">
+  <c-primitives.avatar seed="{{ speaker.name }}" size="24" class="mt-0.5" />
+  <div class="flex max-w-[80%] flex-col gap-1.5">
+    {% if message.agent_id and message.agent_id != agent.id %}
+    <span class="text-2xs font-semibold text-muted">{{ message.speaker }}</span>
+    {% endif %}
+
+    {% comment %}
+    What the agent did, kept above its answer. The final swap replaces the whole
+    pending bubble, so without this the chips shown during the run would vanish
+    the moment the reply landed. They are also read back from the run's persisted
+    events on load, so a reloaded transcript shows what a live one did.
+    {% endcomment %}
+    {% for call in message.tool_calls %}
+      <c-components.chats.chat-tool-call label="{{ call.label }}" detail="{{ call.text }}" />
+    {% endfor %}
+
+    {% if message.is_error %}
+    <div class="whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-danger/30 bg-danger/5 px-3.5 py-2 text-sm leading-relaxed text-danger">{{ message.content }}</div>
+    {% else %}
+    <div class="chat-md rounded-2xl rounded-bl-sm bg-soft px-3.5 py-2 text-sm leading-relaxed text-ink">{{ message.content|markdown }}</div>
+    {% endif %}
+    <span class="text-2xs text-muted">{{ message.created_at|date:"g:i A" }}</span>
+  </div>
+</div>
+{% endwith %}
+{% endif %}

@@ -1,0 +1,16 @@
+<c-vars href="" type="button" :danger="False" icon="" />
+{% comment %}
+One row in a dropdown. An <a> when it navigates, a <button> when it submits —
+the caller wraps it in the form that owns the action.
+{% endcomment %}
+{% if href %}
+<a href="{{ href }}" {{ attrs }}
+   class="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm no-underline hover:bg-bg-sec {% if danger %}text-danger{% else %}text-ink{% endif %}">
+  {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ slot }}
+</a>
+{% else %}
+<button type="{{ type }}" {{ attrs }}
+        class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-bg-sec {% if danger %}text-danger{% else %}text-ink{% endif %}">
+  {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ slot }}
+</button>
+{% endif %}

@@ -1,0 +1,83 @@
+<c-vars title="Dashboard" />
+{% comment %}
+The shell: a rail, a sidebar, and one canvas.
+
+`head` and `scripts` are slots for a page that needs assets nobody else does —
+the operation editor pulls in Quill, and loading it everywhere to avoid two
+slots would be the worse trade.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} · {% if request.org %}{{ request.org.name|default:"Tunnel" }}{% else %}Tunnel{% endif %}</title>
+  {% if request.org and request.org.avatar %}
+  <link rel="icon" type="image/png" href="{{ request.org.avatar }}">
+  {% else %}
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?c={{ brand_primary|urlencode }}">
+  {% endif %}
+
+  {% comment %}
+  The theme, before first paint. The only inline script in the app, and it
+  earns its place: any later and a dark session flashes white on the way in,
+  which is the one theming bug a user actually notices. Wrapped because
+  localStorage throws outright in a locked-down browser, and a theme
+  preference is never worth a blank page.
+  {% endcomment %}
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+  :root{
+    --brand-primary:{{ brand_primary }};
+    --brand-soft:{{ brand_soft }};
+    --brand-secondary:{{ brand_secondary }};
+    --brand-background:{{ brand_background }};
+  }</style>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+  {% comment %}
+  htmx 4 — pinned to an exact version, never an unversioned CDN URL: npm's
+  `latest` tag still points at 2.x until 2027, so a floating URL would silently
+  serve a different major.
+
+  hx-sse is what streams the chat (Content-Type: text/event-stream on a normal
+  hx-post). hx-live is the whole of our client-side state: `hx-live:<attr>`
+  bindings and `hx-on:` expressions read and write data-* attributes, classes
+  and properties, which is what replaced Alpine — see
+  https://jackielii.github.io/hx-live-vs-alpine/. There is no second framework
+  on the page, and every component's open/checked/selected state is either the
+  element's own or a data-* attribute one expression away from it.
+  {% endcomment %}
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-sse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js"></script>
+  {{ head }}
+</head>
+<body class="font-sans text-sm leading-relaxed text-ink">
+  <div class="flex h-screen gap-1.5 bg-bg-sec p-1.5">
+    <c-components.common.app-rail active="{{ title|lower }}" />
+    <c-components.common.sidebar active="{{ title|lower }}" />
+
+    <main class="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-shell border border-border bg-canvas">
+      <div id="dash-content" class="flex min-h-0 flex-1 flex-col">
+        {{ slot }}
+      </div>
+      <div id="dash-loading" class="pointer-events-none absolute inset-0 z-[300] flex items-center justify-center bg-canvas/45 opacity-0 backdrop-blur-[1px] transition-opacity [&.htmx-request]:opacity-100">
+        <div class="h-[22px] w-[22px] animate-spin rounded-full border-2 border-border border-t-accent"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="{% static 'js/dashboard-settings.js' %}"></script>
+  {# Delegated from document, so it survives htmx pane swaps. Inert without a chat. #}
+  <script src="{% static 'js/agent-chat.js' %}"></script>
+  {# Same reason, and inert without a sidebar tree. #}
+  <script src="{% static 'js/sidebar-tree.js' %}"></script>
+  {{ scripts }}
+</body>
+</html>

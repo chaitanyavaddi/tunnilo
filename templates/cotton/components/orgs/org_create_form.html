@@ -1,0 +1,14 @@
+<c-vars data=None messages=None />
+<form method="post" class="flex flex-col gap-3"
+      hx-post="{% url 'orgs:create' %}" hx-target="#create-org-form" hx-swap="outerHTML"
+      id="create-org-form">
+  {% csrf_token %}
+  <c-components.common.messages :messages="messages" />
+  <c-primitives.input type="text" name="name" placeholder="Organization name" value="{{ data.name|default:'' }}" autofocus autocomplete="off" />
+  {# The host is shown beside the field, not inside it — one input, one value. #}
+  <label class="flex items-center gap-2">
+    <c-primitives.input type="text" name="subdomain" placeholder="yourname" value="{{ data.subdomain|default:'' }}" autocomplete="off" />
+    <span class="flex-shrink-0 font-mono text-xs text-muted">.{{ request.domain }}</span>
+  </label>
+  <c-primitives.button type="submit" variant="primary">Create organization</c-primitives.button>
+</form>

@@ -1,0 +1,10 @@
+<c-vars variant="muted" class=""
+        :variants="{
+          'muted':   'bg-bg-sec text-muted',
+          'accent':  'bg-accent-bg text-accent',
+          'success': 'bg-bg-sec text-success',
+          'danger':  'bg-danger/10 text-danger',
+          'warning': 'bg-warning/10 text-warning',
+          'outline': 'border border-border bg-canvas text-muted',
+        }" />
+<span {{ attrs }} class="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-[0.15rem] text-2xs font-medium leading-none {{ variants|get_item:variant }} {{ class }}">{{ slot }}</span>

@@ -1,0 +1,119 @@
+[project]
+name = "tunnel"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Chaitanya Vaddi", email = "chaitanya.vaddi@getcerta.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "crewai-tools>=1.15.18",
+    "crewai[google-genai]>=1.15.18",
+    "cryptography>=42.0.0",
+    # django-q2 needs this to honour a CRON schedule — without it a cron
+    # expression is stored and never fires (see tasks.schedule, and
+    # orchestration.scheduling which registers them).
+    "croniter>=3.0.0",
+    "django>=6.1",
+    "django-cotton>=2.7.2",
+    "django-cotton-ui>=0.3.2",
+    "django-q2>=1.11.1",
+    "gunicorn>=26.1.0",
+    # Renders agent replies, which arrive as markdown. Already present via
+    # crewai's tree, but declared here because we depend on it directly —
+    # a transitive dependency can vanish in someone else's minor release.
+    "linkify-it-py>=2.2.0",
+    "markdown-it-py>=4.2.0",
+    "psycopg2-binary>=2.9.12",
+    "rcssmin>=1.2.2",
+    "requests>=2.31.0",
+    "resend>=2.38.0",
+    "rjsmin>=1.2.5",
+    "rules>=3.5",
+    "slack-sdk>=3.44.1",
+    "whitenoise>=6.12.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.15",
+]
+
+[tool.importlinter]
+root_packages = [
+    "agents", "tasks", "tools", "skills", "knowledge", "teams",
+    "orgs", "flows", "channels", "users", "chats",
+    "dashboard", "authentication", "orchestration", "provisioning",
+    "website", "engine", "events", "core", "utils", "tunnel",
+]
+
+# Entity apps (CRUD for one thing: an Agent, a TunnelTask, a Chat...) must
+# not depend on domain apps (dashboard, authentication, orchestration,
+# provisioning) — those cut across multiple entities' business logic and sit a
+# layer above. `engine` and `events` are deliberately not forbidden: they're
+# infrastructure any app may use (the CrewAI adapter and the event bus), not
+# peer bounded contexts. The bus is in fact what removed every exemption this
+# contract used to carry — an entity app publishes a fact and a domain app
+# subscribes, so neither imports the other.
+#
+# `chats` moved into this list. It was a domain app while it owned agent
+# groups and the channels in front of them, which was business logic spanning
+# several entities. It now owns a Chat and its messages and nothing else, and
+# a Chat belongs to the task it is about: `tasks` creates one with every
+# ticket because the two are one aggregate. An exemption would have recorded
+# that as a violation we tolerate; it is not one. What kept `chats` honest is
+# that it still imports no domain app itself.
+#
+# `flows` is listed here for a second reason as well. It holds the task
+# lifecycle runtime — TaskFlow, FlowClaim, CrewRun — and the whole point of
+# that runtime is that it does not know which steps it is running. The steps
+# live in orchestration, and this contract is what keeps them there: a runner
+# that can import a routing step has stopped being substitutable.
+[[tool.importlinter.contracts]]
+name = "Entity apps cannot import domain apps"
+type = "forbidden"
+source_modules = [
+    "agents", "tasks", "tools", "skills", "knowledge", "teams",
+    "orgs", "flows", "channels", "users", "chats",
+]
+forbidden_modules = ["dashboard", "authentication", "orchestration", "provisioning"]
+
+# Provisioning creates and owns the rows a request needs to exist at all — the
+# org's managers, their playbooks, each crew's brief, each person's routing
+# roster. It runs at team creation, at seed time and when an admin edits one,
+# never as part of moving a ticket along, which is exactly why it must not be
+# able to reach into the flow.
+[[tool.importlinter.contracts]]
+name = "Provisioning is not orchestration"
+type = "forbidden"
+source_modules = ["provisioning"]
+forbidden_modules = ["orchestration", "dashboard"]
+
+# The engine reads entity rows — an Agent, a Tool, a Skill are its input
+# vocabulary, the same way a CrewSpec is. What it must never do is reach into
+# the layer above: the moment it knows what a Chat, an Event or a flow step is,
+# swapping the adapter stops being a one-file change.
+[[tool.importlinter.contracts]]
+name = "The engine never reaches above itself"
+type = "forbidden"
+source_modules = ["engine"]
+forbidden_modules = ["chats", "dashboard", "authentication", "orchestration", "events"]
+
+# The event bus is published to by everyone and knows none of them. Its only
+# dependency is the engine's Frame vocabulary, which it translates into
+# engine:* events. Direct imports only — everything the engine itself pulls in
+# is the engine's business, not this contract's.
+[[tool.importlinter.contracts]]
+name = "Events knows only the engine"
+type = "forbidden"
+source_modules = ["events"]
+forbidden_modules = [
+    "agents", "tasks", "tools", "skills", "knowledge", "teams",
+    "orgs", "flows", "channels", "users", "chats", "dashboard",
+    "provisioning", "authentication", "orchestration",
+]
+allow_indirect_imports = true

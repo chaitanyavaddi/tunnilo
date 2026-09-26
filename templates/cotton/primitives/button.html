@@ -1,0 +1,33 @@
+<c-vars
+  variant="default"
+  size="md"
+  type="button"
+  href=""
+  class=""
+  :disabled="False"
+  :variants="{
+    'default': 'border border-border bg-canvas text-ink hover:bg-bg-sec',
+    'primary': 'border border-transparent bg-accent text-white hover:opacity-85',
+    'subtle':  'border border-transparent bg-bg-sec text-ink hover:bg-border',
+    'danger':  'border border-transparent bg-danger text-white hover:opacity-85',
+    'ghost':   'border border-transparent bg-transparent text-ink hover:bg-bg-sec',
+    'text':    'border border-transparent bg-transparent text-accent hover:underline',
+  }"
+  :sizes="{
+    'xs': 'gap-1 px-2 py-1 text-2xs',
+    'sm': 'gap-1.5 px-2.5 py-1 text-sm',
+    'md': 'gap-1.5 px-3 py-1.5 text-sm',
+    'lg': 'gap-2 px-4 py-2 text-sm',
+  }"
+/>
+{% comment %}
+The one button in the platform. `href` turns it into an anchor so a link
+action never ends up as a button inside an anchor.
+{% endcomment %}
+{% if href %}
+<a href="{{ href }}" {{ attrs }}
+   class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium no-underline transition-colors {{ variants|get_item:variant }} {{ sizes|get_item:size }} {{ class }}">{{ slot }}</a>
+{% else %}
+<button type="{{ type }}" {% if disabled %}disabled{% endif %} {{ attrs }}
+        class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 {{ variants|get_item:variant }} {{ sizes|get_item:size }} {{ class }}">{{ slot }}</button>
+{% endif %}

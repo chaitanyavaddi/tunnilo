@@ -1,0 +1,13 @@
+<c-vars src="" seed="" initials="" alt="" size="24" class="" />
+{% comment %}
+One face. `seed` renders the platform's generated avatar for a name; `src` is
+an explicit image; `initials` is the text fallback.
+{% endcomment %}
+{% if src or seed %}
+<img src="{% if src %}{{ src }}{% else %}{% agent_avatar_url seed %}{% endif %}" alt="{{ alt|default:seed }}" title="{{ alt|default:seed }}"
+     {{ attrs }} style="width:{{ size }}px;height:{{ size }}px"
+     class="flex-shrink-0 rounded-full bg-soft object-cover {{ class }}">
+{% else %}
+<span {{ attrs }} style="width:{{ size }}px;height:{{ size }}px"
+      class="flex flex-shrink-0 items-center justify-center rounded-full bg-accent text-2xs font-bold text-white {{ class }}">{{ initials|default:"?" }}</span>
+{% endif %}

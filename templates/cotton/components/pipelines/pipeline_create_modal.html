@@ -1,0 +1,11 @@
+<c-vars />
+<c-primitives.modal id="pipeline-create-modal" title="New pipeline" size="md">
+  <c-slot name="trigger">{{ trigger }}</c-slot>
+
+  <form method="post" action="{% url 'pipelines:create' %}" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <c-primitives.input type="text" name="name" placeholder="Pipeline name" autocomplete="off" />
+    <c-primitives.textarea name="description" size="sm" height="xs" placeholder="Description (optional)"></c-primitives.textarea>
+    <c-components.common.modal-actions submit_label="Create pipeline" />
+  </form>
+</c-primitives.modal>

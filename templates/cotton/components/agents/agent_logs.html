@@ -1,0 +1,54 @@
+<c-vars runs=None agent=None />
+{% comment %}
+Run history for the agent workspace — one compact row per run.
+
+Presentation only: every value (status label, duration, event count) arrives
+pre-formatted from the view, so there's no ORM access or arithmetic here.
+{% endcomment %}
+{% if runs %}
+<div class="flex flex-col gap-2">
+
+  <div class="flex items-center justify-between gap-2 px-0.5">
+    <span class="flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">
+      <c-primitives.icon name="terminal" size="12" /> Run history
+    </span>
+    <span class="text-2xs text-muted">{{ runs|length }} run{{ runs|length|pluralize }}</span>
+  </div>
+
+  <div class="flex flex-col divide-y divide-border overflow-hidden rounded-shell border border-border bg-canvas">
+    {% for run in runs %}
+    <div class="flex flex-col gap-1.5 px-3.5 py-2.5">
+      <div class="flex items-center gap-2.5">
+        <span title="{{ run.get_status_display }}"
+              {# Brand tokens only; no amber token exists, so running uses accent. #}
+              class="h-2 w-2 flex-shrink-0 rounded-full {% if run.status == 'succeeded' %}bg-success{% elif run.status == 'failed' %}bg-danger{% elif run.status == 'running' %}animate-pulse bg-accent{% else %}bg-border-strong{% endif %}"></span>
+
+        <span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ run.chat.display_title|default:"Untitled run" }}</span>
+
+        <span class="flex-shrink-0 text-2xs font-semibold {% if run.status == 'failed' %}text-danger{% elif run.status == 'succeeded' %}text-success{% else %}text-muted{% endif %}">{{ run.get_status_display }}</span>
+
+        <span class="flex flex-shrink-0 items-center gap-1 text-2xs text-muted" title="Started">
+          <c-primitives.icon name="clock" size="11" />{{ run.started_at|timesince }} ago
+        </span>
+
+        <span class="flex flex-shrink-0 items-center gap-1 text-2xs tabular-nums text-muted" title="Duration">
+          <c-primitives.icon name="timer" size="11" />{{ run.duration_label|default:"—" }}
+        </span>
+
+        <span class="flex flex-shrink-0 items-center gap-1 text-2xs tabular-nums text-muted" title="Events">
+          <c-primitives.icon name="zap" size="11" />{{ run.event_count }}
+        </span>
+      </div>
+
+      {% if run.error %}
+      <p class="ml-[1.125rem] rounded-control border border-dashed border-danger bg-canvas px-2 py-1 text-2xs leading-relaxed text-danger">{{ run.error }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% else %}
+<c-components.common.empty-state title="No runs yet"
+                                desc="Nothing has run for {% if agent %}{{ agent.name }}{% else %}this agent{% endif %} yet. Start a chat on the Chat tab — every turn it executes shows up here with its status, duration and events." />
+{% endif %}

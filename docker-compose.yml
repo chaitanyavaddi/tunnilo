@@ -1,0 +1,69 @@
+# Doubles as: (1) local testing before pushing — docker compose up --build,
+# using .env.docker (copy .env.example, fill in real values); and (2) the
+# file Dokploy deploys from when this app's Provider is set to "Compose"
+# rather than a plain Dockerfile "Application".
+#
+# The second env_file entry matters more than it looks: Dokploy writes
+# whatever you enter in its "Environment" tab to a plain .env file next to
+# this compose file on its host, but does NOT automatically wire that file
+# into the deployed service — Dockerfile-only "Application" deploys have no
+# user-editable config to add that reference to at all. Compose deploys do,
+# because this file is the config. See https://github.com/Dokploy/dokploy/issues/385.
+# `required: false` on both entries lets each side ignore whichever file it
+# doesn't have — your Mac never has Dokploy's .env, Dokploy never has
+# .env.docker.
+#
+# `dokploy-network` is the overlay network Dokploy itself creates
+# (packages/server/src/setup/setup.ts in its own source) and attaches every
+# service — including its managed Postgres — to. Without joining it, this
+# container can't resolve a Dokploy database's hostname at all: Compose
+# creates its own isolated network for a project by default, which is
+# exactly what stranded this container from Postgres the first time.
+# `external: true` means "don't create it, attach to the one that already
+# exists" — on Dokploy it's already there; for local testing, create it
+# once yourself (driver doesn't need to match, it's just a name Compose
+# looks up): `docker network create dokploy-network`.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - path: .env.docker
+        required: false
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8000:8000"
+    # What people upload into a skill (MEDIA_ROOT — see core.media). Named
+    # volume rather than a layer, because the image is rebuilt on every
+    # deploy and everything written into it since the last one goes with
+    # it. Not a bind mount: Dokploy's host path is not ours to assume.
+    volumes:
+      - media:/app/media
+    networks:
+      - dokploy-network
+    labels:
+      - "traefik.http.middlewares.force-https-proto.headers.customrequestheaders.X-Forwarded-Proto=https"
+
+  # Drains django-q2's ORM-broker queue (see Q_CLUSTER in
+  # tunnel/settings/base.py) — same image as `web`, just a different
+  # command, so it shares migrations/dependencies without a second build.
+  # No ports/Traefik labels: it's not HTTP-facing.
+  worker:
+    build: .
+    command: ["qcluster"]
+    restart: unless-stopped
+    env_file:
+      - path: .env.docker
+        required: false
+      - path: .env
+        required: false
+    networks:
+      - dokploy-network
+
+volumes:
+  media:
+
+networks:
+  dokploy-network:
+    external: true

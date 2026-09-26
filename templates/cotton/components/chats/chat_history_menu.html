@@ -1,0 +1,47 @@
+<c-vars agent=None chats=None active_chat=None :oob="False" />
+{% comment %}
+The two icons at the right end of the tab row: past conversations, and a new one.
+
+Rendered twice, hence `oob`: inline by the tab strip on first paint, and again
+inside the chat-pane fragment as an out-of-band swap so the history list stays
+current after a conversation is created or deleted.
+{% endcomment %}
+<div id="chat-actions" {% if oob %}hx-swap-oob="true"{% endif %} class="flex flex-shrink-0 items-center gap-1.5">
+
+  <c-components.common.dropdown id="chat-history-menu" label="Chat history" align="right" width="w-64">
+    <c-slot name="trigger">
+      <span class="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-canvas text-muted transition-colors hover:bg-bg-sec hover:text-ink">
+        <c-primitives.icon name="history" size="14" />
+      </span>
+    </c-slot>
+
+    {% for c in chats %}
+    <button type="button"
+            hx-get="{% url 'chats:pane' agent.slug %}?chat={{ c.pk }}"
+            hx-target="#chat-pane" hx-swap="innerHTML"
+            class="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-left text-sm font-normal {% if active_chat and c.pk == active_chat.pk %}bg-bg-sec text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
+      <span class="min-w-0 flex-1 truncate">{{ c.display_title }}</span>
+      <span class="flex-shrink-0 text-2xs text-muted">{{ c.updated_at|timesince|slice:":6" }}</span>
+    </button>
+    {% empty %}
+    <p class="px-2 py-1 text-xs text-muted">No conversations yet.</p>
+    {% endfor %}
+
+    {% if active_chat %}
+    <div class="my-0.5 border-t border-dashed border-border-strong"></div>
+    <form hx-post="{% url 'chats:delete' active_chat.pk %}" hx-target="#chat-pane" hx-swap="innerHTML"
+          hx-confirm="Delete this conversation?">
+      {% csrf_token %}
+      <c-components.common.menu-item type="submit" icon="x" danger>Delete this chat</c-components.common.menu-item>
+    </form>
+    {% endif %}
+  </c-components.common.dropdown>
+
+  <form hx-post="{% url 'chats:create' agent.slug %}" hx-target="#chat-pane" hx-swap="innerHTML">
+    {% csrf_token %}
+    <button type="submit" title="New chat"
+            class="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border bg-canvas text-muted transition-colors hover:bg-bg-sec hover:text-ink">
+      <c-primitives.icon name="plus" size="14" />
+    </button>
+  </form>
+</div>

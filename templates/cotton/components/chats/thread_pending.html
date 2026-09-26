@@ -1,0 +1,20 @@
+<c-vars run=None agent=None />
+{% comment %}
+The shell a reply grows into in a thread — mirrors thread_message.html's
+assistant branch so nothing shifts when the finished turn replaces it. Same
+addressable regions as chat_pending.html.
+{% endcomment %}
+<div id="run-{{ run.pk }}-bubble" class="flex items-start gap-3">
+  <div class="w-16 flex-shrink-0 pt-0.5 font-mono text-2xs leading-snug text-muted">···</div>
+  <div class="min-w-0 flex-1">
+    <div class="mb-1 flex items-center gap-2">
+      <c-primitives.avatar seed="{{ agent.name }}" size="20" />
+      <span class="truncate text-sm font-semibold text-ink">{{ agent.name }}</span>
+    </div>
+    <div class="flex flex-col gap-1.5 pl-7">
+      <div id="run-{{ run.pk }}-status" class="empty:hidden"></div>
+      <div id="run-{{ run.pk }}-tools" class="flex flex-col gap-1 empty:hidden"></div>
+      <div id="run-{{ run.pk }}-text" class="min-h-[1.25rem] whitespace-pre-wrap text-sm leading-relaxed text-ink empty:min-h-0"></div>
+    </div>
+  </div>
+</div>

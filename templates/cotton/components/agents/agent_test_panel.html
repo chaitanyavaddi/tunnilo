@@ -1,0 +1,36 @@
+<c-vars agent=None chats=None active_chat=None chat_messages=None credential_missing="" />
+{% comment %}
+The lower half of the rail — the same conversation the Chat tab shows, at a
+size that fits beside what you are editing. Change a skill, try it, without
+losing your place.
+
+It carries no card chrome of its own: the rail is one surface, and a border
+inside a border reads as a panel inside a panel.
+
+This is the only chat surface — there is no Chat tab. Expand widens the rail
+in place rather than sending you elsewhere, because reading a 900-word reply
+in a 300px column is not a thing anyone wants to do, and neither is losing the
+skill you were editing beside it.
+{% endcomment %}
+<section class="flex min-h-0 flex-1 flex-col gap-2 px-3 pb-3 pt-3">
+  <div class="flex flex-shrink-0 items-center gap-1.5">
+    <c-primitives.icon name="circle-play" size="14" extra_class="text-accent" />
+    <span class="min-w-0 flex-1 truncate text-sm font-bold text-ink">Test your agent</span>
+    {% include "partials/chat/chat_actions.html" with agent=agent chats=chats active_chat=active_chat %}
+    <button type="button" title="Widen" aria-label="Widen the panel"
+            hx-on:click="q('#agent-rail').toggle('.wide')"
+            class="flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-bg-sec hover:text-ink">
+      <c-primitives.icon name="panel-left" size="13" />
+    </button>
+  </div>
+
+  {% if credential_missing %}
+  <p class="flex-shrink-0 rounded-control border border-dashed border-danger/40 bg-danger/5 p-2 text-2xs leading-relaxed text-ink">
+    <strong class="font-semibold">{{ credential_missing }}</strong> isn't set, so this agent can't run yet.
+  </p>
+  {% endif %}
+
+  <div id="chat-pane" class="flex min-h-0 flex-1 flex-col">
+    {% include "partials/chat/chat_pane.html" %}
+  </div>
+</section>

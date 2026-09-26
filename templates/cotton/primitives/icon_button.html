@@ -1,0 +1,5 @@
+<c-vars variant="ghost" size="md" :accent="False" href="" class="" />
+<c-primitives.button :attrs="attrs" href="{{ href }}"
+                     variant="{% if accent %}primary{% else %}{{ variant }}{% endif %}"
+                     size="{{ size }}"
+                     class="aspect-square !p-1.5 {{ class }}">{{ slot }}</c-primitives.button>

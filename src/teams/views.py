@@ -1,0 +1,148 @@
+from django.shortcuts import render
+from django.urls import reverse
+from django.views import View
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+from rules.contrib.views import PermissionRequiredMixin
+
+from core.mixins import OrgMemberRequiredMixin
+from teams.mixins import TeamPermissionRequiredMixin
+from teams.models import TeamMember
+from teams.schemas import TeamCreateSchema, TeamMemberAddSchema
+from teams.service import TeamService
+from utils.view_helper import htmx, redirect_to, safe_path
+
+TEMPLATE_LIST   = 'pages/teams/team_list.html'
+TEMPLATE_CREATE = 'pages/teams/team_create.html'
+TEMPLATE_DETAIL = 'pages/teams/team_detail.html'
+TEMPLATE_EDIT   = 'pages/teams/team_edit.html'
+
+User = get_user_model()
+
+
+def _team_url(team):
+    return reverse('teams:detail', kwargs={'team_slug': team.slug})
+
+
+class TeamListView(OrgMemberRequiredMixin, View):
+    def get(self, request):
+        teams = TeamService.get_teams(request.org)
+        my_team_ids = set(
+            TeamMember.objects.filter(user=request.user, team__org=request.org).values_list('team_id', flat=True)
+        )
+        return render(request, TEMPLATE_LIST, {'teams': teams, 'my_team_ids': my_team_ids})
+
+
+class TeamCreateView(PermissionRequiredMixin, View):
+    permission_required = 'teams.create_team'
+
+    def get_permission_object(self):
+        return self.request.org
+
+    def get(self, request):
+        return render(request, TEMPLATE_CREATE)
+
+    def post(self, request):
+        hx       = htmx(request)
+        data     = TeamCreateSchema.from_post(request)
+        template = TEMPLATE_CREATE
+
+        if not data.is_valid():
+            return render(request, template, {'data': data})
+
+        if TeamService.name_taken(request.org, data.name):
+            messages.error(request, f'"{data.name}" already exists')
+            return render(request, template, {'data': data})
+
+        team, skipped = TeamService.create_team(request.org, request.user, data)
+        messages.success(request, f'"{team.name}" created')
+        for email in skipped:
+            messages.error(request, f'"{email}" must already be an org member to be added — skipped')
+        return redirect_to(request, _team_url(team))
+
+
+class TeamDetailView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.view_team'
+
+    def get(self, request, team_slug):
+        return render(request, TEMPLATE_DETAIL, {
+            'team': self.team,
+            'teams': TeamService.get_teams(request.org),
+            'members': TeamService.get_team_members(self.team),
+            'available_members': TeamService.available_org_members(self.team),
+            'can_manage': request.user.has_perm('teams.manage_members', self.team),
+        })
+
+
+class TeamEditView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.edit_team'
+
+    def get(self, request, team_slug):
+        return render(request, TEMPLATE_EDIT, {
+            'team': self.team, 'data': self.team, 'teams': TeamService.get_teams(request.org),
+        })
+
+    def post(self, request, team_slug):
+        data = TeamCreateSchema.from_post(request)
+        if not data.is_valid():
+            return render(request, TEMPLATE_EDIT, {
+                'team': self.team, 'data': data, 'teams': TeamService.get_teams(request.org),
+            })
+        TeamService.update_team(self.team, data)
+        messages.success(request, 'Team updated')
+        return redirect_to(request, _team_url(self.team))
+
+
+class TeamMemberAddView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.manage_members'
+
+    def post(self, request, team_slug):
+        data = TeamMemberAddSchema.from_post(request)
+        if not data.is_valid():
+            return redirect_to(request, _team_url(self.team))
+
+        user = User.objects.filter(pk=data.user_id).first()
+        candidate_ids = set(TeamService.available_org_members(self.team).values_list('user_id', flat=True))
+        if user and not TeamService.already_member(self.team, user) and user.pk in candidate_ids:
+            TeamService.add_member(self.team, user, data.role)
+            messages.success(request, f'{user} added to {self.team.name}')
+        else:
+            messages.error(request, 'That person must already be an org member, and not already on this team')
+        return redirect_to(request, _team_url(self.team))
+
+
+class TeamMemberRemoveView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.manage_members'
+
+    def post(self, request, team_slug, user_id):
+        user = User.objects.filter(pk=user_id).first()
+        if not user:
+            messages.error(request, 'User not found')
+        elif TeamService.is_last_admin(self.team, user):
+            messages.error(request, 'Cannot remove the last admin — promote someone else first')
+        else:
+            TeamService.remove_member(self.team, user)
+            messages.success(request, f'{user} removed from {self.team.name}')
+        return redirect_to(request, _team_url(self.team))
+
+
+class TeamDeleteView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.delete_team'
+
+    def post(self, request, team_slug):
+        self.team.delete()
+        messages.success(request, 'Team deleted')
+        return redirect_to(request, reverse('teams:list'))
+
+
+class SetCurrentTeamView(TeamPermissionRequiredMixin, View):
+    """Persists the sidebar team switcher's pick on OrgMember (DB, not
+    session) — survives refresh/logout/login. teams.view_team already means
+    "is a member of this team", exactly the gate this needs too."""
+    permission_required = 'teams.view_team'
+
+    def post(self, request, team_slug):
+        TeamService.set_current_team(request.org, request.user, self.team)
+        next_url = (safe_path(request.POST.get('next', ''))
+                    or reverse('dashboard_overview'))
+        return redirect_to(request, next_url)

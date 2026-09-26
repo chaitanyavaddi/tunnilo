@@ -1,0 +1,13 @@
+<c-vars label="" icon="" />
+{% comment %}
+One line of a Notion-style property list: a fixed-width icon+label gutter, and
+whatever the value is beside it. The gutter width is fixed rather than
+content-sized so every value in the list starts on the same vertical line.
+{% endcomment %}
+<div class="flex min-h-[28px] items-center gap-2 rounded-md px-1 py-0.5 transition-colors hover:bg-bg-sec">
+  <span class="flex w-[104px] flex-shrink-0 items-center gap-1.5 text-2xs text-muted">
+    {% if icon %}<c-primitives.icon name="{{ icon }}" size="12" extra_class="flex-shrink-0" />{% endif %}
+    <span class="truncate">{{ label }}</span>
+  </span>
+  <div class="flex min-w-0 flex-1 items-center">{{ slot }}</div>
+</div>

@@ -1,0 +1,38 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Node / Tailwind CLI (compiled static/css/output.css is committed)
+node_modules/
+
+# Django
+staticfiles/
+db.sqlite3
+# SQLite's own sidecars and the hand-made backups taken before a migration.
+db.sqlite3-shm
+db.sqlite3-wal
+db.sqlite3.*.bak
+
+# Secrets — LLM provider keys etc. live here, never in the repo
+.env
+.env.*
+!.env.example
+
+# Sass source maps (not needed in the repo)
+*.css.map
+
+# Local throwaway probes. These get a real bot token pasted into them,
+# and a token in a commit is a token to rotate.
+slack_test.py
+
+# What people upload into a skill. Local disk by design (core/media.py), and
+# never the repository's business: in a container this path is a mounted
+# volume, and here it is whatever the last person happened to drag in.
+/media/

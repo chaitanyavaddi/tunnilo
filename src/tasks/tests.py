@@ -1,0 +1,161 @@
+"""A ticket owns its conversation, and there is no planning phase.
+
+Both of those are the point of the revamp, so both are asserted here rather
+than left to be noticed when something downstream breaks.
+"""
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+
+from channels.inbound import InboundMessage
+from chats.models import Chat, ChatMessage
+from core.conversation import MessageRole, Origin
+from orgs.models import OrgMember, Organization
+from tasks.models import TunnelTask
+from tasks.service import TunnelTaskService
+from teams.models import Team, TeamMember
+
+
+# django-q enqueues the flow on every ticket the moment it is created. Left
+# alone the broker would try to run a crew inside the test, so nothing is
+# enqueued at all: what these assert is the ticket and its conversation, not
+# what a worker does with them afterwards.
+@override_settings(Q_CLUSTER={**settings.Q_CLUSTER, 'sync': True})
+class TaskFixture(TestCase):
+    def setUp(self):
+        self.org = Organization.objects.create(name='Acme', subdomain='acme')
+        self.user = get_user_model().objects.create_user(
+            email='sam@acme.test', password='x', name='Sam')
+        OrgMember.objects.create(org=self.org, user=self.user, role=OrgMember.Role.OWNER)
+        self.team = Team.objects.create(org=self.org, name='Ops', slug='ops')
+        TeamMember.objects.create(team=self.team, user=self.user)
+
+    def open_ticket(self, title='Do the thing', description='Please do it'):
+        return TunnelTaskService.create_ticket(
+            self.org, self.team, self.user, title, description)
+
+
+class TicketOwnsItsConversation(TaskFixture):
+
+    def test_a_ticket_is_born_with_a_chat(self):
+        """Before routing, not after. A requester who says more while the
+        ticket is still being placed has to have somewhere for it to land."""
+        task = self.open_ticket()
+        self.assertIsNotNone(task.chat)
+        self.assertEqual(task.chat.kind, Chat.Kind.TASK)
+        self.assertEqual(task.chat.task, task)
+
+    def test_the_opening_message_is_the_ask_itself(self):
+        task = self.open_ticket(description='Please do it')
+        opening = task.chat.messages.get()
+        self.assertEqual(opening.role, MessageRole.USER)
+        self.assertEqual(opening.content, 'Please do it')
+        self.assertEqual(opening.user, self.user)
+
+    def test_a_ticket_with_no_description_opens_on_its_title(self):
+        task = self.open_ticket(title='Fix the build', description='')
+        self.assertEqual(task.chat.messages.get().content, 'Fix the build')
+
+    def test_deleting_a_ticket_takes_its_conversation(self):
+        task = self.open_ticket()
+        chat_id = task.chat_id
+        TunnelTaskService.delete_task(task)
+        self.assertFalse(Chat.objects.filter(pk=chat_id).exists())
+        self.assertFalse(ChatMessage.objects.filter(chat_id=chat_id).exists())
+
+
+class NoPlanningPhase(TaskFixture):
+
+    def test_a_new_ticket_is_in_the_queue_and_on_the_board(self):
+        """There is no waiting room any more. A request that has just arrived
+        is visible and draggable, not held back until a crew agrees it is
+        understood."""
+        task = self.open_ticket()
+        self.assertEqual(task.status, TunnelTask.Status.IN_QUEUE)
+
+        board = dict((status, items) for status, _, items in
+                     TunnelTaskService.get_board(self.org))
+        self.assertIn(task, board[TunnelTask.Status.IN_QUEUE])
+
+    def test_a_task_has_no_phase_at_all(self):
+        self.assertFalse(hasattr(TunnelTask, 'Phase'))
+        self.assertNotIn('phase', {f.name for f in TunnelTask._meta.get_fields()})
+
+    def test_every_status_column_is_on_the_board(self):
+        columns = [status for status, _, _ in TunnelTaskService.get_board(self.org)]
+        self.assertEqual(columns, [s for s, _ in TunnelTask.Status.choices])
+
+
+class Assignment(TaskFixture):
+
+    def setUp(self):
+        super().setUp()
+        from agents.groups import AgentGroupService
+        from agents.models import Agent
+        self.agent = Agent.objects.create(
+            org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
+            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE)
+        self.group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
+
+    def test_routing_to_an_agent_names_it_on_the_conversation(self):
+        """ChatRunner is handed a chat and has to know who it is running as,
+        so the assignment lives on the row rather than being read back through
+        the task every turn."""
+        task = self.open_ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+
+        task.refresh_from_db()
+        self.assertEqual(task.agent, self.agent)
+        self.assertIsNone(task.group)
+        self.assertEqual(task.chat.agent, self.agent)
+
+    def test_routing_to_a_group_leaves_the_conversation_unattributed(self):
+        """Every reply names its own speaker — the only honest way to show
+        several agents answering in one transcript."""
+        task = self.open_ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.route_to_group(task, self.group)
+
+        task.refresh_from_db()
+        self.assertEqual(task.group, self.group)
+        self.assertIsNone(task.agent)
+        self.assertIsNone(task.chat.agent)
+
+
+class ChannelIntake(TaskFixture):
+
+    def message(self, text='Can you look at this?', thread='1700.1', msg='1700.1'):
+        return InboundMessage(
+            org_id=self.org.pk, connection_id=None, platform='slack',
+            origin=Origin.SLACK, channel_id='C1', thread_key=thread,
+            message_key=msg, text=text, sender_email='sam@acme.test', addressed=True)
+
+    def test_a_first_mention_opens_a_ticket_with_the_ask_in_it(self):
+        task, created = TunnelTaskService.get_or_create_from_mention(self.org, self.message())
+        self.assertTrue(created)
+        self.assertEqual(task.chat.messages.get().content, 'Can you look at this?')
+        self.assertEqual(task.chat.messages.get().origin, Origin.SLACK)
+
+    def test_a_second_mention_in_the_same_thread_reuses_the_ticket(self):
+        first, _ = TunnelTaskService.get_or_create_from_mention(self.org, self.message())
+        again, created = TunnelTaskService.get_or_create_from_mention(
+            self.org, self.message(text='Still there?', msg='1700.2'))
+        self.assertFalse(created)
+        self.assertEqual(again.pk, first.pk)
+
+    def test_a_retried_webhook_does_not_say_the_same_thing_twice(self):
+        """Slack retries a webhook it thinks we missed; `external_ref` is what
+        stops the retry becoming a second sentence in the transcript."""
+        from chats.services import ChatService
+
+        task, _ = TunnelTaskService.get_or_create_from_mention(self.org, self.message())
+        ChatService.add_user_message(task.chat, 'Can you look at this?',
+                                     user=self.user, external_ref='1700.1')
+        self.assertEqual(task.chat.messages.count(), 1)
+
+    def test_a_different_thread_opens_a_second_ticket(self):
+        TunnelTaskService.get_or_create_from_mention(self.org, self.message())
+        _, created = TunnelTaskService.get_or_create_from_mention(
+            self.org, self.message(thread='1800.1', msg='1800.1'))
+        self.assertTrue(created)
+        self.assertEqual(TunnelTask.objects.count(), 2)

@@ -1,0 +1,40 @@
+<c-components.layouts.app title="Notifications">
+{% comment %}
+Everything that happened here, newest first.
+
+Read as a feed rather than as an audit table, because that is what a
+notification already is: a fact somebody published, with the ticket it belongs
+to beside it. Nothing is marked read — nothing about this list is per-person
+yet, and a badge that never clears is worse than no badge.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex flex-shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+    <h1 class="text-sm font-bold text-ink">Notifications</h1>
+    <span class="text-2xs text-muted">{{ events|length }} recent</span>
+  </div>
+
+  <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+    {% for event in events %}
+    <div class="flex items-start gap-3 border-b border-border px-4 py-2.5 last:border-b-0">
+      <span class="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[8px] bg-bg-sec text-muted">
+        <c-primitives.icon name="{{ event.icon }}" size="12" />
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="text-sm leading-relaxed text-ink">{{ event.summary }}</p>
+        <p class="flex items-center gap-1.5 text-2xs text-muted">
+          <span>{{ event.actor_label }}</span>
+          {% if event.task %}
+          <span>·</span>
+          <a href="{% url 'tasks:detail' event.task.ref %}" class="font-mono text-accent no-underline hover:underline">{{ event.task.ref }}</a>
+          {% endif %}
+        </p>
+      </div>
+      <span class="flex-shrink-0 text-2xs text-muted">{{ event.created_at|timesince }} ago</span>
+    </div>
+    {% empty %}
+    <c-components.common.empty-state icon="bell" title="Nothing yet"
+                                     desc="Requests, routing decisions, agent runs and status changes all land here as they happen." />
+    {% endfor %}
+  </div>
+</div>
+</c-components.layouts.app>

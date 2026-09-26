@@ -1,0 +1,101 @@
+<c-vars active="" />
+{% comment %}
+The rail: the workspace you are in, and the things that are true wherever you
+go in it. Deliberately the only dark surface in the app — it is the edge of
+the window, and everything else sits on it.
+
+Nothing here is a page you read. The top is identity and creation, the bottom
+is the person and their settings, and the gap between them is what makes the
+two halves read as two halves rather than one long column of buttons.
+{% endcomment %}
+<aside class="flex w-[52px] flex-shrink-0 flex-col items-center gap-2 rounded-shell bg-rail py-3">
+  <a href="{% url 'dashboard_index' %}" title="{{ request.org.name|default:'Tunnel' }}"
+     class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[11px] bg-accent text-sm font-bold text-white no-underline">
+    {{ request.org.name|default:'T'|slice:':1'|upper }}
+  </a>
+
+  <div class="my-1 h-px w-6 bg-white/12"></div>
+
+  <c-components.common.rail-icon href="{% url 'tasks:board' %}" icon="list-checks"
+                                 label="Tasks" :active="{{ active|eq:'tasks' }}" />
+  <c-components.common.rail-icon href="{% url 'agents:list' %}" icon="bot"
+                                 label="Agents" :active="{{ active|eq:'agents' }}" />
+  <c-components.common.rail-icon href="{% url 'knowledge:list' %}" icon="library"
+                                 label="Library" :active="{{ active|eq:'library' }}" />
+
+  {% comment %}
+  The `+`. One menu rather than a button per thing you can make: an agent, a
+  roster and a task are three different nouns and a rail with three plus-signs
+  would say nothing about which is which.
+  {% endcomment %}
+  <c-components.common.dropdown id="rail-create-menu" label="Create" align="inline" width="w-48">
+    <c-slot name="trigger">
+      <span class="flex h-9 w-9 items-center justify-center rounded-[11px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-rail-ink-strong">
+        <c-primitives.icon name="plus" size="17" />
+      </span>
+    </c-slot>
+    <form method="post" action="{% url 'agents:create_draft' %}">{% csrf_token %}
+      <c-components.common.menu-item type="submit" icon="bot">New agent</c-components.common.menu-item>
+    </form>
+    <form method="post" action="{% url 'agents:group_create' %}">{% csrf_token %}
+      <c-components.common.menu-item type="submit" icon="users-round">New agent group</c-components.common.menu-item>
+    </form>
+    <form method="post" action="{% url 'agents:folder_create' %}">{% csrf_token %}
+      <c-components.common.menu-item type="submit" icon="folder">New folder</c-components.common.menu-item>
+    </form>
+  </c-components.common.dropdown>
+
+  <div class="flex-1"></div>
+
+  {% comment %}
+  The theme switch. `data-theme` on <html> is the whole mechanism — the CSS
+  reads it, and the inline script in the layout head sets it back before first
+  paint so a dark session never flashes white on the way in.
+  {% endcomment %}
+  <button type="button" title="Switch theme" aria-label="Switch theme"
+          hx-on:click="const r = document.documentElement;
+                       const next = r.dataset.theme === 'dark' ? 'light' : 'dark';
+                       r.dataset.theme = next; try { localStorage.setItem('theme', next); } catch (e) {}"
+          class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[11px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-rail-ink-strong">
+    <c-primitives.icon name="sun-moon" size="17" />
+  </button>
+
+  {% comment %}
+  Everything that configures the workspace rather than being a place in it.
+  One menu rather than five sidebar rows: these are visited when something
+  needs changing, not as part of a day's work, and a menu item that is always
+  on screen is a menu item competing with the work.
+  {% endcomment %}
+  <c-components.common.dropdown id="rail-settings-menu" label="Settings" align="inline" width="w-52">
+    <c-slot name="trigger">
+      <span class="flex h-9 w-9 items-center justify-center rounded-[11px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-rail-ink-strong">
+        <c-primitives.icon name="settings" size="17" />
+      </span>
+    </c-slot>
+    <c-components.common.menu-item href="{% url 'dashboard_settings' %}" icon="settings">Workspace settings</c-components.common.menu-item>
+    <c-components.common.menu-item href="{% url 'teams:list' %}" icon="users">Teams</c-components.common.menu-item>
+    <c-components.common.menu-item href="{% url 'channels:list' %}" icon="plug">Integrations</c-components.common.menu-item>
+    <c-components.common.menu-item href="{% url 'pipelines:list' %}" icon="workflow">Pipelines</c-components.common.menu-item>
+    <c-components.common.menu-item href="{% url 'platform:overview' %}" icon="shield">Platform agents</c-components.common.menu-item>
+  </c-components.common.dropdown>
+
+  <c-components.common.dropdown id="rail-support-menu" label="Help and support" align="inline" width="w-56">
+    <c-slot name="trigger">
+      <span class="flex h-9 w-9 items-center justify-center rounded-[11px] text-rail-ink transition-colors hover:bg-rail-hover hover:text-rail-ink-strong">
+        <c-primitives.icon name="life-buoy" size="17" />
+      </span>
+    </c-slot>
+    <p class="px-2 py-1.5 text-2xs leading-relaxed text-muted">
+      An agent handles what its operations describe. Give one an operation, then
+      hand it a task.
+    </p>
+    <div class="my-0.5 border-t border-border"></div>
+    <c-components.common.menu-item href="{% url 'agents:list' %}" icon="bot">Set up an agent</c-components.common.menu-item>
+    <c-components.common.menu-item href="{% url 'channels:list' %}" icon="plug">Connect Slack</c-components.common.menu-item>
+  </c-components.common.dropdown>
+
+  <div class="mt-1">
+    <c-components.common.profile-menu initials="{{ request.user.email|email_initial }}"
+                                      email="{{ request.user.email }}" :compact="True" />
+  </div>
+</aside>

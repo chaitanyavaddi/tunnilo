@@ -1,0 +1,90 @@
+<c-components.layouts.app title="Home">
+{% comment %}
+Home: what is waiting on a person, then what has been happening.
+
+In that order because the first is a thing to do and the second is a thing to
+know, and a screen that opens on figures makes you hunt for the work.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex flex-shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+    <h1 class="text-sm font-bold text-ink">{{ request.org.name }}</h1>
+    <span class="text-2xs text-muted">{{ current_team_obj.name|default:"No team" }}</span>
+  </div>
+
+  <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+    <div class="mx-auto flex w-full max-w-[52rem] flex-col gap-6 px-6 py-7">
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <c-components.dashboard.stat-tile label="In queue" value="{{ stats.in_queue }}" href="{% url 'tasks:board' %}" />
+        <c-components.dashboard.stat-tile label="In progress" value="{{ stats.in_progress }}" href="{% url 'tasks:board' %}" tone="accent" />
+        <c-components.dashboard.stat-tile label="Waiting on you" value="{{ stats.need_human }}" href="{% url 'tasks:board' %}" tone="warning" />
+        <c-components.dashboard.stat-tile label="Runs this week" value="{{ stats.runs }}"
+                                          detail="{% if stats.rate is not None %}{{ stats.rate }}% finished{% else %}nothing yet{% endif %}" />
+      </div>
+
+      <section class="flex flex-col gap-2.5">
+        <c-components.common.section-heading icon="inbox" title="Waiting on you"
+                                             hint="Requests an agent has taken as far as it can." />
+        <div class="overflow-hidden rounded-shell border border-border">
+          {% for task in waiting %}
+          <a href="{% url 'tasks:detail' task.ref %}"
+             class="flex items-center gap-3 border-b border-border px-4 py-2.5 no-underline transition-colors last:border-b-0 hover:bg-bg-sec">
+            <span class="flex-shrink-0 font-mono text-2xs font-semibold text-accent">{{ task.ref }}</span>
+            <span class="min-w-0 flex-1 truncate text-sm text-ink">{{ task.title }}</span>
+            <span class="flex-shrink-0 text-2xs text-muted">{{ task.assignee_label }}</span>
+            <span class="flex-shrink-0 text-2xs text-muted">{{ task.updated_at|timesince }} ago</span>
+          </a>
+          {% empty %}
+          <p class="px-4 py-8 text-center text-sm text-muted">Nothing is waiting on you.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <c-components.common.section-heading icon="bot" title="Your agents"
+                                               hint="What you have built so far." />
+          <a href="{% url 'agents:list' %}" class="flex-shrink-0 text-xs font-medium text-accent no-underline hover:underline">All agents →</a>
+        </div>
+        <div class="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
+          {% for agent in my_agents %}
+          <a href="{% url 'agents:detail' agent.slug %}"
+             class="flex items-center gap-2.5 rounded-shell border border-border px-3 py-2.5 no-underline transition-colors hover:bg-bg-sec">
+            <img src="{% agent_avatar_url agent.name %}" class="h-7 w-7 flex-shrink-0 rounded-full bg-bg-sec object-cover" alt="">
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium text-ink">{{ agent.name }}</span>
+              <span class="block truncate text-2xs text-muted">{{ agent.role|default:"No role set" }}</span>
+            </span>
+            {% if not agent.is_active %}<c-primitives.badge>Draft</c-primitives.badge>{% endif %}
+          </a>
+          {% empty %}
+          <p class="rounded-shell border border-dashed border-border-strong px-4 py-6 text-center text-sm text-muted">
+            No agents yet. Make one from the + in the rail.
+          </p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <c-components.common.section-heading icon="clock" title="Lately" hint="The last few things that happened here." />
+          <a href="{% url 'dashboard_notifications' %}" class="flex-shrink-0 text-xs font-medium text-accent no-underline hover:underline">All activity →</a>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          {% for event in recent %}
+          <div class="flex items-start gap-2.5">
+            <span class="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md bg-bg-sec text-muted">
+              <c-primitives.icon name="{{ event.icon }}" size="11" />
+            </span>
+            <span class="min-w-0 flex-1 truncate text-sm text-ink">{{ event.summary }}</span>
+            <span class="flex-shrink-0 text-2xs text-muted">{{ event.created_at|timesince }} ago</span>
+          </div>
+          {% empty %}
+          <p class="text-sm text-muted">Nothing has happened here yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</c-components.layouts.app>

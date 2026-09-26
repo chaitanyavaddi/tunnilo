@@ -1,0 +1,22 @@
+<c-components.layouts.app title="Integrations">
+{% comment %}
+Same card-grid shape as the Tools catalogue — no category rail here since
+there are only a handful of platforms, not dozens of capabilities to filter.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-shell border border-border bg-canvas p-4">
+  <div class="flex flex-shrink-0 items-center justify-between gap-3 border-b border-border pb-3">
+    <div>
+      <div class="text-sm font-bold text-ink">Integrations</div>
+      <div class="text-2xs text-muted">Where your organisation talks to the outside world</div>
+    </div>
+  </div>
+
+  <c-components.common.messages :messages="messages" />
+
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    {% for entry in entries %}
+      {% include "partials/channels/channel_card.html" with entry=entry can_manage=can_manage slack_webhook_url=slack_webhook_url %}
+    {% endfor %}
+  </div>
+</div>
+</c-components.layouts.app>

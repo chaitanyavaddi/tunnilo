@@ -1,0 +1,14 @@
+<c-components.layouts.site title="Create account · Tunnel">
+  <c-components.auth.auth-card>
+    <c-primitives.logo />
+    <h1 class="mb-1 text-center text-2xl font-semibold text-ink">Create your account</h1>
+    <p class="mb-6 text-center text-sm text-muted">Get started today</p>
+
+    <c-components.auth.google-login-button />
+    <c-components.auth.auth-divider />
+
+    <c-components.auth.signup-form :data="data" :messages="messages" />
+
+    <p class="mt-4 text-center text-sm text-muted">Already have an account? <a href="{% url 'auth_login' %}" class="font-medium text-accent no-underline hover:underline">Sign in</a></p>
+  </c-components.auth.auth-card>
+</c-components.layouts.site>

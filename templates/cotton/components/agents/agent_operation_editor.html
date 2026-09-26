@@ -1,0 +1,57 @@
+<c-vars agent=None operation=None body="" resources=None />
+{% comment %}
+Writing one operation.
+
+The whole section is the document. There is no card heading over it and no
+sub-heading under that — the title *is* the heading, typed in place, and
+everything else that used to sit between you and the text (a breadcrumb bar, a
+panel header, a mode switch) has been taken out. What is left is a page you
+write on.
+
+Markdown, and only markdown. It is what the agent is given, and it is what
+`{{tool:…}}` references are written in — a rich-text editor over tokens like
+those turns every reference into something to escape on the way out.
+
+`data-refs` is the picker's whole data source, rendered server-side rather
+than fetched: it is the same list the panel beside this shows, and two
+round-trips for one list would be two places for it to disagree.
+{% endcomment %}
+<div id="operation-editor" class="flex min-h-0 flex-1 flex-col"
+     data-save-url="{% url 'agents:operation_save' agent.slug %}"
+     data-op="{{ operation.slug }}"
+     data-refs='{{ resources|operation_refs_json }}'>
+  {% csrf_token %}
+
+  <div class="flex flex-shrink-0 items-start gap-3 px-8 pt-7">
+    <div class="min-w-0 flex-1">
+      <input type="text" id="operation-name" value="{{ operation.name }}" autocomplete="off"
+             placeholder="Name this operation"
+             class="w-full border-0 bg-transparent p-0 text-2xl font-bold tracking-tight text-ink placeholder:text-muted/50 focus:outline-none">
+      <input type="text" id="operation-description" value="{{ operation.description }}" autocomplete="off"
+             placeholder="When should the agent use it? One line."
+             class="mt-1 w-full border-0 bg-transparent p-0 text-sm text-muted placeholder:text-muted/60 focus:outline-none">
+    </div>
+    <span id="operation-status" class="mt-2 flex-shrink-0 text-2xs text-muted">Saved</span>
+  </div>
+
+  {% comment %}
+  One textarea, sized by its own content, on the page's own surface. No frame,
+  no gutter, no inner scroller: the section scrolls, which is what a document
+  does.
+  {% endcomment %}
+  <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
+    <textarea id="operation-body" spellcheck="false"
+              placeholder="What is this operation responsible for? Type {{ '{{' }} to name a tool or a source."
+              class="block w-full resize-none border-0 bg-transparent px-8 pb-24 pt-6 font-mono text-sm leading-[1.75] text-ink placeholder:text-muted/60 focus:outline-none"
+              style="field-sizing: content">{{ body }}</textarea>
+  </div>
+
+  {% comment %}
+  The `{{` picker. Hidden until the editor puts it somewhere — position and
+  contents are both the script's, because both depend on where the caret is.
+  {% endcomment %}
+  <div id="operation-ref-picker"
+       class="pointer-events-auto fixed z-[400] hidden w-72 overflow-hidden rounded-xl border border-border bg-canvas p-1">
+    <div id="operation-ref-list" class="scrollbar-thin flex max-h-56 flex-col gap-0.5 overflow-y-auto"></div>
+  </div>
+</div>

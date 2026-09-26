@@ -1,0 +1,85 @@
+<c-vars agent=None platforms=None agent_groups=None />
+{% comment %}
+Where this agent can be reached, and on what terms. Config is what it can do;
+this is who can ask.
+{% endcomment %}
+<div class="flex flex-col gap-5">
+  <section class="flex flex-col gap-2.5">
+    <div class="min-w-0">
+      <h2 class="text-sm font-bold text-ink">Reachable from</h2>
+      <p class="text-2xs text-muted">Where a request can arrive through.</p>
+    </div>
+    <div class="flex flex-col divide-y divide-border overflow-hidden rounded-shell border border-border bg-canvas">
+      {% for platform in platforms %}
+      <div class="flex items-center gap-2.5 px-3.5 py-2.5">
+        <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[8px] bg-bg-sec text-muted">
+          <c-primitives.icon name="{{ platform.icon }}" size="13" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm text-ink">{{ platform.label }}</span>
+          {% if platform.detail %}<span class="block truncate text-2xs text-muted">{{ platform.detail }}</span>{% endif %}
+        </span>
+        {% comment %}
+        Connected and used are different facts: a workspace nobody has
+        messaged through is worth showing, but not as if work were flowing
+        through it.
+        {% endcomment %}
+        {% if platform.used %}<c-primitives.badge variant="success">In use</c-primitives.badge>
+        {% else %}<c-primitives.badge>Connected</c-primitives.badge>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-2.5">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div class="min-w-0">
+        <h2 class="text-sm font-bold text-ink">Groups</h2>
+        <p class="text-2xs text-muted">Rosters this agent is on.</p>
+      </div>
+      <a href="{% url 'agents:group_list' %}" class="flex-shrink-0 text-xs font-medium text-accent no-underline hover:underline">All groups →</a>
+    </div>
+    <div class="flex flex-col divide-y divide-border overflow-hidden rounded-shell border border-border bg-canvas">
+      {% for group in agent_groups %}
+      <a href="{% url 'agents:group_detail' group.slug %}" class="flex items-center gap-2.5 px-3.5 py-2.5 no-underline transition-colors hover:bg-bg-sec">
+        <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[8px] bg-bg-sec text-muted">
+          <c-primitives.icon name="users-round" size="13" />
+        </span>
+        <span class="min-w-0 flex-1 truncate text-sm text-ink">{{ group.name }}</span>
+        <span class="flex-shrink-0 text-2xs text-muted">{{ group.team.name }}</span>
+      </a>
+      {% empty %}
+      <p class="px-3.5 py-8 text-center text-sm leading-relaxed text-muted">
+        Not on any roster yet. Work that needs several agents at once is handed
+        to a group; this one only gets what is addressed to it by name.
+      </p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% comment %}
+  Status, visibility and model are edited in the Configuration pane beside
+  this — shown here because they are terms of deployment, not repeated as a
+  second set of controls.
+  {% endcomment %}
+  <section class="flex flex-col gap-2.5">
+    <div class="min-w-0">
+      <h2 class="text-sm font-bold text-ink">Terms</h2>
+      <p class="text-2xs text-muted">Change these in the Configuration pane.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <span class="flex items-center gap-2 rounded-control border border-border bg-canvas px-3 py-2 text-sm">
+        <span class="text-muted">Status</span>
+        <c-primitives.badge variant="{% if agent.is_active %}success{% else %}muted{% endif %}">{{ agent.get_status_display }}</c-primitives.badge>
+      </span>
+      <span class="flex items-center gap-2 rounded-control border border-border bg-canvas px-3 py-2 text-sm">
+        <span class="text-muted">Visibility</span>
+        <c-primitives.badge variant="{% if agent.is_public %}accent{% else %}muted{% endif %}">{{ agent.get_visibility_display }}</c-primitives.badge>
+      </span>
+      <span class="flex items-center gap-2 rounded-control border border-border bg-canvas px-3 py-2 text-sm">
+        <span class="text-muted">Model</span>
+        <c-primitives.badge variant="accent">{{ agent.llm_model }}</c-primitives.badge>
+      </span>
+    </div>
+  </section>
+</div>

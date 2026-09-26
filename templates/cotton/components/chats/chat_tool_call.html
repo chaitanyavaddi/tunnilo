@@ -1,0 +1,11 @@
+<c-vars label="" detail="" />
+{% comment %}
+A tool the agent called, appended as it happens — a tool call sits between two
+LLM round-trips, so it is emitted while the run is still going. `detail` is the
+raw argument JSON, truncated; the full record is on the run in the Logs tab.
+{% endcomment %}
+<span class="inline-flex max-w-full items-center gap-1.5 self-start rounded-full border border-border bg-canvas px-2.5 py-1 text-2xs text-ink">
+  <span class="flex-shrink-0 text-accent"><c-primitives.icon name="wrench" size="11" /></span>
+  <span class="font-medium">{{ label }}</span>
+  {% if detail %}<span class="truncate font-mono text-muted">{{ detail|truncatechars:64 }}</span>{% endif %}
+</span>

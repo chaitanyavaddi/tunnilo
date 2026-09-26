@@ -1,0 +1,20 @@
+<c-vars name="" value="" default="" field_id="" />
+{% comment %}
+Swatch + hex text input + reset. The class hooks (settings-color-row,
+settings-color-picker, settings-reset-btn) and the hyphenated data-* attrs are
+what static/js/dashboard-settings.js binds to — keep them in sync.
+{% endcomment %}
+<div class="settings-color-row flex items-center gap-2">
+  <input type="color" id="{{ field_id }}-picker" value="{{ value }}"
+         class="settings-color-picker h-[30px] w-[30px] flex-shrink-0 cursor-pointer overflow-hidden rounded-md border border-border bg-none p-0">
+  <div class="min-w-0 flex-1">
+    <c-primitives.input type="text" name="{{ name }}" id="{{ field_id }}-text" value="{{ value }}" placeholder="{{ default }}" />
+  </div>
+  <c-primitives.icon-button type="button" size="sm" title="Reset"
+      class="settings-reset-btn"
+      data-reset-picker="{{ field_id }}-picker"
+      data-reset-text="{{ field_id }}-text"
+      data-reset-default="{{ default }}">
+    <c-primitives.icon name="rotate-ccw" size="14" />
+  </c-primitives.icon-button>
+</div>

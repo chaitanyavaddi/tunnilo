@@ -1,0 +1,38 @@
+{% comment %}
+The dropdown's own list, addressable (#member-filter-options) so a click
+inside it can swap just this — the Alpine wrapper around the whole dropdown
+never gets touched, so teamFilterOpen stays true and the menu stays open
+across multiple picks, the way a real multi-select should behave.
+
+Each row's hx-get repeats its own href — same URL, so it works identically
+with or without htmx (a real link if JS is off) — targeting #task-board
+(the list re-filters) while this response also OOB-swaps this element and
+#member-filter-trigger, #agent-filter-trigger, #agent-filter-options so
+every piece reflects the new selection at once. See
+tasks.views.TaskBoardView / partials/tasks/board_filters_response.html.
+
+Explicitly anchored to tasks:board (board_url) rather than a bare
+"{% qs_set %}" — a bare query string resolves against whatever path is
+currently loaded, so clicked from a task's own URL (tasks:detail) it would
+silently repoint the request at that view instead of the board.
+{% endcomment %}
+{% url 'tasks:board' as board_url %}
+{% if current_team %}
+<p class="px-2 pb-1 pt-0.5 text-2xs font-semibold uppercase tracking-wide text-muted">{{ current_team.name }}</p>
+{% endif %}
+<a href="{{ board_url }}{% qs_set member='' %}" hx-get="{{ board_url }}{% qs_set member='' %}" hx-target="#task-board" hx-swap="outerHTML" hx-push-url="true"
+   class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-sm no-underline {% if not selected_member_ids %}bg-bg-sec text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
+  All Members
+  {% if not selected_member_ids %}<c-primitives.icon name="check" size="13" />{% endif %}
+</a>
+<div class="my-0.5 border-t border-dashed border-border-strong"></div>
+{% for member in team_members %}
+<a href="{{ board_url }}{% qs_toggle 'member' member.user.pk|stringformat:"s" %}" hx-get="{{ board_url }}{% qs_toggle 'member' member.user.pk|stringformat:"s" %}" hx-target="#task-board" hx-swap="outerHTML" hx-push-url="true"
+   class="flex items-center gap-2 rounded-md px-2 py-1 text-left text-sm no-underline {% if member.user_id in selected_member_ids %}bg-bg-sec text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
+  <img src="{% agent_avatar_url member.user.email %}" class="h-5 w-5 flex-shrink-0 rounded-full bg-bg-sec object-cover" alt="">
+  <span class="min-w-0 flex-1 truncate">{{ member.user.name|default:member.user.email }}</span>
+  {% if member.user_id in selected_member_ids %}<c-primitives.icon name="check" size="13" />{% endif %}
+</a>
+{% empty %}
+<p class="px-2 py-1 text-xs text-muted">{% if current_team %}No members on this team yet.{% else %}You're not on a team yet.{% endif %}</p>
+{% endfor %}

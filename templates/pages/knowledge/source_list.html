@@ -1,0 +1,50 @@
+<c-components.layouts.app title="Library">
+{% comment %}
+The Library: every file and reference this workspace has, in one place.
+
+What used to be three menu items — Skills, Tools, Knowledge — is one, because
+only one of them was ever a place you went to *read* something. Instructions
+belong to the operation that uses them, tools are made where they are needed,
+and what is left is the reference material itself.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex flex-shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+    <h1 class="text-sm font-bold text-ink">Library</h1>
+    <span class="text-2xs text-muted">{{ sources|length }} source{{ sources|length|pluralize }}</span>
+    <div class="flex-1"></div>
+    <c-components.knowledge.knowledge-source-create-modal>
+      <c-slot name="trigger">
+        <span class="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-control bg-accent px-2.5 py-1 text-sm font-medium text-white transition-opacity hover:opacity-85">
+          <c-primitives.icon name="plus" size="14" /> New source
+        </span>
+      </c-slot>
+    </c-components.knowledge.knowledge-source-create-modal>
+  </div>
+
+  <div class="px-4 pt-3"><c-components.common.messages :messages="messages" /></div>
+
+  <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-4">
+    {% if sources %}
+    <div class="overflow-hidden rounded-shell border border-border">
+      {% for source in sources %}
+      <a href="{% url 'knowledge:edit' source.slug %}"
+         class="flex items-center gap-3 border-b border-border px-4 py-2.5 no-underline transition-colors last:border-b-0 hover:bg-bg-sec">
+        <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[9px] bg-bg-sec text-muted">
+          <c-primitives.icon name="{% if source.source_type == 'string' %}file-text{% else %}library{% endif %}" size="13" />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium text-ink">{{ source.name }}</span>
+          <span class="block truncate text-2xs text-muted">{{ source.content|default:source.file_url|truncatechars:90 }}</span>
+        </span>
+        <span class="flex-shrink-0 text-2xs text-muted">{{ source.get_source_type_display }}</span>
+        <span class="w-16 flex-shrink-0 text-right text-2xs text-muted">{{ source.updated_at|date:"M d" }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <c-components.common.empty-state icon="library" title="Nothing in the Library yet"
+                                     desc="A source is reference material an agent can look up — facts it reads, rather than instructions it follows. Operations pick from what is here." />
+    {% endif %}
+  </div>
+</div>
+</c-components.layouts.app>

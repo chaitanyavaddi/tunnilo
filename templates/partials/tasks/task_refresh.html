@@ -1,0 +1,26 @@
+{% comment %}
+Asks the pane to redraw itself.
+
+Sent by the live stream when something changed that a fragment cannot express
+— the ticket moved phase, took a status, got an owner, or finally earned a
+column on the board. Swapping this empty element for one carrying
+hx-trigger="load" is what fires the request; the response is the ordinary
+board+panel render, so what you end up looking at is exactly what a reload
+would have given you.
+
+`refresh_url` carries the query string the pane was opened with (see
+tasks.views.TaskStreamView), so a redraw keeps whatever range, member and
+agent filters were active rather than resetting the board under the user.
+
+`data-seq` is not decoration. This element replaces itself, and a replacement
+identical to what is already there is no change at all — htmx leaves the node
+alone and `load` never fires again, so the pane redrew once and then silently
+stopped. The id of the batch that asked for the redraw makes each one a
+different element, which is what keeps it firing.
+{% endcomment %}
+<div id="task-refresh"
+     data-seq="{{ seq }}"
+     hx-get="{{ refresh_url }}"
+     hx-trigger="load"
+     hx-target="#task-board"
+     hx-swap="outerHTML"></div>

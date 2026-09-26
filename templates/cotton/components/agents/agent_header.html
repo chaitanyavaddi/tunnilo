@@ -1,0 +1,99 @@
+<c-vars agent=None meta=None :oob="False" />
+{% comment %}
+Breadcrumb and identity, and nothing else. Figures belong where they are read
+— beside the runs they describe, in Logs — not stacked against the name.
+
+Everything that is not looking or writing is in the ⋯ menu.
+{% endcomment %}
+{% comment %}
+`oob` is how a status change repaints this: the buttons post to the property
+endpoint, whose answer swaps the panel in the rail and carries this header
+back out-of-band — otherwise Publish would write the status and leave its own
+button still saying Publish.
+{% endcomment %}
+<div id="agent-header" {% if oob %}hx-swap-oob="true"{% endif %} class="flex flex-col gap-3">
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <nav class="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+      <a href="{% url 'dashboard_overview' %}" class="flex text-muted no-underline hover:text-ink"><c-primitives.icon name="layout-dashboard" size="13" /></a>
+      <span>/</span>
+      {% if agent.team %}<span class="truncate">{{ agent.team.name }}</span><span>/</span>{% endif %}
+      <a href="{% url 'agents:list' %}" class="text-muted no-underline hover:text-ink">Agents</a>
+      {% if agent.folder %}<span>/</span><span class="truncate">{{ agent.folder.name }}</span>{% endif %}
+      <span>/</span>
+      <span class="truncate font-medium text-ink">{{ agent.name }}</span>
+    </nav>
+    <span class="flex flex-shrink-0 items-center gap-1.5 text-2xs text-muted">
+      <c-primitives.icon name="history" size="11" />
+      {% if meta.last_worked %}Last activity {{ meta.last_worked|timesince }} ago{% else %}No activity yet{% endif %}
+    </span>
+  </div>
+
+  <div class="flex flex-wrap items-start gap-3">
+    <c-primitives.avatar seed="{{ agent.name }}" size="56" class="!rounded-[14px]" />
+
+    <div class="flex min-w-0 flex-1 basis-[12rem] flex-col gap-1">
+      <div class="flex min-w-0 flex-wrap items-center gap-2">
+        <h1 data-agent-name class="truncate text-xl font-bold tracking-tight text-ink">{{ agent.name }}</h1>
+        {% if agent.is_active %}
+        <c-primitives.badge variant="success"><span class="h-1.5 w-1.5 rounded-full bg-success"></span>Active</c-primitives.badge>
+        {% elif agent.status == 'archived' %}
+        <c-primitives.badge><span class="h-1.5 w-1.5 rounded-full bg-border-strong"></span>Archived</c-primitives.badge>
+        {% else %}
+        <c-primitives.badge><span class="h-1.5 w-1.5 rounded-full bg-border-strong"></span>Draft</c-primitives.badge>
+        {% endif %}
+      </div>
+      <p class="truncate text-sm text-muted">{{ agent.role|default:"No role set" }}</p>
+    </div>
+
+    <div class="flex flex-shrink-0 items-center gap-2">
+      {% comment %}
+      Both write `status` and nothing else — every field on this page saves
+      itself as you change it, so there is no pending edit for a Save to
+      flush. One button per direction: Publish goes live, Save draft comes
+      back. Once live, Publish is a state and not a second way to undo it —
+      that is Unpublish, in the menu.
+      {% endcomment %}
+      <form hx-post="{% url 'agents:property' agent.slug %}"
+            hx-target="#agent-properties" hx-swap="outerHTML" class="flex items-center gap-2">
+        {% csrf_token %}
+        <input type="hidden" name="field" value="status">
+        {% if agent.is_active %}
+        <c-primitives.button type="submit" name="value" value="draft" variant="default" size="md">Save draft</c-primitives.button>
+        <c-primitives.button variant="subtle" size="md" :disabled="True" title="Live — unpublish from the menu">
+          <c-primitives.icon name="globe" size="14" /> Published
+        </c-primitives.button>
+        {% else %}
+        <c-primitives.button variant="default" size="md" :disabled="True" title="Already a draft">Save draft</c-primitives.button>
+        <c-primitives.button type="submit" name="value" value="active" variant="primary" size="md">
+          <c-primitives.icon name="globe" size="14" /> Publish
+        </c-primitives.button>
+        {% endif %}
+      </form>
+
+      <c-components.common.dropdown id="agent-actions-menu" label="Agent actions" align="right" width="w-56">
+        <c-slot name="trigger">
+          <span class="flex h-8 w-8 items-center justify-center rounded-control border border-border bg-canvas text-muted hover:bg-bg-sec hover:text-ink">
+            <c-primitives.icon name="ellipsis" size="15" />
+          </span>
+        </c-slot>
+        {% if agent.is_active %}
+        <form hx-post="{% url 'agents:property' agent.slug %}" hx-target="#agent-properties" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="field" value="status">
+          <c-components.common.menu-item type="submit" name="value" value="draft" icon="globe">Unpublish</c-components.common.menu-item>
+        </form>
+        <div class="my-0.5 border-t border-dashed border-border-strong"></div>
+        {% endif %}
+        <c-components.common.menu-item href="{% url 'agents:detail' agent.slug %}{% qs_set tab='identity' op='' %}" icon="user">Edit identity</c-components.common.menu-item>
+        <c-components.common.menu-item href="{% url 'agents:detail' agent.slug %}{% qs_set tab='logs' op='' %}" icon="terminal">Run logs</c-components.common.menu-item>
+        <div class="my-0.5 border-t border-dashed border-border-strong"></div>
+        <form method="post" action="{% url 'agents:delete' agent.slug %}"
+              onsubmit="return confirm('Delete “{{ agent.name }}”? This cannot be undone.')">
+          {% csrf_token %}
+          <c-components.common.menu-item type="submit" icon="x" danger>Delete agent</c-components.common.menu-item>
+        </form>
+      </c-components.common.dropdown>
+    </div>
+  </div>
+</div>

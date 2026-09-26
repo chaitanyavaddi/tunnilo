@@ -1,0 +1,45 @@
+/* Tailwind v4: import after @import "tailwindcss"; */
+@theme {
+  --color-frame: #4E2A47;
+  --color-on-frame: #E8DAE3;
+  --color-on-frame-tile: rgba(255,255,255,0.12);
+  --color-on-frame-active: rgba(255,255,255,0.14);
+  --color-primary: #6D3B60;
+  --color-primary-hover: #532B49;
+  --color-accent: #9C5A87;
+  --color-accent-soft: #F3E6EF;
+  --color-accent-soft-border: #EBDCE6;
+  --color-ink: #1C1917;
+  --color-text: #292524;
+  --color-muted: #67615C;
+  --color-faint: #A8A29E;
+  --color-separator: #B8B3AE;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #FAFAF9;
+  --color-surface-muted: #F1F0EE;
+  --color-page: #F5F5F4;
+  --color-ivory: #FFFFF3;
+  --color-ivory-border: #ECEAD2;
+  --color-border: #E7E5E3;
+  --color-track: #ECEAE7;
+  --color-online: #3FA36B;
+  --color-new-dot: #F3B7D9;
+  --color-amber: #9A6B12;
+  --color-amber-soft: #FFF1D6;
+  --color-success: #2C6E48;
+  --color-success-soft: #E6F2EA;
+  --color-danger: #B42318;
+  --color-danger-soft: #FBEAEA;
+  --color-status-done: #3FA36B;
+  --color-status-failed: #C2413A;
+  --color-status-need-human: #B7791F;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-title: 20px; --text-title--line-height: 28px; --text-title--font-weight: 600;
+  --text-metric: 20px; --text-metric--line-height: 24px;
+  --text-heading: 14px; --text-heading--line-height: 20px;
+  --text-body: 13px; --text-body--line-height: 20px;
+  --text-small: 12px; --text-small--line-height: 18px;
+  --text-label: 11px; --text-label--line-height: 16px; --text-label--letter-spacing: 0.06em;
+  --radius-chip: 5px; --radius-pill: 6px; --radius-control: 8px; --radius-card: 10px; --radius-tile: 12px; --radius-panel: 14px;
+  --spacing: 4px;
+}

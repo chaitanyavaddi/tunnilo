@@ -1,0 +1,33 @@
+<c-vars platform_agents=None crews=None active="" />
+{% comment %}
+Both halves of the platform section's rail. Agents and crew briefs are two
+lists, not one: an agent is who speaks, a brief is what they are asked, and a
+single list would make them look like the same kind of thing.
+{% endcomment %}
+<div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-0.5">
+    <div class="px-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">Agents</div>
+    {% for agent in platform_agents %}
+    <a href="{% url 'platform:agent_edit' agent.slug %}"
+       class="flex h-8 items-center gap-2 rounded-lg px-1.5 no-underline transition-colors
+              {% if agent.slug == active %}bg-panel-active font-medium text-ink{% else %}text-ink/80 hover:bg-bg-sec hover:text-ink{% endif %}">
+      <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center text-muted"><c-primitives.icon name="bot" size="14" /></span>
+      <span class="min-w-0 flex-1 truncate text-sm">{{ agent.name }}</span>
+    </a>
+    {% empty %}
+    <p class="px-1.5 py-1 text-2xs text-muted">No teams yet, so no managers.</p>
+    {% endfor %}
+  </div>
+
+  <div class="flex flex-col gap-0.5">
+    <div class="px-1.5 text-2xs font-semibold uppercase tracking-wide text-muted">Crews</div>
+    {% for crew in crews %}
+    <a href="{% url 'platform:crew_edit' crew.key %}"
+       class="flex h-8 items-center gap-2 rounded-lg px-1.5 no-underline transition-colors
+              {% if crew.key == active %}bg-panel-active font-medium text-ink{% else %}text-ink/80 hover:bg-bg-sec hover:text-ink{% endif %}">
+      <span class="flex h-5 w-5 flex-shrink-0 items-center justify-center text-muted"><c-primitives.icon name="users-round" size="14" /></span>
+      <span class="min-w-0 flex-1 truncate text-sm">{{ crew.name }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>

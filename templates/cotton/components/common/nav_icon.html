@@ -1,0 +1,9 @@
+<c-vars name="" size="14" />
+{% comment %}
+Nav icon in its own tile. The tile is the brand background colour, so it reads
+as a chip against the white sidebar but disappears into a selected row (which
+uses that same colour).
+{% endcomment %}
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[7px] bg-bg-sec">
+  <c-primitives.icon name="{{ name }}" size="{{ size }}" />
+</span>

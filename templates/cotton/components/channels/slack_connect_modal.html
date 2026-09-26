@@ -1,0 +1,17 @@
+<c-vars />
+<c-primitives.modal id="slack-connect-modal" title="Connect Slack" size="md">
+  <c-slot name="trigger">{{ trigger }}</c-slot>
+
+  <form method="post" action="{% url 'channels:slack_connect' %}" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <p class="text-xs leading-relaxed text-muted">
+      Create a Slack app at <span class="font-medium text-ink">api.slack.com/apps</span>, add the
+      <span class="font-medium text-ink">app_mentions:read</span>, <span class="font-medium text-ink">chat:write</span> and
+      <span class="font-medium text-ink">users:read.email</span> bot scopes, install it to your workspace, then paste its
+      credentials below.
+    </p>
+    <c-primitives.input type="text" name="bot_token" placeholder="Bot User OAuth Token (xoxb-…)" autocomplete="off" />
+    <c-primitives.input type="text" name="signing_secret" placeholder="Signing Secret" autocomplete="off" />
+    <c-components.common.modal-actions submit_label="Connect" />
+  </form>
+</c-primitives.modal>

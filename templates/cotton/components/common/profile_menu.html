@@ -1,0 +1,31 @@
+<c-vars initials="U" email="" :compact="False" />
+{% comment %}
+The account menu. `compact` is the rail's form — an avatar and nothing else,
+because a 52px column has no room for an address and no need for one.
+{% endcomment %}
+<c-components.common.dropdown id="profile-menu" label="Account"
+                              align="{% if compact %}inline{% else %}left{% endif %}" width="w-56">
+  <c-slot name="trigger">
+    {% if compact %}
+    <span class="flex h-9 w-9 items-center justify-center rounded-[11px] transition-colors hover:bg-rail-hover">
+      <c-primitives.avatar initials="{{ initials }}" size="26" />
+    </span>
+    {% else %}
+    <span class="flex w-full items-center gap-2 rounded-lg px-1 py-1 transition-colors hover:bg-panel-active">
+      <c-primitives.avatar initials="{{ initials }}" size="24" />
+      <span class="min-w-0 flex-1 truncate text-left text-sm text-ink">{{ email|email_local }}</span>
+      <c-primitives.icon name="ellipsis" size="14" extra_class="flex-shrink-0 text-muted" />
+    </span>
+    {% endif %}
+  </c-slot>
+
+  <p class="truncate px-2 py-1 text-2xs text-muted">{{ email }}</p>
+  <div class="my-0.5 border-t border-border"></div>
+  <c-components.common.menu-item href="{% url 'dashboard_settings' %}" icon="settings">Settings</c-components.common.menu-item>
+  <c-components.common.menu-item href="/console/" icon="layout-grid">All organizations</c-components.common.menu-item>
+  <div class="my-0.5 border-t border-border"></div>
+  <form method="post" action="{% url 'auth_logout' %}">
+    {% csrf_token %}
+    <c-components.common.menu-item type="submit" icon="log-out">Log out</c-components.common.menu-item>
+  </form>
+</c-components.common.dropdown>

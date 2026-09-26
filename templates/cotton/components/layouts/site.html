@@ -1,0 +1,27 @@
+<c-vars title="Tunnel" />
+<!DOCTYPE html>
+<html lang="en" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?c={{ brand_primary|urlencode }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  :root{
+    --brand-primary:{{ brand_primary }};
+    --brand-soft:{{ brand_soft }};
+    --brand-secondary:{{ brand_secondary }};
+    --brand-background:{{ brand_background }};
+  }</style>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  {# htmx 4, pinned — see the note in app.html. #}
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js"></script>
+</head>
+<body class="font-sans text-sm leading-relaxed text-ink">
+{{ slot }}
+</body>
+</html>

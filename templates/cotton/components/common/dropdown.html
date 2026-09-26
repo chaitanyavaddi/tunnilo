@@ -1,0 +1,29 @@
+<c-vars id="" label="Menu" align="right" width="w-52" panel_class="" :close_on_pick="True" />
+{% comment %}
+Trigger + panel, entirely in HTML: `popovertarget` opens it, and the popover
+gets the top layer, light-dismiss and Escape for free. The top layer is why
+this is a popover and not an absolutely positioned div — a menu in the task
+panel or the agents rail would otherwise be clipped by an overflow-hidden
+ancestor, which is what teleporting used to be for.
+
+Placement comes from the popover's implicit anchor (the trigger), so there is
+no measuring and no script; see .dropdown-panel in static/css/input.css.
+
+The flex column is an inner element, not the popover itself: a `display`
+utility on the popover would beat the UA's `display: none` for a closed one
+and leave every menu painted on the page.
+
+`close_on_pick=False` keeps the panel up when the click landed inside it,
+which is what a multi-select filter wants: pick several, dismiss once. Its
+contents can be swapped by htmx without the panel closing, because the panel
+element itself is never the swap target.
+
+`id` has to be unique on the page — it is the handle the trigger points at.
+{% endcomment %}
+<button type="button" popovertarget="{{ id }}" aria-label="{{ label }}" title="{{ label }}"
+        class="flex flex-shrink-0 cursor-pointer items-center rounded-[7px] transition-opacity hover:opacity-80">{{ trigger }}</button>
+
+<div id="{{ id }}" popover {% if close_on_pick %}hx-on:click="this.hidePopover()"{% endif %}
+     class="dropdown-panel dropdown-{{ align }} rounded-xl border border-border bg-canvas p-1.5 {{ width }} {{ panel_class }}">
+  <div class="flex flex-col gap-0.5">{{ slot }}</div>
+</div>

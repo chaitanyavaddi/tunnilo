@@ -1,0 +1,54 @@
+<c-components.layouts.app title="Agent Groups">
+{% comment %}
+The roster registry. A group is a name, a goal and the agents on it — so the
+list says exactly that, and nothing about channels, processes or managers,
+none of which a group carries any more.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex flex-shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
+    <h1 class="text-sm font-bold text-ink">Agent Groups</h1>
+    <div class="flex-1"></div>
+    <form method="post" action="{% url 'agents:group_create' %}">
+      {% csrf_token %}
+      <c-primitives.button type="submit" variant="primary" size="sm">
+        <c-primitives.icon name="plus" size="13" /> New group
+      </c-primitives.button>
+    </form>
+  </div>
+
+  <div class="px-4 pt-3"><c-components.common.messages :messages="messages" /></div>
+
+  <div class="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-4">
+    {% if groups %}
+    <div class="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))]">
+      {% for group in groups %}
+      <a href="{% url 'agents:group_detail' group.slug %}"
+         class="flex flex-col gap-2.5 rounded-shell border border-border p-4 no-underline transition-colors hover:bg-bg-sec">
+        <div class="flex items-center gap-2">
+          <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[9px] bg-accent-bg text-accent">
+            <c-primitives.icon name="users-round" size="14" />
+          </span>
+          <span class="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{{ group.name }}</span>
+        </div>
+        <p class="line-clamp-2 text-sm leading-relaxed text-muted">{{ group.goal|default:"No goal set yet." }}</p>
+        <div class="flex items-center gap-1.5">
+          {% for agent in group.agents.all|slice:":5" %}
+          <img src="{% agent_avatar_url agent.name %}" title="{{ agent.name }}"
+               class="h-5 w-5 flex-shrink-0 rounded-full bg-bg-sec object-cover" alt="">
+          {% empty %}
+          <span class="text-2xs text-muted">Nobody on it yet</span>
+          {% endfor %}
+          {% if group.agents.all|length > 5 %}
+          <span class="text-2xs text-muted">+{{ group.agents.all|length|add:"-5" }}</span>
+          {% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <c-components.common.empty-state icon="users-round" title="No groups yet"
+                                     desc="A group is a roster — a name, what it is for, and the agents on it. Work that needs several agents at once is handed to one of these instead of to a single agent." />
+    {% endif %}
+  </div>
+</div>
+</c-components.layouts.app>

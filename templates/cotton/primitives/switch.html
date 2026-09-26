@@ -1,0 +1,15 @@
+<c-vars name="" size="md" :checked="False" :disabled="False" value="on" label=""
+        :tracks="{'sm': 'h-4 w-7', 'md': 'h-5 w-9', 'lg': 'h-6 w-11'}"
+        :knobs="{'sm': 'h-3 w-3 peer-checked:translate-x-3', 'md': 'h-4 w-4 peer-checked:translate-x-4', 'lg': 'h-5 w-5 peer-checked:translate-x-5'}" />
+{% comment %}
+A checkbox wearing a track and a knob — the checked state is the input's own,
+so nothing scripts it.
+{% endcomment %}
+<label class="inline-flex cursor-pointer items-center gap-2 {% if disabled %}cursor-not-allowed opacity-60{% endif %}">
+  <input type="checkbox" name="{{ name }}" value="{{ value }}" class="peer sr-only"
+         {% if checked %}checked{% endif %} {% if disabled %}disabled{% endif %} {{ attrs }}>
+  <span class="relative flex flex-shrink-0 items-center rounded-full border border-border-strong bg-bg-sec p-0.5 transition-colors peer-checked:border-accent peer-checked:bg-accent {{ tracks|get_item:size }}">
+    <span class="rounded-full bg-canvas transition-transform {{ knobs|get_item:size }}"></span>
+  </span>
+  {% if label %}<span class="text-sm text-ink">{{ label }}</span>{% endif %}
+</label>

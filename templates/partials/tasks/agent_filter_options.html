@@ -1,0 +1,22 @@
+{% comment %}
+Mirrors member_filter_options.html, filtering by assigned agent instead of
+requester — see that file for the interaction it's part of and why the
+board URL is spelled out rather than using a bare query string.
+{% endcomment %}
+{% url 'tasks:board' as board_url %}
+<a href="{{ board_url }}{% qs_set agent='' %}" hx-get="{{ board_url }}{% qs_set agent='' %}" hx-target="#task-board" hx-swap="outerHTML" hx-push-url="true"
+   class="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-sm no-underline {% if not selected_agent_ids %}bg-bg-sec text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
+  All Agents
+  {% if not selected_agent_ids %}<c-primitives.icon name="check" size="13" />{% endif %}
+</a>
+<div class="my-0.5 border-t border-dashed border-border-strong"></div>
+{% for a in agents %}
+<a href="{{ board_url }}{% qs_toggle 'agent' a.pk|stringformat:"s" %}" hx-get="{{ board_url }}{% qs_toggle 'agent' a.pk|stringformat:"s" %}" hx-target="#task-board" hx-swap="outerHTML" hx-push-url="true"
+   class="flex items-center gap-2 rounded-md px-2 py-1 text-left text-sm no-underline {% if a.pk in selected_agent_ids %}bg-bg-sec text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">
+  <img src="{% agent_avatar_url a.name %}" class="h-5 w-5 flex-shrink-0 rounded-full bg-bg-sec object-cover" alt="">
+  <span class="min-w-0 flex-1 truncate">{{ a.name }}</span>
+  {% if a.pk in selected_agent_ids %}<c-primitives.icon name="check" size="13" />{% endif %}
+</a>
+{% empty %}
+<p class="px-2 py-1 text-xs text-muted">No agents yet.</p>
+{% endfor %}

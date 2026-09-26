@@ -1,0 +1,58 @@
+{% load tasks_extras %}
+<c-vars agent=None routines=None />
+{% comment %}
+Work that keeps happening. A routine is a ticket carrying a cron — a template
+for a run, not a run that already had one. Runs are in Logs.
+{% endcomment %}
+<section class="flex flex-col gap-2.5">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <c-components.common.section-heading icon="repeat" title="Routines"
+                                         hint="Work this agent does on a schedule, without being asked." />
+    <a href="{% url 'tasks:board' %}" class="flex-shrink-0 text-xs font-medium text-accent no-underline hover:underline">Open board →</a>
+  </div>
+
+  <div class="overflow-hidden rounded-shell border border-border bg-canvas">
+    <table class="w-full border-collapse text-sm">
+      <thead>
+        <tr class="border-b border-border bg-bg-sec text-left">
+          <th class="px-3.5 py-2 text-2xs font-semibold uppercase tracking-wide text-muted">Routine</th>
+          <th class="w-52 px-3.5 py-2 text-2xs font-semibold uppercase tracking-wide text-muted">Frequency</th>
+          <th class="w-40 px-3.5 py-2 text-2xs font-semibold uppercase tracking-wide text-muted">Next run</th>
+          <th class="w-28 px-3.5 py-2 text-right text-2xs font-semibold uppercase tracking-wide text-muted">Last status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for routine in routines %}
+        <tr class="border-b border-border last:border-b-0">
+          <td class="max-w-0 px-3.5 py-2">
+            <a href="{% url 'tasks:detail' routine.ref %}" class="flex min-w-0 items-center gap-2 no-underline">
+              <c-primitives.icon name="repeat" size="13" extra_class="flex-shrink-0 text-accent" />
+              <span class="truncate font-medium text-ink hover:text-accent">{{ routine.title }}</span>
+            </a>
+          </td>
+          <td class="px-3.5 py-2 text-muted">{{ routine.schedule_label }}</td>
+          <td class="px-3.5 py-2 text-muted">
+            {% if routine.next_run_at %}in {{ routine.next_run_at|timeuntil }}{% else %}—{% endif %}
+          </td>
+          <td class="px-3.5 py-2 text-right">
+            <c-primitives.badge variant="{% if routine.status == 'success' %}success{% elif routine.status == 'failed' %}danger{% elif routine.status == 'need_human' %}warning{% else %}muted{% endif %}">{{ routine.get_status_display }}</c-primitives.badge>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="px-3.5 py-10">
+          <div class="flex flex-col items-center gap-2 text-center">
+            <span class="flex h-10 w-10 items-center justify-center rounded-[12px] bg-bg-sec text-muted">
+              <c-primitives.icon name="repeat" size="18" />
+            </span>
+            <p class="text-sm font-semibold text-ink">No routines yet</p>
+            <p class="max-w-sm text-xs leading-relaxed text-muted">
+              A routine is a task on a repeat. Give one a schedule on the task board and
+              {{ agent.name }} runs it without being asked.
+            </p>
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>

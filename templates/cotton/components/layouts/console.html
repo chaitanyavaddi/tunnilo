@@ -1,0 +1,60 @@
+<c-vars title="Console" />
+{% comment %}
+The console's shell — deliberately not the app shell.
+
+A top bar and a page, no rails: this screen sits above the workspaces, so
+borrowing their furniture would make it read as one of them. Same tokens and
+primitives, so it is recognisably the same product.
+
+Branding here is the platform's own, never a client's. The console belongs to
+whoever runs the workspaces, and re-tinting it per workspace is exactly the
+confusion the separation exists to avoid.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} · Tunnel</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?c={{ brand_primary|urlencode }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+  :root{
+    --brand-primary:{{ brand_primary }};
+    --brand-secondary:{{ brand_secondary }};
+    --brand-background:{{ brand_background }};
+  }</style>
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js"></script>
+</head>
+<body class="min-h-screen bg-bg-sec font-sans text-sm leading-relaxed text-ink">
+  <header class="flex items-center gap-3 px-6 py-4">
+    <a href="{% url 'orgs:list' %}" class="flex items-center gap-2 text-base font-bold text-ink no-underline">
+      <c-primitives.logo letter="T" />
+      Tunnel
+    </a>
+    <div class="ml-auto">
+      <c-components.common.dropdown id="console-account" label="Account" align="right" width="w-56">
+        <c-slot name="trigger">
+          <span class="flex items-center gap-2 rounded-lg border border-border bg-canvas px-2 py-1.5">
+            <c-primitives.avatar initials="{{ request.user.email|email_initial }}" size="22" />
+            <span class="max-w-[14rem] truncate text-sm text-ink">{{ request.user.email }}</span>
+            <c-primitives.icon name="chevrons-up-down" size="14" extra_class="flex-shrink-0 text-muted" />
+          </span>
+        </c-slot>
+        <form method="post" action="{% url 'auth_logout' %}">
+          {% csrf_token %}
+          <c-components.common.menu-item type="submit" icon="log-out">Log out</c-components.common.menu-item>
+        </form>
+      </c-components.common.dropdown>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-[1100px] px-6 pb-10">
+    {{ slot }}
+  </main>
+</body>
+</html>

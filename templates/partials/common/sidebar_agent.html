@@ -1,0 +1,13 @@
+{% comment %}
+One agent row. `data-drag-*` is what static/js/sidebar-tree.js picks up; the
+row stays a working link with that turned off.
+{% endcomment %}
+<a href="{{ node.url }}" draggable="true"
+   data-drag-kind="agent" data-drag-slug="{{ node.slug }}"
+   data-move-url="{% url 'agents:move' node.slug %}"
+   class="group/row flex h-8 items-center gap-2 rounded-lg px-1.5 no-underline transition-colors
+          {% if node.slug == active_agent_slug %}bg-panel-active font-medium text-ink{% else %}text-ink/80 hover:bg-panel-active hover:text-ink{% endif %}">
+  <img class="h-5 w-5 flex-shrink-0 rounded-full bg-bg-sec object-cover" src="{% agent_avatar_url node.avatar_seed %}" alt="">
+  <span class="min-w-0 flex-1 truncate text-sm">{{ node.label }}</span>
+  {% if node.badge %}<span class="flex-shrink-0 text-2xs text-muted">{{ node.badge }}</span>{% endif %}
+</a>

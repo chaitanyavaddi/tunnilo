@@ -1,0 +1,21 @@
+<c-vars connection="" webhook_url="" />
+<c-primitives.modal id="slack-webhook-modal" title="Slack — {{ connection.external_team_name }}" size="md">
+  <c-slot name="trigger">{{ trigger }}</c-slot>
+
+  <div class="flex flex-col gap-3">
+    <div>
+      <label class="text-xs font-semibold text-muted">Event webhook URL</label>
+      <p class="mt-1 text-2xs leading-relaxed text-muted">
+        Paste this into your Slack app's Event Subscriptions, and subscribe to the
+        <span class="font-medium text-ink">app_mention</span> bot event.
+      </p>
+      <input type="text" readonly value="{{ webhook_url }}" onclick="this.select()"
+             class="mt-1.5 w-full rounded-control border border-border bg-bg-sec px-2 py-1.5 text-xs text-ink">
+    </div>
+
+    <form method="post" action="{% url 'channels:disconnect' connection.platform %}">
+      {% csrf_token %}
+      <button type="submit" class="w-full cursor-pointer rounded-control border border-border bg-canvas px-3 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-bg-sec">Disconnect</button>
+    </form>
+  </div>
+</c-primitives.modal>

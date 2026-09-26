@@ -1,0 +1,4 @@
+<c-vars href="#" :active="False" icon="" label="" title="" />
+<a href="{{ href }}" {% if title %}title="{{ title }}"{% endif %} {{ attrs }}
+   class="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-1 text-center text-sm font-medium no-underline transition-colors {% if active %}bg-canvas text-ink{% else %}text-muted hover:text-ink{% endif %}"
+>{% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}{{ slot }}</a>

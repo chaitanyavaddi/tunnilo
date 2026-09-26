@@ -1,0 +1,11 @@
+<c-vars messages="" />
+{% if messages %}
+<div class="mb-4 flex flex-col gap-2">
+  {% for m in messages %}
+  <div class="flex items-start gap-2 rounded-control border px-3 py-2 text-sm {% if m.tags == 'error' %}border-danger/30 bg-danger/5 text-danger{% else %}border-success/30 bg-success/5 text-success{% endif %}">
+    <span class="mt-0.5 flex-shrink-0"><c-primitives.icon name="circle-check" size="14" /></span>
+    <span class="min-w-0 flex-1 text-ink">{{ m }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

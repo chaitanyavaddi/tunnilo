@@ -1,0 +1,48 @@
+<c-vars active="overview" />
+{% comment %}
+The sidebar: where you are going, then who you are going to talk to.
+
+Two halves, in that order, because they answer two different questions. The
+menu is places in the product; below it is the roster — every agent this
+person owns, on the shelves they filed them on. Nothing else: there are no
+channels any more, because a conversation belongs to a task.
+
+The logo is not here — it is the rail's, beside the workspace switcher, so the
+sidebar can open on the one thing that changes what everything below it means.
+{% endcomment %}
+<aside id="app-sidebar" class="group/sidebar flex w-[236px] flex-shrink-0 flex-col rounded-shell bg-panel p-1.5 transition-[width] duration-200 [&.collapsed]:w-0 [&.collapsed]:overflow-hidden [&.collapsed]:p-0">
+
+  <div class="flex h-11 items-center gap-1 px-1.5">
+    <c-components.common.dropdown id="team-switcher" label="Switch team" align="left" width="w-[210px]">
+      <c-slot name="trigger">
+        <span class="flex items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-panel-active">
+          <span class="max-w-[128px] truncate text-sm font-semibold text-ink">{{ current_team_obj.name|default:"No team" }}</span>
+          <c-primitives.icon name="chevrons-up-down" size="13" extra_class="flex-shrink-0 text-muted" />
+        </span>
+      </c-slot>
+
+      {% for team in user_teams %}
+      <form method="post" action="{% url 'teams:set_current' team.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="w-full cursor-pointer rounded-md px-2 py-1 text-left text-sm {% if current_team_obj.pk == team.pk %}bg-bg-sec font-medium text-ink{% else %}text-muted hover:bg-bg-sec hover:text-ink{% endif %}">{{ team.name }}</button>
+      </form>
+      {% empty %}
+      <p class="px-2 py-1 text-xs text-muted">You're not on a team yet.</p>
+      {% endfor %}
+      <div class="my-0.5 border-t border-dashed border-border-strong"></div>
+      <c-components.common.menu-item href="{% url 'teams:list' %}" icon="users">Manage teams</c-components.common.menu-item>
+    </c-components.common.dropdown>
+
+    <div class="flex-1"></div>
+    <button type="button" aria-label="Hide sidebar" title="Hide sidebar"
+            hx-on:click="q('#app-sidebar').toggle('.collapsed')"
+            class="flex flex-shrink-0 cursor-pointer items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-panel-active hover:text-ink">
+      <c-primitives.icon name="panel-left" size="15" />
+    </button>
+  </div>
+
+  <c-components.common.sidebar-nav active="{{ active }}" />
+
+  <c-components.common.sidebar-agents active="{{ active }}" />
+</aside>

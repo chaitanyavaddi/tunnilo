@@ -1,0 +1,12 @@
+<c-components.layouts.app title="Platform">
+  <c-components.common.entity-workspace title="Platform">
+    <c-slot name="list">
+      <c-components.common.platform-rail :platform_agents="platform_agents" :crews="crews" />
+    </c-slot>
+
+    <c-components.common.messages :messages="messages" />
+    <c-components.common.empty-state
+      title="The agents that run this place"
+      desc="Every organisation gets a Task Manager and one manager per team, and the crews they sit in — routing a request, introducing the place, doing the work. They are ordinary rows, so you can retune what they say here without it touching any other organisation. Pick one on the left." />
+  </c-components.common.entity-workspace>
+</c-components.layouts.app>

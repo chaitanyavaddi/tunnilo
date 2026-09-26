@@ -1,0 +1,48 @@
+<c-vars message=None />
+{% comment %}
+The exchange behind an answer (ChatMessage.kind == 'thinking') — the platform
+working among itself, kept in the transcript so it stays auditable but folded
+away so the conversation a person actually had still reads as one.
+
+Inside the fold it is a conversation, not a paragraph: one row per agent that
+spoke, with a handoff drawn as an arrow to whoever was asked. That comes from
+ChatMessage.payload['turns']; `content` is the same exchange flattened, used
+only where no turns were recorded.
+
+`hx-morph-skip` is what makes the disclosure hold under the channel's refresh:
+the server never renders `open`, so a morph that synced attributes would
+faithfully close what someone is reading. Safe because a deliberation never
+changes once written.
+{% endcomment %}
+<details id="thinking-{{ message.pk }}" hx-morph-skip
+         class="group/thinking rounded-lg border border-dashed border-border-strong bg-bg-sec">
+  <summary class="flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 text-2xs font-semibold text-muted transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+    <c-primitives.icon name="chevron-right" size="12" extra_class="flex-shrink-0 transition-transform group-open/thinking:rotate-90" />
+    <c-primitives.icon name="sparkle" size="12" extra_class="flex-shrink-0" />
+    <span>Thinking</span>
+    {% if message.turns %}<span class="font-normal">· {{ message.turns|length }} turn{{ message.turns|length|pluralize }}</span>{% endif %}
+    {% if message.agent %}<span class="truncate font-normal">· {{ message.agent.name }}</span>{% endif %}
+  </summary>
+
+  <div class="flex flex-col gap-2.5 border-t border-dashed border-border-strong px-2.5 py-2.5">
+    {% for turn in message.turns %}
+    <div class="flex items-start gap-2">
+      <c-primitives.avatar seed="{{ turn.speaker }}" size="20" class="mt-0.5 !bg-canvas" />
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-2xs font-semibold text-ink">{{ turn.speaker }}</span>
+          {% if turn.to %}
+          <c-primitives.icon name="chevron-right" size="11" extra_class="text-muted" />
+          <c-primitives.avatar seed="{{ turn.to }}" size="16" class="!bg-canvas" />
+          <span class="text-2xs font-semibold text-accent">{{ turn.to }}</span>
+          {% endif %}
+        </div>
+        {% if turn.said %}<div class="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-muted">{{ turn.said }}</div>{% endif %}
+        {% if turn.tool %}<div class="mt-0.5 font-mono text-2xs text-muted">{{ turn.tool }}</div>{% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="chat-md text-sm leading-relaxed text-muted">{{ message.content|markdown }}</div>
+    {% endfor %}
+  </div>
+</details>

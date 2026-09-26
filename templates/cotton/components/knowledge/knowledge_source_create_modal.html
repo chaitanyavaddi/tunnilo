@@ -1,0 +1,19 @@
+<c-vars />
+<c-primitives.modal id="knowledge-source-create-modal" title="New knowledge source" size="md">
+  <c-slot name="trigger">{{ trigger }}</c-slot>
+
+  <form method="post" action="{% url 'knowledge:create' %}" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <c-primitives.input type="text" name="name" placeholder="Source name" autocomplete="off" />
+    <c-primitives.select name="source_type">
+      <option value="string">Inline text</option>
+      <option value="text_file">Text file</option>
+      <option value="pdf">PDF</option>
+      <option value="csv">CSV</option>
+      <option value="excel">Excel</option>
+      <option value="json">JSON</option>
+      <option value="url">URL</option>
+    </c-primitives.select>
+    <c-components.common.modal-actions submit_label="Create source" />
+  </form>
+</c-primitives.modal>

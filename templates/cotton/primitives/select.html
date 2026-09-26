@@ -1,0 +1,7 @@
+<c-vars size="md" placeholder="" class="" :sizes="{'sm': 'px-2 py-1', 'md': 'px-2.5 py-1.5', 'lg': 'px-3 py-2'}" />
+<select {{ attrs }}
+        class="w-full appearance-none rounded-control border border-border bg-canvas bg-[length:14px] bg-[right_0.5rem_center] bg-no-repeat pr-7 text-sm text-ink transition-colors focus:border-accent focus:outline-none disabled:opacity-60 {{ sizes|get_item:size }} {{ class }}"
+        style="background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E&quot;)">
+  {% if placeholder %}<option value="" disabled selected>{{ placeholder }}</option>{% endif %}
+  {{ slot }}
+</select>

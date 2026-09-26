@@ -1,0 +1,48 @@
+<c-vars active="" />
+{% comment %}
+The roster: every agent this person owns, on the shelves they filed them on.
+
+Where the old inner sidebar used to be — one list, in the main sidebar, rather
+than a second column that only existed on one screen.
+
+No disclosure arrows. A folder row is the disclosure, which is what a folder
+row already looks like it does; an arrow beside it was a second affordance for
+one action. An open folder with nothing on it says so rather than collapsing
+back into a row that looks identical to a closed one.
+
+Open state rides in ?open=, so which shelves are showing is part of the URL
+and the back button does what it looks like it does.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col gap-0.5 pt-2">
+  <div class="flex h-7 flex-shrink-0 items-center justify-between gap-1 px-2.5">
+    <a href="{% url 'agents:list' %}" class="text-2xs font-semibold uppercase tracking-wide text-muted no-underline hover:text-ink">Agents</a>
+    <c-components.common.dropdown id="sidebar-agents-menu" label="New agent or folder" align="right" width="w-44">
+      <c-slot name="trigger">
+        <span class="flex h-5 w-5 items-center justify-center rounded-md text-muted transition-colors hover:bg-panel-active hover:text-ink">
+          <c-primitives.icon name="plus" size="13" />
+        </span>
+      </c-slot>
+      <form method="post" action="{% url 'agents:create_draft' %}">{% csrf_token %}
+        <c-components.common.menu-item type="submit" icon="bot">New agent</c-components.common.menu-item>
+      </form>
+      <form method="post" action="{% url 'agents:folder_create' %}">{% csrf_token %}
+        <c-components.common.menu-item type="submit" icon="folder">New folder</c-components.common.menu-item>
+      </form>
+    </c-components.common.dropdown>
+  </div>
+
+  <div class="scrollbar-thin flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pb-1"
+       data-drop-root="agents">
+    {% for folder in sidebar_folders %}
+      {% include "partials/common/sidebar_folder.html" with folder=folder %}
+    {% endfor %}
+
+    {% for node in sidebar_loose %}
+      {% include "partials/common/sidebar_agent.html" with node=node %}
+    {% endfor %}
+
+    {% if not sidebar_folders and not sidebar_loose %}
+    <p class="px-1.5 py-1 text-2xs leading-relaxed text-muted">No agents yet. Make one with the + above.</p>
+    {% endif %}
+  </div>
+</div>

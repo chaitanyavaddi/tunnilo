@@ -1,0 +1,191 @@
+"""The journey, without a planning phase in it.
+
+A request is routed, then worked. It is never held in a waiting room while a
+crew interrogates the person who asked about work the agent already knows how
+to do — which is the whole of what this removes, so it is what these assert.
+"""
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import TestCase, override_settings
+
+from agents.groups import AgentGroupService
+from agents.models import Agent
+from core.conversation import MessageKind
+from flows.commands import CrewOutcome
+from orchestration.execution import ClosureRequest, ExecuteStep
+from orchestration.routing import RoutingStep
+from orchestration.service import DEFAULT_STEPS, TaskFlowRunner
+from orgs.models import OrgMember, Organization
+from provisioning.defaults import PlatformDefaults
+from tasks.models import TunnelTask
+from tasks.service import TunnelTaskService
+from teams.models import Team, TeamMember
+
+
+@override_settings(Q_CLUSTER={**settings.Q_CLUSTER, 'sync': True})
+class FlowFixture(TestCase):
+    def setUp(self):
+        self.org = Organization.objects.create(name='Acme', subdomain='acme')
+        self.user = get_user_model().objects.create_user(
+            email='sam@acme.test', password='x', name='Sam')
+        OrgMember.objects.create(org=self.org, user=self.user, role=OrgMember.Role.OWNER)
+        self.team = Team.objects.create(org=self.org, name='Ops', slug='ops')
+        TeamMember.objects.create(team=self.team, user=self.user)
+
+        self.agent = Agent.objects.create(
+            org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
+            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE,
+            visibility=Agent.Visibility.PUBLIC)
+        PlatformDefaults.platform_agents(self.org)
+
+    def ticket(self, text='Look into the outage'):
+        return TunnelTaskService.create_ticket(self.org, self.team, self.user, text, text)
+
+
+class TheJourneyHasNoPlanningStep(FlowFixture):
+
+    def test_the_default_steps_are_route_introduce_close_work(self):
+        self.assertEqual([s.name for s in DEFAULT_STEPS],
+                         ['routing', 'introduction', 'closure', 'execution'])
+
+    def test_work_starts_as_soon_as_a_ticket_has_an_owner(self):
+        """No gate in front of it. An agent that genuinely cannot start asks
+        in its reply, which is a conversation; interrogating the requester
+        first was a process."""
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        self.assertTrue(ExecuteStep().applies_to(_context(task)))
+
+    def test_a_finished_ticket_is_never_worked_again(self):
+        """Doing the work over the top of a closed request and landing back on
+        need-human is a closed request quietly reopening itself."""
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.close(task)
+        self.assertFalse(ExecuteStep().applies_to(_context(task)))
+        self.assertFalse(TaskFlowRunner.should_advance(task))
+
+
+class Routing(FlowFixture):
+
+    def test_a_named_agent_wins_without_a_kickoff(self):
+        """A routing decision the requester already made costs nothing to
+        honour, and is what they actually want."""
+        task = self.ticket('@scout can you look at this')
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff') as kickoff:
+            result = RoutingStep().run(_context(task))
+
+        kickoff.assert_not_called()
+        task.refresh_from_db()
+        self.assertEqual(task.agent, self.agent)
+        self.assertTrue(result.advanced)
+
+    def test_routing_writes_into_the_conversation_the_ticket_already_had(self):
+        """It opens nothing. A requester who said more while this was deciding
+        does not lose what they said."""
+        task = self.ticket('@scout please look')
+        chat_id = task.chat_id
+        RoutingStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.chat_id, chat_id)
+        self.assertEqual(task.chat.messages.first().content, '@scout please look')
+        self.assertTrue(task.chat.messages.filter(role='assistant').exists())
+
+    def test_a_ticket_that_already_has_an_owner_is_left_alone(self):
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        self.assertFalse(RoutingStep().applies_to(_context(task)))
+
+    def test_a_named_group_wins_too(self):
+        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
+        AgentGroupService.toggle_agent(group, self.agent.pk)
+
+        task = self.ticket('#desk take this one')
+        RoutingStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.group, group)
+        self.assertIsNone(task.agent)
+
+
+class Execution(FlowFixture):
+
+    def test_the_answer_is_posted_and_handed_back_to_the_requester(self):
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+
+        with patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
+                   return_value=CrewOutcome(reply='Here is what I found.')):
+            result = ExecuteStep().run(_context(task))
+
+        self.assertTrue(result.advanced)
+        task.refresh_from_db()
+        self.assertEqual(task.status, TunnelTask.Status.NEED_HUMAN)
+        self.assertEqual(task.chat.messages.last().content, 'Here is what I found.')
+
+    def test_an_agent_that_closed_the_ticket_mid_run_keeps_it_closed(self):
+        """The crew can close with its own tool while this instance is still
+        holding the row it loaded before that happened."""
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+
+        def close_then_answer(*_args, **_kwargs):
+            TunnelTaskService.close(TunnelTask.objects.get(pk=task.pk))
+            return CrewOutcome(reply='Done — closing it.')
+
+        with patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
+                   side_effect=close_then_answer):
+            ExecuteStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.status, TunnelTask.Status.SUCCESS)
+
+    def test_nobody_assigned_blocks_rather_than_answering_anyway(self):
+        """A chair on its own is not a crew — it would answer in place of
+        whoever should have been assigned, and hide that nobody was."""
+        task = self.ticket()
+        result = ExecuteStep().run(_context(task))
+        self.assertTrue(result.is_blocked)
+
+
+class Closure(FlowFixture):
+
+    def test_an_explicit_instruction_is_honoured_by_the_platform(self):
+        """The polite version does not work: an agent holding the closing tool
+        was asked to close a ticket, said it had, and never called it."""
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        _say(task, 'close the task please')
+
+        TaskFlowRunner.advance(task)
+        task.refresh_from_db()
+        self.assertEqual(task.status, TunnelTask.Status.SUCCESS)
+
+    def test_an_instruction_about_closing_later_is_not_one_to_close_now(self):
+        for said in ("don't close it yet", 'close it once the tests pass'):
+            with self.subTest(said=said):
+                task = self.ticket()
+                _say(task, said)
+                self.assertFalse(ClosureRequest.asked_in(task.chat))
+
+    def test_deliberation_never_counts_as_the_requester_speaking(self):
+        task = self.ticket()
+        _say(task, 'close the task', kind=MessageKind.THINKING)
+        self.assertFalse(ClosureRequest.asked_in(task.chat))
+
+
+def _context(task):
+    from flows.commands import FlowContext
+    return FlowContext(task=task, actor=task.requester, chat=task.chat,
+                       group=task.group, agent=task.agent)
+
+
+def _say(task, text, kind=MessageKind.MESSAGE):
+    from chats.models import ChatMessage
+    from core.conversation import MessageRole
+    return ChatMessage.objects.create(
+        chat=task.chat, role=MessageRole.USER, kind=kind,
+        content=text, user=task.requester)

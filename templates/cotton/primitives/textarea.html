@@ -1,0 +1,5 @@
+<c-vars size="md" height="md" class=""
+        :sizes="{'sm': 'px-2 py-1', 'md': 'px-2.5 py-1.5', 'lg': 'px-3 py-2'}"
+        :heights="{'xs': 'min-h-16', 'sm': 'min-h-24', 'md': 'min-h-32', 'lg': 'min-h-48', 'xl': 'min-h-64'}" />
+<textarea {{ attrs }}
+          class="w-full resize-y rounded-control border border-border bg-canvas text-sm leading-relaxed text-ink transition-colors placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60 {{ sizes|get_item:size }} {{ heights|get_item:height }} {{ class }}">{{ slot }}</textarea>

@@ -1,0 +1,317 @@
+{
+ "name": "Tunnilo",
+ "version": 1,
+ "meta": {
+  "source": "Agent page design G (canvas: Tunnilo Agent Page, Theme Options)"
+ },
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "frame",
+    "value": "#4E2A47",
+    "usage": "App frame and rail background. The whole product sits inside it, Slack style. Text on it uses on-frame."
+   },
+   {
+    "name": "on-frame",
+    "value": "#E8DAE3",
+    "usage": "Icons and text on frame (rail icons, rail labels)."
+   },
+   {
+    "name": "on-frame-tile",
+    "value": "rgba(255,255,255,0.12)",
+    "usage": "Resting background of a team tile in the rail."
+   },
+   {
+    "name": "on-frame-active",
+    "value": "rgba(255,255,255,0.14)",
+    "usage": "Hover and pressed background for rail icon buttons."
+   },
+   {
+    "name": "primary",
+    "value": "#6D3B60",
+    "usage": "The one primary action per view (Publish, New operation, Create new, Send). Links and active tab underline. White text on it."
+   },
+   {
+    "name": "primary-hover",
+    "value": "#532B49",
+    "usage": "Hover state of primary buttons and links."
+   },
+   {
+    "name": "accent",
+    "value": "#9C5A87",
+    "usage": "Small highlights: count badges, progress fills, workspace tile, the bot mark ears. White text on it. Never for large areas."
+   },
+   {
+    "name": "accent-soft",
+    "value": "#F3E6EF",
+    "usage": "Where you are and brand: selected nav row, selected table row, agent avatar tile, model pill, the NEW pill. Text on it uses primary or ink."
+   },
+   {
+    "name": "accent-soft-border",
+    "value": "#EBDCE6",
+    "usage": "Hairline around accent-soft tiles."
+   },
+   {
+    "name": "ink",
+    "value": "#1C1917",
+    "usage": "Titles, headings, values, active labels."
+   },
+   {
+    "name": "text",
+    "value": "#292524",
+    "usage": "Body text and nav labels."
+   },
+   {
+    "name": "muted",
+    "value": "#67615C",
+    "usage": "Secondary text: meta lines, column headers, counts, helper copy. Passes 4.5:1 on surface and surface-subtle."
+   },
+   {
+    "name": "faint",
+    "value": "#A8A29E",
+    "usage": "Decorative only: the neutral status dot. Never for text."
+   },
+   {
+    "name": "separator",
+    "value": "#B8B3AE",
+    "usage": "Breadcrumb chevrons and inline dot separators. Never for text."
+   },
+   {
+    "name": "surface",
+    "value": "#FFFFFF",
+    "usage": "Main content panel, cards, inputs, secondary buttons."
+   },
+   {
+    "name": "surface-subtle",
+    "value": "#FAFAF9",
+    "usage": "Sidebar, table header rows, chat canvas, search field."
+   },
+   {
+    "name": "surface-muted",
+    "value": "#F1F0EE",
+    "usage": "Neutral pills (Draft), count chips, empty-state icon tiles."
+   },
+   {
+    "name": "page",
+    "value": "#F5F5F4",
+    "usage": "Canvas behind panels where the frame is not used."
+   },
+   {
+    "name": "ivory",
+    "value": "#FFFFF3",
+    "usage": "Tunnilo proposes, you decide: suggestion banners, drafted updates, approval requests and draft diffs, always with the ivory-border hairline and a ✦ icon, one per area of a screen. On the website, also the hero and a few section backgrounds. Never for selection, hover, news or large product areas."
+   },
+   {
+    "name": "ivory-border",
+    "value": "#ECEAD2",
+    "usage": "Hairline around every ivory card or chip. Ivory without it disappears on white."
+   },
+   {
+    "name": "border",
+    "value": "#E7E5E3",
+    "usage": "Every hairline: panel dividers, card and table borders, input and secondary button borders."
+   },
+   {
+    "name": "track",
+    "value": "#ECEAE7",
+    "usage": "Progress bar track."
+   },
+   {
+    "name": "online",
+    "value": "#3FA36B",
+    "usage": "Presence dot on the user avatar."
+   },
+   {
+    "name": "new-dot",
+    "value": "#F3B7D9",
+    "usage": "Unread dot on the What's new icon."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [],
+  "families": {
+   "sans": "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Product UI",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "title",
+      "fontSize": "20px",
+      "lineHeight": "28px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.015em",
+      "sample": "New agent (3)",
+      "usage": "Page title: the agent or entity name. One per page."
+     },
+     {
+      "name": "metric",
+      "fontSize": "20px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "letterSpacing": "-0.01em",
+      "sample": "1/4",
+      "usage": "Numbers in stat cards."
+     },
+     {
+      "name": "heading",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 600,
+      "sample": "Operations",
+      "usage": "Card and pane headings, team name in the sidebar."
+     },
+     {
+      "name": "body",
+      "fontSize": "13px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "sample": "No role set",
+      "usage": "Default UI text: nav, table cells, config values, buttons."
+     },
+     {
+      "name": "body-strong",
+      "fontSize": "13px",
+      "lineHeight": "20px",
+      "fontWeight": 500,
+      "sample": "Save draft",
+      "usage": "Button labels, active nav row, links."
+     },
+     {
+      "name": "small",
+      "fontSize": "12px",
+      "lineHeight": "18px",
+      "fontWeight": 400,
+      "sample": "0 records",
+      "usage": "Meta lines, counts beside headings, helper text, pills."
+     },
+     {
+      "name": "label",
+      "fontSize": "11px",
+      "lineHeight": "16px",
+      "fontWeight": 500,
+      "letterSpacing": "0.06em",
+      "sample": "AGENTS",
+      "usage": "Uppercase section labels and table column headers only."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Icon to count, pill dot to label."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Icon to label, button groups, gap between stacked meta items."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Gap between stat cards and between meta items; card header side padding."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Gap between page sections; card padding."
+   },
+   {
+    "name": "space-5",
+    "value": "20px",
+    "usage": "Content pane top padding; top bar left padding."
+   },
+   {
+    "name": "space-6",
+    "value": "24px",
+    "usage": "Content pane side padding."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-xs",
+    "value": "5px",
+    "usage": "Count chips, keyboard hints."
+   },
+   {
+    "name": "radius-sm",
+    "value": "6px",
+    "usage": "Pills (Draft, model)."
+   },
+   {
+    "name": "radius-md",
+    "value": "8px",
+    "usage": "Buttons, inputs, nav rows."
+   },
+   {
+    "name": "radius-lg",
+    "value": "10px",
+    "usage": "Cards, tables, chat canvas, icon buttons in the rail."
+   },
+   {
+    "name": "radius-xl",
+    "value": "12px",
+    "usage": "Team tiles in the rail, agent avatar tile."
+   },
+   {
+    "name": "radius-panel",
+    "value": "14px",
+    "usage": "The main app panel inside the frame."
+   },
+   {
+    "name": "radius-full",
+    "value": "999px",
+    "usage": "Avatars, presence dots, notification badges."
+   }
+  ]
+ },
+ "size": {
+  "tokens": [
+   {
+    "name": "rail-width",
+    "value": "64px",
+    "usage": "The frame rail."
+   },
+   {
+    "name": "sidebar-width",
+    "value": "228px",
+    "usage": "Team sidebar."
+   },
+   {
+    "name": "right-pane-width",
+    "value": "380px",
+    "usage": "Configuration and test chat pane."
+   },
+   {
+    "name": "topbar-height",
+    "value": "50px",
+    "usage": "Breadcrumb bar."
+   },
+   {
+    "name": "control-height",
+    "value": "32px",
+    "usage": "Buttons, search field, icon buttons in content."
+   },
+   {
+    "name": "nav-row-height",
+    "value": "30px",
+    "usage": "Sidebar rows (sub rows 28px)."
+   }
+  ]
+ }
+}
