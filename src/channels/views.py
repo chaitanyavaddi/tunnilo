@@ -19,7 +19,7 @@ from channels.service import ChannelConnectionService
 from core.mixins import OrgMemberRequiredMixin
 from utils.view_helper import redirect_to
 
-TEMPLATE_LIST          = 'pages/channels/channel_list.html'
+TEMPLATE_LIST          = 'pages/channels/list.html'
 TEMPLATE_SLACK_CONNECT = 'pages/channels/slack_connect.html'
 
 

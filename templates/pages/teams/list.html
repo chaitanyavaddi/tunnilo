@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Teams{% endblock %}
+{% block body %}
+<c-layouts.app-page active="" title="Teams">
+  <c-slot name="actions">
+    <c-primitives.button variant="primary" icon="plus" href="{% url 'teams:create' %}">New team</c-primitives.button>
+  </c-slot>
+
+  <c-components.common.card title="Teams" count="{{ teams|length }}" :fills="True">
+    <c-components.table.table cols="minmax(0, 1fr) 120px 110px 32px">
+      <c-components.table.head :columns="[{'label':'Name'},{'label':'Members'},{'label':'Agents'},{'label':''}]" />
+      {% for team in teams %}
+        <c-components.table.row>
+          <a role="cell" href="{% url 'teams:detail' team.slug %}" class="flex min-w-0 items-center gap-2.5 no-underline">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-control bg-accent-soft text-small font-bold text-primary">{{ team.initials }}</span>
+            <div class="flex min-w-0 flex-col gap-px">
+              <span class="truncate text-body font-medium text-ink">{{ team.name }}</span>
+              <span class="truncate text-small text-muted">{{ team.bio|default:"No description yet" }}</span>
+            </div>
+          </a>
+          <span class="text-small text-muted">{{ team.members.count }}</span>
+          <span class="text-small text-muted">{{ team.agents.count }}</span>
+          <c-components.common.menu label="Team actions">
+            <c-components.common.menu-item icon="pencil" href="{% url 'teams:edit' team.slug %}">Edit</c-components.common.menu-item>
+            <c-components.common.menu-item icon="check" href="{% url 'teams:set_current' team.slug %}">Switch to this team</c-components.common.menu-item>
+          </c-components.common.menu>
+        </c-components.table.row>
+      {% empty %}
+        <c-components.common.empty-state title="No teams yet" icon="users"
+          note="A team is a workspace. Agents, tasks and routines belong to one." />
+      {% endfor %}
+    </c-components.table.table>
+  </c-components.common.card>
+</c-layouts.app-page>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% comment %}
+Organization settings. Brand colours are deliberately absent: the palette is
+fixed for now (PORT_PLAN.md 2.2), and this is where the seven themeable
+tokens will live when that is built.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.app-page active="" title="Settings">
+  <form method="post" class="flex max-w-[640px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.card title="General">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Organization name</span>
+          <c-primitives.input name="name" value="{{ request.org.name }}" label="Organization name" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Description</span>
+          <c-primitives.textarea name="bio" value="{{ request.org.bio }}" rows="3" soft="" />
+        </label>
+      </div>
+    </c-components.common.card>
+
+    <c-components.common.card title="Domain">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <c-components.form.prop-row label="Workspace URL" icon="globe" :editable="False">
+          {{ request.org.subdomain }}
+        </c-components.form.prop-row>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Custom domain</span>
+          <c-primitives.input name="custom_domain" value="{{ request.org.custom_domain }}"
+                              placeholder="tunnilo.yourcompany.com" label="Custom domain" soft="" />
+          {% if request.org.custom_domain %}
+            <span class="text-small {% if request.org.custom_domain_verified %}text-success{% else %}text-amber{% endif %}">
+              {% if request.org.custom_domain_verified %}Verified{% else %}Not verified yet{% endif %}
+            </span>
+          {% endif %}
+        </label>
+      </div>
+    </c-components.common.card>
+
+    <c-components.common.card title="Appearance">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <p class="m-0 text-small text-muted">
+          Colours are fixed for now. Organization theming lands with the seven
+          brand tokens the stylesheet already reads.
+        </p>
+        <c-components.form.prop-row label="Logo" icon="tag">
+          <c-primitives.select name="logo_display" value="{{ request.org.get_logo_display_display }}" label="Logo">
+            <c-slot name="options">
+              {% for value, label in display_choices %}
+                <c-components.common.menu-item>{{ label }}</c-components.common.menu-item>
+              {% endfor %}
+            </c-slot>
+          </c-primitives.select>
+        </c-components.form.prop-row>
+      </div>
+    </c-components.common.card>
+
+    <div class="flex justify-end">
+      <c-primitives.button variant="primary" type="submit">Save changes</c-primitives.button>
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}

@@ -1,0 +1,42 @@
+<c-vars active="" title="" :crumbs="[]" active_agent_slug="" />
+{% comment %}
+The whole shell for a page that needs nothing unusual: rail, sidebar, topbar,
+and a scrolling content column.
+
+Everything it needs is already on the context from the processors —
+`current_team_obj`, `user_teams`, `sidebar_folders`, `sidebar_loose`,
+`open_keys` — so a view that renders through this supplies only its own data.
+That is what lets the smaller screens (Library, teams, channels, settings) be
+rebuilt without touching their views.
+
+A page with its own pane or its own toolbar composes the shell directly
+instead; see pages/agents/detail.html.
+{% endcomment %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    active_team_slug="{{ current_team_obj.slug }}" />
+  </c-slot>
+  <c-slot name="sidebar">
+    <c-layouts.sidebar :team="current_team_obj" :folders="sidebar_folders"
+                       :loose_agents="sidebar_loose" active="{{ active }}"
+                       active_agent_slug="{{ active_agent_slug }}" :open_keys="open_keys" />
+  </c-slot>
+
+  <c-slot name="main">
+    <c-layouts.topbar>
+      {% if crumbs %}
+        <c-components.common.breadcrumb :crumbs="crumbs" />
+      {% else %}
+        <span class="flex items-center gap-2 text-small text-muted">
+          {{ current_team_obj.name|default:"No team" }}
+          <span aria-hidden="true" class="text-separator">›</span>
+          <span class="font-medium text-ink">{{ title }}</span>
+        </span>
+      {% endif %}
+      <c-slot name="right">{{ actions }}</c-slot>
+    </c-layouts.topbar>
+
+    <c-layouts.page-content>{{ slot }}</c-layouts.page-content>
+  </c-slot>
+</c-layouts.app-shell>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+
+{% comment %}
+The event log, read as a feed. Nothing is marked read, because nothing about
+this list is per-person yet and a badge that never clears is worse than no
+badge.
+{% endcomment %}
+
+{% block body %}
+{% load humanize %}
+<c-layouts.app-page active="" title="Notifications">
+  <c-components.common.card title="Everything that happened" :fills="True">
+    <div class="flex flex-col gap-3 px-4 py-3">
+      {% for event in events %}
+        <c-components.timeline.item icon="{{ event.icon }}" label="{{ event.summary }}"
+                                    time="{{ event.created_at|naturaltime }}"
+                                    :last="forloop.last">
+          {{ event.actor_label }}
+        </c-components.timeline.item>
+      {% empty %}
+        <c-components.common.empty-state title="Nothing yet" icon="bell"
+          note="Tasks, runs and published agents show up here as they happen." />
+      {% endfor %}
+    </div>
+  </c-components.common.card>
+</c-layouts.app-page>
+{% endblock %}

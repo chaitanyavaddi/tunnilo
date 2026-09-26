@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Tunnilo{% endblock %}
+
+{% comment %}
+The bare-domain landing page. Marketing pages are out of scope (DECISIONS
+section 13) and are designed separately, so this is the front door and
+nothing more: sign in, or make a workspace.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.auth-shell title="Tunnilo" subtitle="Hire agents that know how your team works.">
+  <div class="flex flex-col gap-2">
+    <c-primitives.button href="{% url 'auth_login' %}" variant="primary" class="h-9 w-full">Sign in</c-primitives.button>
+    <c-primitives.button href="{% url 'auth_signup' %}" class="h-9 w-full">Create an account</c-primitives.button>
+  </div>
+</c-layouts.auth-shell>
+{% endblock %}

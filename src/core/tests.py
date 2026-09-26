@@ -23,15 +23,15 @@ from teams.models import Team, TeamMember
 #
 # Still to come (see PORT_PLAN.md section 9):
 #   Phase 8  the tasks board (kanban) view; the list is up
-#   Phase 10 the routines flow editor (the page itself is up)
-#   Phase 12 /library/ /teams/ /channels/ /dashboard/settings/ /platform/
+#   Phase 10 the routines flow editor; the page itself is up
+#   Phase 13 the keep-current loop, behind a flag
 #
 # Gone for good: /agents/groups/ (DECISIONS section 4) and /pipelines/
 # (replaced by routines).
 PAGES = [
-    '/agents/',
-    '/routines/',
-    '/tasks/',
+    '/dashboard/', '/dashboard/notifications/', '/dashboard/settings/',
+    '/tasks/', '/agents/', '/routines/', '/library/', '/teams/',
+    '/channels/', '/platform/',
 ]
 
 

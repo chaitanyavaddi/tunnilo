@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Connect Slack{% endblock %}
+{% block body %}
+<c-layouts.app-page active="" title="Connect Slack">
+  <form method="post" class="flex max-w-[560px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.messages />
+    <c-components.common.card title="Slack">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <p class="m-0 text-small text-muted">
+          From your Slack app's Basic Information and OAuth pages. Both are stored
+          encrypted and never rendered back.
+        </p>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Bot token</span>
+          <c-primitives.input name="bot_token" type="password" placeholder="xoxb-…" label="Bot token" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Signing secret</span>
+          <c-primitives.input name="signing_secret" type="password" label="Signing secret" soft="" />
+        </label>
+      </div>
+    </c-components.common.card>
+    <div class="flex justify-end gap-2">
+      <c-primitives.button href="{% url 'channels:list' %}">Cancel</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">Connect</c-primitives.button>
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}

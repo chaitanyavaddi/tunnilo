@@ -10,8 +10,8 @@ from knowledge.schemas import KnowledgeSourceCreateSchema, KnowledgeSourceEditSc
 from knowledge.service import KnowledgeService
 from utils.view_helper import htmx, redirect_to
 
-TEMPLATE_LIST   = 'pages/knowledge/source_list.html'
-TEMPLATE_EDIT   = 'pages/knowledge/source_edit.html'
+TEMPLATE_LIST   = 'pages/library/list.html'
+TEMPLATE_EDIT   = 'pages/library/edit.html'
 
 
 class KnowledgeSourceListView(OrgMemberRequiredMixin, View):

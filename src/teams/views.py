@@ -12,10 +12,10 @@ from teams.schemas import TeamCreateSchema, TeamMemberAddSchema
 from teams.service import TeamService
 from utils.view_helper import htmx, redirect_to, safe_path
 
-TEMPLATE_LIST   = 'pages/teams/team_list.html'
-TEMPLATE_CREATE = 'pages/teams/team_create.html'
-TEMPLATE_DETAIL = 'pages/teams/team_detail.html'
-TEMPLATE_EDIT   = 'pages/teams/team_edit.html'
+TEMPLATE_LIST   = 'pages/teams/list.html'
+TEMPLATE_CREATE = 'pages/teams/form.html'
+TEMPLATE_DETAIL = 'pages/teams/detail.html'
+TEMPLATE_EDIT   = 'pages/teams/form.html'
 
 User = get_user_model()
 

@@ -126,7 +126,7 @@ def notifications(request):
     than no badge.
     """
     from events.commands import EventService
-    return render(request, 'pages/dashboard/notifications.html', {
+    return render(request, 'pages/notifications/index.html', {
         'events': EventService.recent(request.org),
     })
 
@@ -168,7 +168,7 @@ def settings_view(request, section=None):
     }
     if request.headers.get('HX-Request'):
         return _dash_partial(request, "components.dashboard.dashboard-settings-body", "settings", ctx)
-    return render(request, "pages/dashboard/dashboard_settings.html", ctx)
+    return render(request, "pages/settings/index.html", ctx)
 
 
 @_org_member_required

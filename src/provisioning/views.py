@@ -9,9 +9,9 @@ from provisioning.schemas import CrewDefinitionSchema, PlatformAgentSchema
 from provisioning.service import PlatformService
 from utils.view_helper import redirect_to
 
-TEMPLATE_OVERVIEW   = 'pages/platform/platform_overview.html'
-TEMPLATE_AGENT_EDIT = 'pages/platform/platform_agent_edit.html'
-TEMPLATE_CREW_EDIT  = 'pages/platform/platform_crew_edit.html'
+TEMPLATE_OVERVIEW   = 'pages/platform/overview.html'
+TEMPLATE_AGENT_EDIT = 'pages/platform/agent_edit.html'
+TEMPLATE_CREW_EDIT  = 'pages/platform/crew_edit.html'
 
 
 class PlatformRailMixin:

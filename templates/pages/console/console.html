@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Your workspaces{% endblock %}
+
+{% comment %}
+Every workspace you belong to, on the main domain. Where signing in lands,
+even with one — an agency running several starts here, and skipping it for
+the single-workspace case would give the product two front doors depending
+on how many clients you happen to have.
+{% endcomment %}
+
+{% block body %}
+<div class="flex min-h-screen flex-col items-center bg-frame px-6 py-16">
+  <div class="flex w-full max-w-[720px] flex-col gap-5">
+    <div class="flex items-center justify-between">
+      <div class="flex flex-col gap-1">
+        <h1 class="m-0 text-title text-on-frame">Your workspaces</h1>
+        <p class="m-0 text-small text-on-frame/70">Pick one, or start another.</p>
+      </div>
+      <c-primitives.avatar name="{{ request.user.display_name }}" size="lg" />
+    </div>
+
+    <div class="grid gap-3" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))">
+      {% for org in orgs %}
+        <a href="{{ org.absolute_url }}"
+           class="flex flex-col gap-3 rounded-panel bg-surface p-5 no-underline hover:bg-surface-subtle">
+          <span class="flex size-11 items-center justify-center rounded-mark bg-accent-soft text-heading font-bold text-primary">
+            {{ org.name|initials }}
+          </span>
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="truncate text-heading font-semibold text-ink">{{ org.name }}</span>
+            <span class="truncate text-small text-muted">{{ org.subdomain }}</span>
+          </span>
+        </a>
+      {% endfor %}
+
+      <a href="{% url 'orgs:create' %}"
+         class="flex flex-col items-center justify-center gap-2 rounded-panel border-[1.5px] border-dashed border-white/30 p-5 text-on-frame no-underline hover:border-white/50">
+        <c-primitives.icon name="plus" size="20" />
+        <span class="text-small font-medium">New workspace</span>
+      </a>
+    </div>
+
+    <div class="flex justify-center pt-2">
+      <a href="{% url 'auth_logout' %}" class="text-small text-on-frame/70 no-underline hover:text-on-frame">Sign out</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,4 +1,4 @@
-<c-vars title="" subtitle="" icon="" :muted_subtitle="True" />
+<c-vars title="" subtitle="" icon="" href="" :muted_subtitle="True" />
 {% comment %}
 The first cell of a row: a 32px tile, then the name over its one-line
 description.
@@ -6,8 +6,17 @@ description.
 The subtitle is never empty — an operation with no "when to use" line says so
 ("No 'when to use' line yet") rather than collapsing, because a row that
 changes height when a field is blank makes a list of them look broken.
+
+`href` puts the link HERE rather than on the whole row. That is not a style
+choice: a row carrying its own menu cannot be an <a>, because <form> and
+<button> inside an anchor are invalid and the parser hoists them out — which
+silently breaks the row into two.
 {% endcomment %}
+{% if href %}
+<a role="cell" href="{{ href }}" class="flex min-w-0 items-center gap-2.5 no-underline">
+{% else %}
 <div role="cell" class="flex min-w-0 items-center gap-2.5">
+{% endif %}
   {% if icon %}
     <span class="flex size-8 shrink-0 items-center justify-center rounded-control border border-accent-soft-border bg-accent-soft text-primary">
       <c-primitives.icon name="{{ icon }}" size="15" />
@@ -19,4 +28,4 @@ changes height when a field is blank makes a list of them look broken.
     <span class="truncate text-body font-medium text-ink">{{ title }}</span>
     <span class="truncate text-small {% if muted_subtitle %}text-muted{% else %}text-faint{% endif %}">{{ subtitle }}</span>
   </div>
-</div>
+{% if href %}</a>{% else %}</div>{% endif %}

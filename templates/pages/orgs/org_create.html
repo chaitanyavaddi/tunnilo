@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}New workspace{% endblock %}
+{% block body %}
+<c-layouts.auth-shell title="New workspace" subtitle="Somewhere for a team and its agents to live.">
+  <form method="post" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <c-components.common.messages />
+    <c-features.auth.field label="Workspace name" name="name" placeholder="Meridian" :autofocus="True" />
+    <c-features.auth.field label="Subdomain" name="subdomain" placeholder="meridian" />
+    <c-primitives.button type="submit" variant="primary" class="h-9 w-full">Create workspace</c-primitives.button>
+  </form>
+  <p class="m-0 text-center text-small text-muted">
+    <a href="{% url 'orgs:list' %}" class="font-medium text-primary no-underline hover:underline">Back to your workspaces</a>
+  </p>
+</c-layouts.auth-shell>
+{% endblock %}

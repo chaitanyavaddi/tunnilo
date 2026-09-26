@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Platform{% endblock %}
+
+{% comment %}
+The platform's own agents and crews — the Task Manager, the team managers,
+and the briefs they run on. An operator surface, not a product one: these
+rows exist so an admin can retune a manager without a deploy.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.app-page active="" title="Platform">
+  <c-components.common.card title="Platform agents" count="{{ platform_agents|length }}">
+    <c-components.table.table cols="minmax(0, 1fr) 160px 110px">
+      <c-components.table.head :columns="[{'label':'Agent'},{'label':'Model'},{'label':'Status'}]" />
+      {% for agent in platform_agents %}
+        <c-components.table.row href="{% url 'platform:agent_edit' agent.slug %}">
+          <c-components.table.cell-two-line icon="bot" title="{{ agent.name }}"
+                                            subtitle="{{ agent.role|default:'No role set' }}" />
+          <span class="truncate text-small text-muted">{{ agent.llm_model }}</span>
+          {% if agent.is_live %}
+            <c-primitives.pill tone="success" dot="live">Live</c-primitives.pill>
+          {% else %}
+            <c-primitives.pill dot="draft">Draft</c-primitives.pill>
+          {% endif %}
+        </c-components.table.row>
+      {% empty %}
+        <c-components.common.empty-state title="Nothing seeded yet" icon="bot"
+          note="Run manage.py seed_platform to create this org's managers." />
+      {% endfor %}
+    </c-components.table.table>
+  </c-components.common.card>
+
+  <c-components.common.card title="Crew briefs" count="{{ crews|length }}">
+    <c-components.table.table cols="minmax(0, 1fr) 110px">
+      <c-components.table.head :columns="[{'label':'Crew'},{'label':''}]" />
+      {% for crew in crews %}
+        <c-components.table.row href="{% url 'platform:crew_edit' crew.key %}">
+          <c-components.table.cell-two-line icon="users" title="{{ crew.name }}"
+                                            subtitle="{{ crew.goal|truncatechars:80 }}" />
+          <span class="text-small text-muted">Edit</span>
+        </c-components.table.row>
+      {% endfor %}
+    </c-components.table.table>
+  </c-components.common.card>
+</c-layouts.app-page>
+{% endblock %}

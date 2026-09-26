@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ source.name|default:"New document" }}{% endblock %}
+{% block body %}
+<c-layouts.app-page active="library" title="{{ source.name|default:'New document' }}">
+  <form method="post" class="flex max-w-[720px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.messages />
+    <c-components.common.card title="Document">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Name</span>
+          <c-primitives.input name="name" value="{{ data.name|default:'' }}"
+                              placeholder="Staging runbook" label="Name" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Contents</span>
+          <c-primitives.textarea name="content" value="{{ data.content|default:'' }}" rows="12" soft=""
+            placeholder="Paste the document here. Operations that attach it can read all of it." />
+        </label>
+      </div>
+    </c-components.common.card>
+    <div class="flex justify-end gap-2">
+      <c-primitives.button href="{% url 'knowledge:list' %}">Cancel</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}

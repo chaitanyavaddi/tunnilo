@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ agent.name }}{% endblock %}
+{% block body %}
+<c-layouts.app-page active="" title="{{ agent.name }}">
+  <form method="post" class="flex max-w-[640px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.messages />
+    <c-components.common.card title="{{ agent.name }}">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Role</span>
+          <c-primitives.input name="role" value="{{ data.role }}" label="Role" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Goal</span>
+          <c-primitives.textarea name="goal" value="{{ data.goal }}" rows="3" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Backstory</span>
+          <c-primitives.textarea name="backstory" value="{{ data.backstory }}" rows="3" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Model</span>
+          <c-primitives.input name="llm_model" value="{{ data.llm_model }}" label="Model" soft="" />
+        </label>
+      </div>
+    </c-components.common.card>
+
+    {% if playbooks %}
+      <c-components.common.card title="Playbooks" count="{{ playbooks|length }}">
+        <div class="flex flex-col gap-2 px-4 pb-4">
+          {% for playbook in playbooks %}
+            <span class="text-body text-ink">{{ playbook.name }}</span>
+          {% endfor %}
+        </div>
+      </c-components.common.card>
+    {% endif %}
+
+    <div class="flex justify-end gap-2">
+      <c-primitives.button href="{% url 'platform:overview' %}">Cancel</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}

@@ -3,8 +3,11 @@
 A 52px row. Light plum when selected — "where you are", the same tint as the
 active sidebar item (DECISIONS section 9).
 
-`href` makes the whole row a link. The action menu at the end is a real
-button inside it, which is why the menu stops its own click from bubbling.
+`href` makes the whole row a link, and is only safe when the row contains no
+other interactive element. A row with a three-dot menu must NOT use it —
+<form> and <button> inside an <a> are invalid, and the parser hoists them out
+and breaks the grid. Put the link on the first cell instead
+(<c-components.table.cell-two-line href="...">).
 {% endcomment %}
 {% if href %}
 <a role="row" href="{{ href }}" {% if selected %}aria-selected="true"{% endif %}

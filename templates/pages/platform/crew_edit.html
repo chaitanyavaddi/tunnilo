@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ crew.name }}{% endblock %}
+{% block body %}
+<c-layouts.app-page active="" title="{{ crew.name|default:'Crew' }}">
+  <form method="post" class="flex max-w-[720px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.messages />
+    <c-components.common.card title="{{ crew.name|default:'Crew' }}">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Goal</span>
+          <c-primitives.textarea name="goal" value="{{ data.goal }}" rows="3" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Instruction</span>
+          <c-primitives.textarea name="instruction" value="{{ data.instruction }}" rows="8" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Expected output</span>
+          <c-primitives.textarea name="expected_output" value="{{ data.expected_output }}" rows="5" soft="" />
+        </label>
+      </div>
+    </c-components.common.card>
+    <div class="flex justify-end gap-2">
+      <c-primitives.button href="{% url 'platform:overview' %}">Cancel</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}
