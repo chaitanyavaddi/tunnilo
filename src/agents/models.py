@@ -310,3 +310,9 @@ class OperationKnowledge(models.Model):
 
     def __str__(self):
         return f'{self.operation} ↔ {self.source}'
+
+
+# The keep-current loop's model lives in its own module for readability but
+# must be importable from here, which is where Django looks. Hidden behind
+# FEATURES['keep_current_loop'] — see agents.suggestions.
+from agents.suggestions import SuggestedUpdate, SuggestionService  # noqa: E402,F401

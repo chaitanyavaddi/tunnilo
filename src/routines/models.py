@@ -77,6 +77,12 @@ class Routine(BaseModel):
         )
 
     @property
+    def last_output(self) -> str:
+        """What the final step hands to the finish line."""
+        last = self.steps.order_by('-order', '-pk').first()
+        return last.produces if last else ''
+
+    @property
     def meta_line(self) -> str:
         """The one line under the routine name: when, how many steps, whose.
 
@@ -122,6 +128,20 @@ class RoutineStep(BaseModel):
 
     def __str__(self):
         return f'{self.routine.name} · {self.order + 1}. {self.title}'
+
+    @property
+    def previous_output(self) -> str:
+        """What the step before this one produced — the label the connector
+        above this step carries.
+
+        A property rather than the template looking backwards through the
+        loop, because "the step before" is a fact about the chain and a
+        template that computes it will get it wrong at the first step.
+        """
+        earlier = (RoutineStep.objects
+                   .filter(routine_id=self.routine_id, order__lt=self.order)
+                   .order_by('-order', '-pk').first())
+        return earlier.produces if earlier else 'the schedule'
 
 
 class RoutineRun(BaseModel):

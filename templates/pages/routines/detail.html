@@ -49,24 +49,85 @@
           </div>
           <p class="m-0 text-small text-muted">{{ routine.meta_line }}</p>
 
-          <c-components.common.card title="Flow">
-            <c-components.common.empty-state title="The flow editor lands in Phase 10" icon="routines"
-              note="Trigger, numbered steps with one agent each, and what every step passes to the next." />
-          </c-components.common.card>
+          <c-components.common.tabs label="Routine" class="-mx-6 px-6">
+            <c-components.common.tab label="Flow" name="flow" active="{{ tab }}" />
+            <c-components.common.tab label="Runs" name="runs" active="{{ tab }}" />
+            <c-components.common.tab label="Settings" name="settings" active="{{ tab }}" />
+          </c-components.common.tabs>
+
+          {% if tab == 'runs' %}
+            <c-components.common.card title="Runs" count="{{ runs|length }}">
+              <div class="flex flex-col">
+                {% for run in runs %}
+                  <c-features.routines.run-row :run="run" />
+                {% empty %}
+                  <c-components.common.empty-state title="No runs yet" icon="clock"
+                    note="Each run opens a thread and turns every step into a task inside it." />
+                {% endfor %}
+              </div>
+            </c-components.common.card>
+
+          {% elif tab == 'settings' %}
+            <c-components.common.card title="Settings">
+              <div class="flex flex-col gap-1 px-4 pb-4">
+                <c-components.form.prop-row label="Owner" icon="user" :editable="False">
+                  {{ routine.owner.display_name|default:"Nobody yet" }}
+                </c-components.form.prop-row>
+                <c-components.form.prop-row label="Team" icon="users" :editable="False">
+                  {{ routine.team.name }}
+                </c-components.form.prop-row>
+                <c-components.form.prop-row label="Description" icon="align-left" :editable="False">
+                  {{ routine.description|default:"None yet" }}
+                </c-components.form.prop-row>
+              </div>
+            </c-components.common.card>
+
+          {% else %}
+            {% comment %}
+            The flow reads top to bottom as one chain: trigger, then a numbered
+            step per task, with the connector between saying what travels down
+            it. DECISIONS section 8.
+            {% endcomment %}
+            <div class="flex flex-col">
+              <c-features.routines.flow-trigger :routine="routine" />
+              {% for step in routine.steps.all %}
+                <c-features.routines.flow-connector output="{{ step.previous_output }}" />
+                <c-features.routines.flow-step :step="step" :number="forloop.counter" />
+              {% endfor %}
+              <c-features.routines.flow-connector output="{{ routine.last_output }}" :final="True" />
+              <c-features.routines.flow-finish :routine="routine" />
+
+              <div class="flex gap-3.5 pt-3.5">
+                <span class="w-[26px]"></span>
+                <c-primitives.button icon="plus" class="flex-1">Add a step</c-primitives.button>
+              </div>
+            </div>
+          {% endif %}
         </c-layouts.page-content>
 
         <c-layouts.right-pane width="320" label="Schedule and runs">
-          <div class="flex flex-col gap-3 px-[18px] py-3.5">
+          {% comment %}
+          Stacked rather than label-left: at 320px a 116px label column leaves
+          no room for a date, and every value here was ellipsised.
+          {% endcomment %}
+          <div class="flex flex-col gap-3.5 px-[18px] py-3.5">
             <c-components.form.section-label>SCHEDULE</c-components.form.section-label>
-            <c-components.form.prop-row label="Runs" icon="calendar" :editable="False">
-              {{ routine.schedule_label|default:"Not scheduled" }}
-            </c-components.form.prop-row>
-            <c-components.form.prop-row label="Next" icon="clock" :editable="False">
-              {{ routine.next_run_at|default:"—" }}
-            </c-components.form.prop-row>
-            <c-components.form.prop-row label="Posts in" icon="hash" :editable="False">
-              {% if routine.post_channel_name %}#{{ routine.post_channel_name }}{% else %}Nowhere yet{% endif %}
-            </c-components.form.prop-row>
+            {% for row in schedule_rows %}
+              <div class="flex flex-col gap-1">
+                <span class="flex items-center gap-1.5 text-small text-muted">
+                  <c-primitives.icon name="{{ row.icon }}" size="14" />{{ row.label }}
+                </span>
+                <span class="text-body text-ink">{{ row.value }}</span>
+              </div>
+            {% endfor %}
+
+            <c-primitives.divider />
+            <c-components.form.section-label>RECENT RUNS</c-components.form.section-label>
+            {% for run in runs|slice:":5" %}
+              <c-features.routines.run-row :run="run" class="border-0 px-0 py-0" />
+            {% empty %}
+              <span class="text-small text-faint">No runs yet.</span>
+            {% endfor %}
           </div>
         </c-layouts.right-pane>
       {% else %}

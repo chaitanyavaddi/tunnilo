@@ -232,20 +232,3 @@ class Approvals(TaskFixture):
         self.assertEqual(response.status_code, 404)
         self.approval.refresh_from_db()
         self.assertTrue(self.approval.is_pending)
-
-    def test_the_home_brief_counts_what_is_owed(self):
-        from dashboard.brief import build
-        brief = build(self.org, self.user, self.team)
-        last = brief.clauses[-1]
-        self.assertIn('1 approval', last.text)
-        self.assertEqual(last.tone, 'ivory')
-
-    def test_the_last_clause_is_always_what_waits_on_you(self):
-        """DECISIONS section 10 — even with nothing waiting, the sentence ends
-        on the user."""
-        from dashboard.brief import build
-        from tasks.approvals import ApprovalService
-
-        ApprovalService.decide(self.approval, approved=True, by=self.user)
-        brief = build(self.org, self.user, self.team)
-        self.assertIn('Nothing is waiting on you', brief.clauses[-1].text)

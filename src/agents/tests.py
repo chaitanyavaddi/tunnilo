@@ -4,7 +4,7 @@ The two halves of the revamp on this side: nothing an agent does is outside an
 operation, and nothing a group carries is outside its name, goal and members.
 """
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 User = get_user_model()
 
@@ -226,3 +226,60 @@ class Visibility(AgentFixture):
         self.assertEqual(len(slugs), len(set(slugs)))
 
 
+
+
+class KeepCurrentLoop(AgentFixture):
+    """DECISIONS section 12 — built, and off.
+
+    Tested while the flag is off because that is the state it ships in: the
+    models exist and the entry points do not, and a regression here would be
+    a feature appearing in the UI before anybody decided it should.
+    """
+
+    def setUp(self):
+        super().setUp()
+        from skills.models import Skill
+        skill = Skill.objects.create(org=self.org, name='op', slug='op',
+                                     body_html='<p>Original.</p>')
+        self.operation = Operation.objects.create(
+            org=self.org, agent=self.agent, name='Write a runbook', slug='write',
+            skill=skill)
+
+    def test_the_entry_points_stay_hidden_while_the_flag_is_off(self):
+        from agents.suggestions import SuggestionService
+        self.assertFalse(SuggestionService.enabled())
+        SuggestionService.draft(operation=self.operation, proposed_html='<p>Better.</p>')
+        self.assertEqual(SuggestionService.pending_for(self.operation), 0)
+
+    @override_settings(FEATURES={'keep_current_loop': True})
+    def test_accepting_writes_through_the_same_service_a_person_uses(self):
+        """So a suggestion cannot write anything a person could not have
+        written themselves."""
+        from agents.suggestions import SuggestionService
+        suggestion = SuggestionService.draft(
+            operation=self.operation, proposed_html='<p>Better.</p>',
+            source_label='#content')
+
+        SuggestionService.accept(suggestion, by=self.user)
+
+        self.operation.skill.refresh_from_db()
+        self.assertIn('Better.', self.operation.skill.body_html)
+        self.assertIn('Better.', self.operation.skill.markdown_body)
+
+    @override_settings(FEATURES={'keep_current_loop': True})
+    def test_a_stale_suggestion_is_refused_rather_than_clobbering_an_edit(self):
+        """Somebody rewrote the operation after this was drafted. Accepting
+        would throw their work away."""
+        from agents.operations import OperationService
+        from agents.suggestions import SuggestionService
+
+        suggestion = SuggestionService.draft(
+            operation=self.operation, proposed_html='<p>Better.</p>')
+        OperationService.autosave(self.operation, body_html='<p>Rewritten by hand.</p>')
+
+        self.assertTrue(suggestion.is_stale)
+        SuggestionService.accept(suggestion, by=self.user)
+
+        self.operation.skill.refresh_from_db()
+        self.assertIn('Rewritten by hand.', self.operation.skill.body_html)
+        self.assertTrue(suggestion.is_pending)

@@ -1,0 +1,18 @@
+<c-vars output="" :final="False" />
+{% comment %}
+The line between two steps, and what travels down it. Naming the output is
+what makes the chain readable without opening every step.
+
+`final` is the connector into the finish line, where "the next step" would be
+a lie — there is no next step, there is somewhere the work goes.
+{% endcomment %}
+<div class="flex h-[26px] items-center gap-3.5">
+  <span class="flex w-[26px] justify-center"><span class="h-[26px] w-0.5 bg-accent-soft-border"></span></span>
+  <span class="text-label text-muted">
+    {% if final %}
+      {% if output %}Hands <span class="text-text">{{ output }}</span> over{% else %}Hands the result over{% endif %}
+    {% else %}
+      {% if output %}Passes <span class="text-text">{{ output }}</span> to the next step{% else %}Passes to the next step{% endif %}
+    {% endif %}
+  </span>
+</div>

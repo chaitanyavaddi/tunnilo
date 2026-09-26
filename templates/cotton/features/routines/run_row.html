@@ -1,0 +1,7 @@
+<c-vars :run="None" class="border-t border-border px-4 py-2.5" />
+{% load humanize %}
+<div class="flex items-center gap-2 {{ class }}">
+  <c-primitives.status-dot status="{% if run.status == 'success' %}done{% elif run.status == 'failed' %}failed{% else %}in-progress{% endif %}" />
+  <span class="min-w-0 flex-1 truncate text-small text-ink">{{ run.started_at|naturaltime }}</span>
+  <span class="shrink-0 text-small text-muted">{{ run.get_status_display }}</span>
+</div>
