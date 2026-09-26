@@ -64,6 +64,15 @@ class EveryPageRendersTheShell(TestCase):
         return self.client.get(path, params, follow=True,
                                headers={'host': 'acme.lvh.me:8000'})
 
+    def test_every_pane_of_the_agent_page_renders(self):
+        """Panes are ?pane=, so PAGES cannot reach them — and the Test chat
+        pane 500'd on exactly that gap: it had nowhere to send to until the
+        view fetched the agent's bench."""
+        for pane in ('config', 'test', 'activity'):
+            with self.subTest(pane=pane):
+                response = self.get(f'/agents/{self.agent.slug}/', pane=pane)
+                self.assertEqual(response.status_code, 200)
+
     def test_the_operation_editor_renders(self):
         """Not in PAGES because it needs an operation to exist, and PAGES is
         deliberately a list of bare routes anybody can hit."""

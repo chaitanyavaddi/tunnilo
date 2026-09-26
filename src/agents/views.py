@@ -80,6 +80,10 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'runs': _recent_runs(agent),
             'models': available_models(),
             'model_label': _model_label(agent.llm_model),
+            # The Test chat tab needs somewhere to send to. Only opened when
+            # that tab is actually showing, so merely looking at an agent's
+            # config does not create a conversation nobody had.
+            **(_test_chat(request, agent) if request.GET.get('pane') == 'test' else {}),
             'pane': request.GET.get('pane', 'config'),
         })
 
@@ -118,6 +122,15 @@ def _model_label(model_id: str) -> str:
 def _open_keys(request, agent):
     keys = {v for v in request.GET.get('open', '').split(',') if v}
     return keys | set(AgentService.ancestor_keys(request.org, agent.slug))
+
+
+def _test_chat(request, agent) -> dict:
+    """The agent's own bench. One per person per agent, reused — a new
+    conversation on every visit would make the history useless, which is the
+    one thing a test bench is for."""
+    from chats.services import ChatService
+    chat = ChatService.for_agent(request.org, agent, request.user)
+    return {'chat': chat, 'chat_messages': ChatService.messages(chat)}
 
 
 def _recent_runs(agent, limit=6):

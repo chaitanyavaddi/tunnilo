@@ -737,3 +737,77 @@ existing.
 
 **Phase 13 — keep-current loop, behind the flag**
 7.10: the `SuggestedUpdate` model and the review flow, entry points hidden.
+
+---
+
+## 10. What was built
+
+This plan has been executed. Recorded here because the plan and the result
+differed in a few places, and the differences are the useful part.
+
+| Phase | State |
+|---|---|
+| 0 Tokens, base.html, theming hook | Done |
+| 1 The purge | Done |
+| 2 Primitives (15) | Done, all in the gallery |
+| 3 Components and layouts (30+) | Done, all in the gallery |
+| 4 Auth and error pages | Done |
+| 5 Group removal + model changes | Done |
+| 6 Agent details | Done, verified against the board |
+| 7 Operation editor | Done, verified against the board |
+| 8 Tasks list + pane + create modal | Done, verified against the board |
+| 9 Approvals | Done |
+| 10 Routines | Done — models, list, flow editor, schedule pane |
+| 11 Home brief | Done, verified against the board |
+| 12 Library, teams, channels, settings, notifications, console, platform | Done |
+| 13 Keep-current loop | Built, flag off |
+
+146 tests pass. All four import-linter contracts hold. Every route that
+rendered before the rebuild renders again, minus `/agents/groups/` and
+`/pipelines/`, which are gone on purpose.
+
+**Still open:** the Tasks board (kanban) view, which DECISIONS section 7 calls
+a secondary view to build after the list.
+
+### Where the plan was wrong
+
+- **`core/avatars.py` should not have been deleted.** It is listed in section 6
+  as UI, and it is not: Slack's `chat.postMessage` needs a hosted PNG for
+  `icon_url`, and several agents answering in one thread are told apart by
+  that avatar. Restored and retuned to the plum palette. The in-app agent mark
+  is the fixed robot, which is a different job.
+- **`Organization` still carried the old four brand columns**, which section
+  2.2 did not account for. `brand_primary` held `#a03e10`, and the context
+  processor read it as an org override — so every button in the rebuilt UI
+  came out terracotta until the columns were dropped.
+- **The token file's `--topbar-h: 58px` is stale.** All eleven boards draw
+  50px. The boards win (rule 9).
+- **`routines` had to land earlier than Phase 10.** The sidebar's Routines nav
+  item is in every board, and a nav item that goes nowhere is worse than not
+  shipping it — so the app, its models and its list page were built during
+  Phase 5.
+
+### Four traps worth knowing before touching this code
+
+1. **cotton's `:attr` evaluates a Python expression, not a template
+   expression.** `:count="items|length"` and `:selected="tab == 'chat'"` are
+   both silently dropped. This bit six times across three phases, and each
+   time it rendered as something plausible — a zero, an unselected tab, an
+   unhighlighted row — rather than as an error. Compute in the view, or
+   compare inside the component.
+2. **Tailwind v4 reads a bare custom property as `(--name)`.** `[--name]` is a
+   literal value, invalid, and dropped without warning. Every shell
+   measurement was written the wrong way at first, so the rail had no width
+   and rows had no height.
+3. **Django autoescaping is wrong inside `<style>`.** It turned the quotes in
+   `'Segoe UI'` into `&#x27;`, which invalidated `font-family` and dropped the
+   whole app to the browser's default serif. Brand values are now sanitised
+   against an allowlist and marked safe in the context processor.
+4. **A table row carrying its own menu cannot be an `<a>`.** `<form>` and
+   `<button>` inside an anchor are invalid; the parser hoists them out and the
+   row renders as two. Put the link on the first cell
+   (`<c-components.table.cell-two-line href="...">`).
+
+Every one of those four rendered as a plausible page and a 200 response. They
+were caught by screenshotting each screen against its board, which is worth
+doing for anything added from here.
