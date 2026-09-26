@@ -97,9 +97,15 @@ ICONS = {
     'sparkle':     '<path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6z"/>',
     'sparkles':    '<path d="M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM16 14l.7 1.8 1.8.7-1.8.7L16 19l-.7-1.8-1.8-.7 1.8-.7z"/>',
     'zap':         '<path d="M11 2L4 11h5l-1 7 7-9h-5z"/>',
-    # Not on a board: the amber "something is wrong or blocked" state needs a
-    # glyph and nothing drawn has one. Same geometry family as 'help'.
+    # ── Not on any board ─────────────────────────────────────────────
+    # Two glyphs the boards never needed because they cover the app, not the
+    # way into it or the states it fails in. Drawn in the same 20x20 / 1.6
+    # geometry so they do not read as imported from somewhere else.
+    #
+    # 'alert' is the amber "wrong or blocked" state; same family as 'help'.
+    # 'eye' is the password reveal on the signed-out pages.
     'alert':       '<circle cx="10" cy="10" r="7"/><path d="M10 6v4.5M10 13.5h.01"/>',
+    'eye':         '<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/>',
 }
 
 

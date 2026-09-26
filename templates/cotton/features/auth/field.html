@@ -1,0 +1,25 @@
+<c-vars label="" name="" type="text" value="" placeholder="" :required="True" :autofocus="False" />
+{% comment %}
+A labelled form field for the signed-out pages. A real <label for>, not a
+placeholder standing in for one: a placeholder disappears the moment somebody
+types, which is exactly when they need to know what the box was for.
+{% endcomment %}
+<label class="flex flex-col gap-1.5">
+  <span class="text-small font-medium text-ink">{{ label }}</span>
+  {% if type == 'password' %}
+    <span class="relative flex items-center" data-shown="false">
+      <input type="password" name="{{ name }}" value="{{ value }}" placeholder="{{ placeholder }}"
+             {% if required %}required{% endif %} {% if autofocus %}autofocus{% endif %}
+             class="h-9 w-full rounded-control border border-border bg-surface pl-3 pr-9 font-sans text-body text-ink outline-0 placeholder:text-faint">
+      <button type="button" aria-label="Show password"
+              class="absolute right-1 flex size-7 items-center justify-center rounded-chip border-0 bg-transparent text-muted hover:text-ink"
+              hx-on:click="const w = this.closest('[data-shown]'); const i = w.querySelector('input'); const shown = w.dataset.shown !== 'true'; w.dataset.shown = shown; i.type = shown ? 'text' : 'password'; this.setAttribute('aria-label', shown ? 'Hide password' : 'Show password')">
+        <c-primitives.icon name="eye" size="15" />
+      </button>
+    </span>
+  {% else %}
+    <input type="{{ type }}" name="{{ name }}" value="{{ value }}" placeholder="{{ placeholder }}"
+           {% if required %}required{% endif %} {% if autofocus %}autofocus{% endif %}
+           class="h-9 w-full rounded-control border border-border bg-surface px-3 font-sans text-body text-ink outline-0 placeholder:text-faint">
+  {% endif %}
+</label>

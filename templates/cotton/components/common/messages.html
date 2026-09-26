@@ -1,0 +1,18 @@
+{% comment %}
+Django's message framework, as inline notices. Amber for a warning, danger
+for an error, success for the rest — DECISIONS section 9: amber means
+something is wrong or blocked, and it is never swapped for the other tints.
+{% endcomment %}
+{% if messages %}
+  <div class="flex flex-col gap-1.5" role="status">
+    {% for message in messages %}
+      <div class="flex items-start gap-2 rounded-control px-3 py-2 text-small
+                  {% if message.tags == 'error' %}bg-danger-soft text-danger
+                  {% elif message.tags == 'warning' %}bg-amber-soft text-amber
+                  {% else %}bg-success-soft text-success{% endif %}">
+        <c-primitives.icon name="{% if message.tags == 'error' or message.tags == 'warning' %}alert{% else %}check{% endif %}" size="14" class="mt-0.5" />
+        <span class="min-w-0 flex-1">{{ message }}</span>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}

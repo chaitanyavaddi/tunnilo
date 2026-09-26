@@ -75,6 +75,17 @@ def _redirect_if_subdomain(request, path):
     return None
 
 
+def _auth_ctx(**extra):
+    """Context every signed-out page needs.
+
+    `google_enabled` rather than passing the client id to the template: the
+    page has no business knowing the id, only whether the button should be
+    drawn, and a button that leads to a misconfigured consent screen is worse
+    than no button.
+    """
+    return {'google_enabled': bool(getattr(settings, 'GOOGLE_CLIENT_ID', '')), **extra}
+
+
 class LoginView(View):
 
     def get(self, request):
@@ -82,7 +93,7 @@ class LoginView(View):
         if r: return r
         if request.user.is_authenticated:
             return redirect("orgs:list")
-        return render(request, "pages/auth/login.html")
+        return render(request, "pages/auth/login.html", _auth_ctx())
 
     def post(self, request):
         hx       = htmx(request)
@@ -91,8 +102,8 @@ class LoginView(View):
 
         def fail():
             if hx:
-                return HttpResponse(render_component(request, "components.auth.login-form", {"data": request.POST}))
-            return render(request, "pages/auth/login.html", {"data": request.POST})
+                return HttpResponse(render_component(request, "features.auth.login-form", {"data": request.POST}))
+            return render(request, "pages/auth/login.html", _auth_ctx(data=request.POST))
 
         if not email or not password:
             messages.error(request, "All fields are required")
@@ -112,7 +123,7 @@ class SignupView(View):
         if r: return r
         if request.user.is_authenticated:
             return redirect("orgs:list")
-        return render(request, "pages/auth/signup.html")
+        return render(request, "pages/auth/signup.html", _auth_ctx())
 
     def post(self, request):
         hx        = htmx(request)
@@ -122,8 +133,8 @@ class SignupView(View):
 
         def fail():
             if hx:
-                return HttpResponse(render_component(request, "components.auth.signup-form", {"data": request.POST}))
-            return render(request, "pages/auth/signup.html", {"data": request.POST})
+                return HttpResponse(render_component(request, "features.auth.signup-form", {"data": request.POST}))
+            return render(request, "pages/auth/signup.html", _auth_ctx(data=request.POST))
 
         if not email or not password or not password1:
             messages.error(request, "All fields are required")

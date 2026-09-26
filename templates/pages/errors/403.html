@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block body %}
+<c-layouts.auth-shell title="You do not have access" subtitle="Ask the owner of this workspace to add you, then try again.">
+  <c-primitives.button href="/" variant="primary" class="h-9 w-full">Go to Home</c-primitives.button>
+</c-layouts.auth-shell>
+{% endblock %}

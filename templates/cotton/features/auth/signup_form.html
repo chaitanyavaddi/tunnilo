@@ -1,0 +1,11 @@
+<c-vars :data="None" />
+<form method="post" action="{% url 'auth_signup' %}" class="flex flex-col gap-3"
+      hx-post="{% url 'auth_signup' %}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <c-components.common.messages />
+  <c-features.auth.field label="Email" name="email" type="email" value="{{ data.email|default:'' }}"
+                         placeholder="you@company.com" :autofocus="True" />
+  <c-features.auth.field label="Password" name="password" type="password" placeholder="At least 8 characters" />
+  <c-features.auth.field label="Confirm password" name="password1" type="password" placeholder="Type it again" />
+  <c-primitives.button type="submit" variant="primary" class="h-9 w-full">Create account</c-primitives.button>
+</form>

@@ -1,0 +1,13 @@
+<c-vars :data="None" />
+<form method="post" action="{% url 'auth_login' %}" class="flex flex-col gap-3"
+      hx-post="{% url 'auth_login' %}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <c-components.common.messages />
+  <c-features.auth.field label="Email" name="email" type="email" value="{{ data.email|default:'' }}"
+                         placeholder="you@company.com" :autofocus="True" />
+  <c-features.auth.field label="Password" name="password" type="password" placeholder="Your password" />
+  <div class="flex justify-end">
+    <a href="{% url 'auth_forgot_password' %}" class="text-small text-primary no-underline hover:underline">Forgot password?</a>
+  </div>
+  <c-primitives.button type="submit" variant="primary" class="h-9 w-full">Sign in</c-primitives.button>
+</form>

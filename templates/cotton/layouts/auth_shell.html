@@ -1,0 +1,19 @@
+<c-vars title="" subtitle="" />
+{% comment %}
+Signed-out pages: one card, centred on the plum frame.
+
+No board draws this — the design handoff covers the app, not the way in. So
+it is built from the same tokens and the same primitives as everything else
+(PORT_PLAN.md 2.3): the frame colour, the 14px panel radius, one filled
+primary, sentence-case copy.
+{% endcomment %}
+<div class="flex min-h-screen items-center justify-center bg-frame p-6">
+  <div class="flex w-full max-w-[400px] flex-col gap-5 rounded-panel bg-surface px-7 py-8">
+    <div class="flex flex-col items-center gap-2 text-center">
+      <c-primitives.agent-mark size="44" />
+      <h1 class="m-0 mt-1 text-title text-ink">{{ title }}</h1>
+      {% if subtitle %}<p class="m-0 text-small text-muted">{{ subtitle }}</p>{% endif %}
+    </div>
+    {{ slot }}
+  </div>
+</div>

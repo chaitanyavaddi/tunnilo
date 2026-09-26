@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<c-layouts.auth-shell title="Welcome back" subtitle="Sign in to your workspace">
+  {% if google_enabled %}
+    <c-features.auth.google-button />
+    <c-features.auth.divider />
+  {% endif %}
+  <c-features.auth.login-form :data="data" />
+  <p class="m-0 text-center text-small text-muted">
+    No account yet? <a href="{% url 'auth_signup' %}" class="font-medium text-primary no-underline hover:underline">Sign up</a>
+  </p>
+</c-layouts.auth-shell>
+{% endblock %}
