@@ -2,9 +2,9 @@
   "name": "tunnel",
   "private": true,
   "scripts": {
-    "build:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css",
-    "watch:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch",
-    "build:css:prod": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify"
+    "build:css": "tailwindcss -i ./static/css/app.css -o ./static/css/output.css",
+    "watch:css": "tailwindcss -i ./static/css/app.css -o ./static/css/output.css --watch",
+    "build:css:prod": "tailwindcss -i ./static/css/app.css -o ./static/css/output.css --minify"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.3",

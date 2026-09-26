@@ -1,34 +1,34 @@
 from django.conf import settings
 
-DEFAULT_PRIMARY    = '#a03e10'
-DEFAULT_SOFT       = '#c58e7c'
-DEFAULT_SECONDARY  = '#101D4A'
-DEFAULT_BACKGROUND = '#f6f2ea'
-
 
 def brand(request):
-    """The org's four brand colours (primary / soft / secondary / background),
-    each falling back to the project-wide default. These drive the CSS custom
-    properties injected by the shell layouts, so re-tinting the whole app for a
-    tenant is just these four values.
+    """The seven themeable colour tokens, per request.
 
-    Primary and soft are separate on purpose: primary carries the actions and
-    soft carries the tinted surfaces underneath them. Deriving one from the
-    other would force a mid-tone that is too weak for a button and too strong
-    for the chip behind it."""
+    base.html emits these as --brand-* custom properties; static/css/app.css
+    reads each one through `var(--brand-x, <token>)`, so an org that has set
+    nothing renders the palette and an org that has set something renders
+    that. No other token is exposed: ivory, amber and the neutrals are
+    semantic, not brand (see docs/design/DECISIONS.md section 9), and a tenant
+    that could recolour ivory would break the one thing ivory means.
+
+    Org settings does not exist yet, so today every value comes from settings.
+    When it does, this is the only place that has to learn about the column —
+    the CSS is already wired.
+    """
     org = getattr(request, 'org', None)
 
-    def pick(field, setting, default):
-        value = getattr(org, field, '') if org else ''
-        return value or getattr(settings, setting, default)
+    values = {}
+    for name, setting in settings.BRAND_TOKENS:
+        # An org override will live on the Organization row; until that column
+        # exists, getattr simply misses and the setting wins.
+        column = 'brand_' + name.replace('-', '_')
+        override = getattr(org, column, '') if org is not None else ''
+        values[name] = override or getattr(settings, setting, '')
 
     return {
-        'brand_primary':    pick('brand_primary',    'BRAND_PRIMARY',    DEFAULT_PRIMARY),
-        'brand_soft':       pick('brand_soft',       'BRAND_SOFT',       DEFAULT_SOFT),
-        'brand_secondary':  pick('brand_secondary',  'BRAND_SECONDARY',  DEFAULT_SECONDARY),
-        'brand_background': pick('brand_background', 'BRAND_BACKGROUND', DEFAULT_BACKGROUND),
-        'brand_font_url':    getattr(settings, 'BRAND_FONT_URL',    ''),
-        'brand_font_family': getattr(settings, 'BRAND_FONT_FAMILY', "'Inter', system-ui, sans-serif"),
+        'brand_tokens': values,
+        'brand_font_url': getattr(settings, 'BRAND_FONT_URL', ''),
+        'brand_font_family': getattr(settings, 'BRAND_FONT_FAMILY', ''),
     }
 
 

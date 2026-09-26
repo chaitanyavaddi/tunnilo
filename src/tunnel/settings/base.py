@@ -321,19 +321,52 @@ BUNNY_ACCESS_KEY       = env("BUNNY_ACCESS_KEY")
 BUNNY_CDN_BASE         = env("BUNNY_CDN_BASE")
 
 # ── Brand colours ────────────────────────────────────────────────────
-# Three visible hues over white, plus the dark end; each is overridable
-# per-org in dashboard settings.
-# BRAND_PRIMARY    = "#a03e10"   # actions: buttons, toggles, active nav, sent bubbles
-BRAND_PRIMARY    = "#3F212D"
-BRAND_SOFT       = "#c58e7c"   # the tint under them: borders, chips, avatar tiles
-BRAND_SECONDARY  = "#101D4A"   # deep neutral — headings and the greyscale
-BRAND_BACKGROUND = "#f6f2ea"   # page background + nav icon tiles
+# The seven themeable tokens, defaulting to the plum palette in
+# static/css/tokens.css. These are the ONLY colours an organization will ever
+# be able to change; everything else in tokens.css is fixed.
+#
+# What is deliberately not here: ivory (#FFFFF3) and amber (#9A6B12). Those
+# are not brand colours — ivory means "Tunnilo proposes, you decide" and amber
+# means "something is wrong", and a tenant that recoloured either would break
+# the one thing those tints are for. Same for the neutrals and the status
+# colours. See docs/design/DECISIONS.md section 9.
+#
+# Org settings is not built yet. When it is, it writes these seven and nothing
+# more: tokens.css already reads each through a var() with the token as
+# fallback, so there is no CSS to change when that lands.
+BRAND_FRAME             = "#4E2A47"   # the plum frame the whole app sits in
+BRAND_ON_FRAME          = "#E8DAE3"   # rail icons and labels on that frame
+BRAND_PRIMARY           = "#6D3B60"   # actions: the one filled button, active nav
+BRAND_PRIMARY_HOVER     = "#532B49"
+BRAND_ACCENT            = "#9C5A87"   # workspace tile, badges, the agent mark
+BRAND_ACCENT_SOFT       = "#F3E6EF"   # "where you are": selection, active rows
+BRAND_ACCENT_SOFT_BORDER = "#EBDCE6"
+
+# The ordered list the brand context processor and the org settings form both
+# read, so neither can drift from the other.
+BRAND_TOKENS = (
+    ("frame",             "BRAND_FRAME"),
+    ("on-frame",          "BRAND_ON_FRAME"),
+    ("primary",           "BRAND_PRIMARY"),
+    ("primary-hover",     "BRAND_PRIMARY_HOVER"),
+    ("accent",            "BRAND_ACCENT"),
+    ("accent-soft",       "BRAND_ACCENT_SOFT"),
+    ("accent-soft-border", "BRAND_ACCENT_SOFT_BORDER"),
+)
 
 # ── Brand fonts ──────────────────────────────────────────────────────
 # Paste any Google Fonts (or other) URL here — it will be loaded in every page.
 # BRAND_FONT_FAMILY must match the font-family name(s) in that URL.
-BRAND_FONT_URL    = "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
-BRAND_FONT_FAMILY = "'Geist', ui-sans-serif, system-ui, sans-serif"
+BRAND_FONT_URL    = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+BRAND_FONT_FAMILY = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
+
+# ── Feature flags ────────────────────────────────────────────────────
+# The keep-current loop (DECISIONS section 12): Tunnilo drafts operation
+# updates from real work and the owner approves them. The models and the
+# review flow are built; the entry points stay hidden until this is on.
+FEATURES = {
+    "keep_current_loop": False,
+}
 
 CLOUDFLARE_API_TOKEN = env("CLOUDFLARE_API_TOKEN")
 CLOUDFLARE_ZONE_ID   = env("CLOUDFLARE_ZONE_ID")

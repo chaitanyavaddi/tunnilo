@@ -1,0 +1,61 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title|default:"Tunnilo" }}{% endblock %}{% if request.org %} · {{ request.org.name }}{% endif %}</title>
+
+  {% if request.org and request.org.avatar %}
+    <link rel="icon" type="image/png" href="{{ request.org.avatar }}">
+  {% else %}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?c={{ brand_tokens.primary|urlencode }}">
+  {% endif %}
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {% if brand_font_url %}<link rel="stylesheet" href="{{ brand_font_url }}">{% endif %}
+
+  {% comment %}
+  The seven themeable tokens, per request (core.context_processors.brand).
+  static/css/app.css reads each through `var(--brand-x, <palette value>)`, so
+  this block is an override and never a requirement — the app renders
+  correctly with it absent, which is what makes the stylesheet cacheable and
+  org settings a later, additive change rather than a CSS rewrite.
+  {% endcomment %}
+  <style>:root{
+    {% for name, value in brand_tokens.items %}--brand-{{ name }}:{{ value }};{% endfor %}
+    {% if brand_font_family %}--font-sans:{{ brand_font_family }};{% endif %}
+  }</style>
+
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+
+  {% comment %}
+  htmx 4, pinned to an exact version and never an unversioned CDN URL: npm's
+  `latest` tag still points at 2.x until 2027, so a floating URL would
+  silently serve a different major.
+
+  hx-sse streams the chat (Content-Type: text/event-stream on a normal
+  hx-post). hx-live is the whole of our client-side state — `hx-live:<attr>`
+  bindings and `hx-on:` expressions read and write data-* attributes, classes
+  and properties. There is no second framework on the page: every tab, menu,
+  dropdown and modal below is the element's own state or a data-* attribute
+  one expression away from it. See PORT_PLAN.md section 2.1 — this is a
+  deliberate amendment to FRONTEND.md rule 7, which specifies Alpine.
+  {% endcomment %}
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-sse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-live.min.js"></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+
+  {% comment %}
+  For the one page that needs an asset nobody else does — the operation
+  editor pulls in a rich-text editor, and loading that everywhere to avoid
+  this block would be the worse trade.
+  {% endcomment %}
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-frame font-sans text-body text-text antialiased">
+  {% block body %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

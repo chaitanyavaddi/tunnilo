@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./components.css";
+
+/* Tailwind v4 finds its own sources by walking up from this file, but this
+   file lives in static/ and the templates it has to scan do not. Explicit. */
+@source "../../templates";
+@source "../../src";
+
+/* The design tokens, from docs/design/tailwind-theme.css.
+ *
+ * Seven of the colours read through a --brand-* variable with the palette
+ * value as the fallback. base.html emits a --brand-* block per request
+ * (core.context_processors.brand); with nothing set, the fallback is the
+ * palette. That indirection is the entire org-theming hook — when org
+ * settings is built it writes those seven values and no CSS changes.
+ *
+ * Nothing else here is themeable. Ivory is "Tunnilo proposes, you decide",
+ * amber is "something is wrong", light plum is "where you are", and
+ * DECISIONS section 9 says those three tints are never swapped.
+ */
+@theme {
+  /* themeable seven */
+  --color-frame: var(--brand-frame, #4E2A47);
+  --color-on-frame: var(--brand-on-frame, #E8DAE3);
+  --color-primary: var(--brand-primary, #6D3B60);
+  --color-primary-hover: var(--brand-primary-hover, #532B49);
+  --color-accent: var(--brand-accent, #9C5A87);
+  --color-accent-soft: var(--brand-accent-soft, #F3E6EF);
+  --color-accent-soft-border: var(--brand-accent-soft-border, #EBDCE6);
+
+  /* fixed */
+  --color-on-frame-tile: rgba(255,255,255,0.12);
+  --color-on-frame-active: rgba(255,255,255,0.14);
+  --color-ink: #1C1917;
+  --color-text: #292524;
+  --color-muted: #67615C;
+  --color-faint: #A8A29E;
+  --color-separator: #B8B3AE;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #FAFAF9;
+  --color-surface-muted: #F1F0EE;
+  --color-page: #F5F5F4;
+  --color-ivory: #FFFFF3;
+  --color-ivory-border: #ECEAD2;
+  --color-border: #E7E5E3;
+  --color-track: #ECEAE7;
+  --color-online: #3FA36B;
+  --color-new-dot: #F3B7D9;
+  --color-amber: #9A6B12;
+  --color-amber-soft: #FFF1D6;
+  --color-success: #2C6E48;
+  --color-success-soft: #E6F2EA;
+  --color-danger: #B42318;
+  --color-danger-soft: #FBEAEA;
+  --color-status-done: #3FA36B;
+  --color-status-failed: #C2413A;
+  --color-status-need-human: #B7791F;
+
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --text-title: 20px; --text-title--line-height: 28px; --text-title--font-weight: 600;
+  --text-metric: 20px; --text-metric--line-height: 24px;
+  --text-heading: 14px; --text-heading--line-height: 20px;
+  --text-body: 13px; --text-body--line-height: 20px;
+  --text-small: 12px; --text-small--line-height: 18px;
+  --text-label: 11px; --text-label--line-height: 16px; --text-label--letter-spacing: 0.06em;
+
+  --radius-chip: 5px; --radius-pill: 6px; --radius-control: 8px;
+  --radius-card: 10px; --radius-tile: 12px; --radius-panel: 14px;
+
+  /* The spacing scale is 4px-based, so p-5 is the boards' 20px and px-6
+     their 24px. The page padding rule in FRONTEND.md ("20px 24px") is
+     py-5 px-6 — not an arbitrary value. */
+  --spacing: 4px;
+}

@@ -1,0 +1,32 @@
+/* Shell measurements — the part of docs/design/tokens.css that Tailwind has no
+ * concept of.
+ *
+ * Colors, type scale, radii and spacing are NOT here: they live in the
+ * @theme block in app.css, because Tailwind v4 generates the utilities from
+ * that block and also emits every one of its variables into :root. Defining
+ * them in both files would be two sources of truth for one hex.
+ *
+ * These are fixed widths and heights the boards specify exactly, used from
+ * components.css and from arbitrary values where a utility would be a lie
+ * (w-[--rail-w] reads better than w-16 when the board says 64px because the
+ * rail is 64px, not because 64px is four spacing units).
+ */
+:root {
+  --rail-w: 64px;
+  --sidebar-w: 228px;
+  --topbar-h: 58px;
+  --frame-pad: 10px;
+
+  /* Right pane widths. DECISIONS section 11: 380 default, 440 on Agent
+     details, 420 on Tasks, 320 on Routines. */
+  --pane-w: 380px;
+  --pane-w-agent: 440px;
+  --pane-w-task: 420px;
+  --pane-w-routine: 320px;
+
+  /* Table metrics. 48px card header, 34px column header, 52px rows. */
+  --row-h: 52px;
+  --table-head-h: 34px;
+  --card-head-h: 48px;
+  --nav-row-h: 30px;
+}
