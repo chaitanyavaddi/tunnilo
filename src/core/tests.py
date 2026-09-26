@@ -113,3 +113,31 @@ class EveryPageRendersTheShell(TestCase):
         for pane in ('chat', 'activity', 'nonsense'):
             with self.subTest(pane=pane):
                 self.assertEqual(self.get(f'/tasks/{task.ref}/', pane=pane).status_code, 200)
+
+
+class EveryPermissionExists(TestCase):
+    """A view may not ask for a permission nobody defined.
+
+    `rules` denies an unknown permission rather than raising, so a typo is a
+    silent 403 on exactly the paths a GET-only smoke test never touches. This
+    shipped once: the agent page asked for `agents.change_agent` (Django's
+    default naming) where the rules define `agents.edit_agent`, and every
+    write on that page — autosave, publish, add operation, delete — was
+    refused while every page still rendered.
+    """
+
+    def test_no_view_asks_for_a_permission_that_does_not_exist(self):
+        import pathlib
+        import re
+
+        import rules
+
+        root = pathlib.Path(__file__).resolve().parent.parent
+        asked = {}
+        for path in root.rglob('views.py'):
+            for match in re.finditer(r"permission_required\s*=\s*'([^']+)'", path.read_text()):
+                asked.setdefault(match.group(1), []).append(path.relative_to(root))
+
+        known = set(rules.permissions.permissions)
+        missing = {name: files for name, files in asked.items() if name not in known}
+        self.assertEqual(missing, {}, f'permissions asked for but never defined: {missing}')

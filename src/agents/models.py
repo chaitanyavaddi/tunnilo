@@ -11,10 +11,13 @@ place to write instructions. Collaboration is task-specific instead: a task
 names the agents it needs and carries its own coordination notes, and a
 routine step names exactly one agent.
 """
-from django.db import models
 from django.conf import settings
+from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 from core.models import BaseModel
+from skills.models import Skill
 
 
 def default_llm_model():
@@ -251,6 +254,21 @@ class Operation(BaseModel):
     def instructions(self) -> str:
         """What a prompt is given — always the markdown, never the HTML."""
         return self.skill.markdown_body
+
+
+@receiver(post_delete, sender=Operation)
+def _delete_orphaned_skill(sender, instance, **kwargs):
+    """An operation's skill goes with it, however the operation went.
+
+    OperationService.delete did this itself, which covered the one path a
+    person clicks. It did not cover the others: deleting an AGENT cascades to
+    its operations without touching the service, and the skills were left
+    behind. Because a skill's slug is derived from the agent's, re-creating an
+    agent with the same name then failed outright on a unique constraint —
+    "add operation" 500'd on a fresh agent, which is as early as a bug can bite.
+    """
+    if instance.skill_id:
+        Skill.objects.filter(pk=instance.skill_id).delete()
 
 
 class OperationTool(models.Model):

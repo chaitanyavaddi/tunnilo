@@ -80,6 +80,10 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'runs': _recent_runs(agent),
             'models': available_models(),
             'model_label': _model_label(agent.llm_model),
+            'model_options': [{'value': m, 'label': _model_label(m)} for m in available_models()],
+            'visibility_options': _choices(Agent.Visibility),
+            'approval_options': _choices(Agent.Approvals),
+            'on_off': [{'value': 'true', 'label': 'On'}, {'value': 'false', 'label': 'Off'}],
             # The Test chat tab needs somewhere to send to. Only opened when
             # that tab is actually showing, so merely looking at an agent's
             # config does not create a conversation nobody had.
@@ -91,6 +95,11 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
 # Words that are initialisms, not words. Without this "gpt-4o" reads back as
 # "Gpt 4o", which looks like a typo in a dropdown somebody is choosing from.
 _ACRONYMS = {'gpt', 'ai', 'llm', 'xai', 'o1', 'o3', 'r1'}
+
+
+def _choices(enum) -> list:
+    """A TextChoices as the dropdown's options — value posted, label shown."""
+    return [{'value': value, 'label': label} for value, label in enum.choices]
 
 
 def _model_label(model_id: str) -> str:
@@ -200,21 +209,20 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
 class OperationAutosaveView(AgentPermissionRequiredMixin, View):
     """One field of an operation, saved on blur. Same contract as the agent
     config pane's — the field posts itself and only the save state swaps."""
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug, operation_slug):
         operation = OperationService.open(self.agent, operation_slug)
         if operation is None:
             raise Http404('No such operation')
-        field = request.POST.get('field', '')
-        value = request.POST.get('value', '')
-        if field == 'name':
-            OperationService.autosave(operation, name=value)
-        elif field == 'description':
-            OperationService.autosave(operation, description=value)
-        elif field == 'body_html':
-            OperationService.autosave(operation, body_html=value)
-        return render(request, PARTIAL_CONFIG_FIELD, {'field': field, 'saved': True})
+        # Whichever control posted. Its `name` is the field, the same way the
+        # agent config pane works — no separate "field" parameter to keep in
+        # step with the markup.
+        saved = [f for f in ('name', 'description', 'body_html') if f in request.POST]
+        if saved:
+            OperationService.autosave(operation, **{f: request.POST[f] for f in saved})
+        return render(request, PARTIAL_CONFIG_FIELD,
+                      {'field': saved[0] if saved else '', 'saved': bool(saved)})
 
 
 class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):
@@ -224,13 +232,20 @@ class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):
     re-renders on every keystroke steals the caret from whatever you are
     typing in next.
     """
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
-        field = request.POST.get('field', '')
-        agent = AgentService.autosave(self.agent, field, request.POST.get('value'))
+        # Whichever allowlisted field the request carries. htmx sends exactly
+        # the control that changed, so its `name` IS the field — no separate
+        # "field" parameter to keep in step with the markup, which is the
+        # arrangement that silently saved nothing.
+        agent, saved = self.agent, []
+        for field in AgentService.config_fields():
+            if field in request.POST:
+                agent = AgentService.autosave(agent, field, request.POST[field])
+                saved.append(field)
         return render(request, PARTIAL_CONFIG_FIELD, {
-            'agent': agent, 'field': field, 'saved': True,
+            'agent': agent, 'field': saved[0] if saved else '', 'saved': bool(saved),
         })
 
 
@@ -238,7 +253,7 @@ class AgentPublishView(AgentPermissionRequiredMixin, View):
     """The one primary action on the page. Publishing makes the agent
     available in its Slack channels; unpublishing returns it to draft. The
     test chat works in both states (DECISIONS section 5)."""
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         agent = self.agent
@@ -279,7 +294,7 @@ def _folder_from(request, team):
 
 
 class AgentMoveView(AgentPermissionRequiredMixin, View):
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         AgentService.move(self.agent, _folder_from(request, self.agent.team))
@@ -323,7 +338,7 @@ def _own_folder(request, folder_id):
 # ── Operations ───────────────────────────────────────────────────────
 
 class OperationCreateView(AgentPermissionRequiredMixin, View):
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         operation = OperationService.create(self.agent, request.user)
@@ -334,7 +349,7 @@ class OperationCreateView(AgentPermissionRequiredMixin, View):
 class OperationToggleView(AgentPermissionRequiredMixin, View):
     """Turning an operation off is not an everyday action, so it lives in the
     row's three-dot menu rather than as an inline switch (DECISIONS 4)."""
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         operation = OperationService.open(self.agent, request.POST.get('slug', ''))
@@ -345,7 +360,7 @@ class OperationToggleView(AgentPermissionRequiredMixin, View):
 
 
 class OperationDeleteView(AgentPermissionRequiredMixin, View):
-    permission_required = 'agents.change_agent'
+    permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         operation = OperationService.open(self.agent, request.POST.get('slug', ''))

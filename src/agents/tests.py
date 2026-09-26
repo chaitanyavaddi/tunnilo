@@ -58,13 +58,31 @@ class OperationsAreTheWholeSurface(AgentFixture):
         OperationService.delete(op)
         self.assertFalse(Skill.objects.filter(pk=skill_id).exists())
 
-    def test_renaming_an_operation_moves_its_url(self):
-        """An operation's slug is only ever a `?op=` scoped to one agent, so
-        freezing it would leave "Listicle" living at ?op=new-operation."""
+    def test_renaming_an_operation_leaves_its_url_alone(self):
+        """The slug is frozen, like every other slug in this codebase.
+
+        It used to follow the name, on the grounds that an operation's slug
+        was only ever a `?op=` and nothing linked to it. That stopped being
+        true when the operation editor became a page of its own: renaming
+        moved the URL out from under the editor you were typing in, so the
+        autosave 404'd on blur and the next keystroke was lost.
+        """
         op = OperationService.create(self.agent, self.user)
         OperationService.autosave(op, name='Landscape scan')
-        self.assertEqual(op.slug, 'landscape-scan')
-        self.assertEqual(OperationService.open(self.agent, 'landscape-scan'), op)
+
+        self.assertEqual(op.name, 'Landscape scan')
+        self.assertEqual(op.slug, 'new-operation')
+        self.assertEqual(OperationService.open(self.agent, 'new-operation'), op)
+
+    def test_deleting_an_agent_takes_its_operations_skills_with_it(self):
+        """Not only OperationService.delete. An agent delete cascades to its
+        operations without touching the service, and the skills used to be
+        left behind — which then broke "add operation" on a new agent of the
+        same name, on a unique constraint."""
+        op = OperationService.create(self.agent, self.user)
+        skill_id = op.skill_id
+        self.agent.delete()
+        self.assertFalse(Skill.objects.filter(pk=skill_id).exists())
 
     def test_two_operations_never_collide_on_one_agent(self):
         first = OperationService.create(self.agent, self.user)

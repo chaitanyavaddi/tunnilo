@@ -234,6 +234,17 @@ class AgentService:
     CONFIG_SWITCHES = ('direct_messages', 'reply_without_mention')
 
     @staticmethod
+    def config_fields() -> tuple:
+        """Every field the Config pane may write, in one place.
+
+        The pane sends a control's own `name`, so this list and the markup
+        agree by construction rather than by a "field" parameter somebody has
+        to remember to set.
+        """
+        return (*AgentService.CONFIG_FIELDS, *AgentService.CONFIG_CHOICES,
+                *AgentService.CONFIG_SWITCHES)
+
+    @staticmethod
     def autosave(agent, field: str, value):
         """One field, written on change or blur (DECISIONS section 5).
 

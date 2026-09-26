@@ -4,7 +4,14 @@
 <c-layouts.app-page active="" title="{{ team.name }}">
   <c-slot name="actions">
     <c-primitives.button href="{% url 'teams:edit' team.slug %}" icon="pencil">Edit</c-primitives.button>
-    <c-primitives.button variant="primary" href="{% url 'teams:set_current' team.slug %}">Switch to this team</c-primitives.button>
+    {% comment %}
+    A form, not a link. Switching team changes state, and SetCurrentTeamView
+    is POST-only — as an <a> this 405'd on click.
+    {% endcomment %}
+    <form method="post" action="{% url 'teams:set_current' team.slug %}">
+      {% csrf_token %}
+      <c-primitives.button variant="primary" type="submit">Switch to this team</c-primitives.button>
+    </form>
   </c-slot>
 
   <div class="flex items-center gap-3.5">

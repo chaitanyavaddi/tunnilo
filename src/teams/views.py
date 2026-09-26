@@ -33,6 +33,23 @@ class TeamListView(OrgMemberRequiredMixin, View):
         return render(request, TEMPLATE_LIST, {'teams': teams, 'my_team_ids': my_team_ids})
 
 
+def _form_ctx(team=None, data=None):
+    """The team form, filled from whichever source has it.
+
+    Resolved here rather than with a chain of `|default:` in the template: a
+    filter ARGUMENT that does not resolve raises, unlike a missing variable in
+    `{{ }}` (renders empty) or `{% if %}` (falsy). That asymmetry 500'd the
+    create page while the edit page rendered fine.
+    """
+    return {
+        'team': team,
+        'heading': f'Edit {team.name}' if team else 'New team',
+        'submit_label': 'Save' if team else 'Create team',
+        'name': getattr(data, 'name', '') or (team.name if team else ''),
+        'bio': getattr(data, 'bio', '') or (team.bio if team else ''),
+    }
+
+
 class TeamCreateView(PermissionRequiredMixin, View):
     permission_required = 'teams.create_team'
 
@@ -40,7 +57,7 @@ class TeamCreateView(PermissionRequiredMixin, View):
         return self.request.org
 
     def get(self, request):
-        return render(request, TEMPLATE_CREATE)
+        return render(request, TEMPLATE_CREATE, _form_ctx())
 
     def post(self, request):
         hx       = htmx(request)
@@ -48,7 +65,7 @@ class TeamCreateView(PermissionRequiredMixin, View):
         template = TEMPLATE_CREATE
 
         if not data.is_valid():
-            return render(request, template, {'data': data})
+            return render(request, template, _form_ctx(data=data))
 
         if TeamService.name_taken(request.org, data.name):
             messages.error(request, f'"{data.name}" already exists')
@@ -78,16 +95,12 @@ class TeamEditView(TeamPermissionRequiredMixin, View):
     permission_required = 'teams.edit_team'
 
     def get(self, request, team_slug):
-        return render(request, TEMPLATE_EDIT, {
-            'team': self.team, 'data': self.team, 'teams': TeamService.get_teams(request.org),
-        })
+        return render(request, TEMPLATE_EDIT, _form_ctx(self.team))
 
     def post(self, request, team_slug):
         data = TeamCreateSchema.from_post(request)
         if not data.is_valid():
-            return render(request, TEMPLATE_EDIT, {
-                'team': self.team, 'data': data, 'teams': TeamService.get_teams(request.org),
-            })
+            return render(request, TEMPLATE_EDIT, _form_ctx(self.team, data))
         TeamService.update_team(self.team, data)
         messages.success(request, 'Team updated')
         return redirect_to(request, _team_url(self.team))

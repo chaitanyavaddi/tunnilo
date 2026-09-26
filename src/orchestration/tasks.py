@@ -36,7 +36,7 @@ def advance_task(task_id: int):
 
 def _load(task_id: int):
     return TunnelTask.objects.filter(pk=task_id).select_related(
-        'org', 'agent', 'group', 'chat', 'requester').first()
+        'org', 'chat', 'requester').prefetch_related('task_agents__agent').first()
 
 
 def run_scheduled_task(task_id: int):

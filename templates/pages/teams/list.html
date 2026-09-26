@@ -22,7 +22,10 @@
           <span class="text-small text-muted">{{ team.agents.count }}</span>
           <c-components.common.menu label="Team actions">
             <c-components.common.menu-item icon="pencil" href="{% url 'teams:edit' team.slug %}">Edit</c-components.common.menu-item>
-            <c-components.common.menu-item icon="check" href="{% url 'teams:set_current' team.slug %}">Switch to this team</c-components.common.menu-item>
+            <form method="post" action="{% url 'teams:set_current' team.slug %}">
+              {% csrf_token %}
+              <c-components.common.menu-item icon="check" type="submit">Switch to this team</c-components.common.menu-item>
+            </form>
           </c-components.common.menu>
         </c-components.table.row>
       {% empty %}

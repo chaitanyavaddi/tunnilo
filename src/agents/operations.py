@@ -176,16 +176,17 @@ class OperationService:
         fields = ['updated_at']
         if name is not None and name.strip() and name.strip() != operation.name:
             operation.name = name.strip()[:200]
-            # The slug follows the name, unlike everywhere else in this
-            # codebase. An operation's slug is only ever a `?op=` scoped to one
-            # agent — nothing links to it and nothing attaches through it — so
-            # freezing it would buy nothing and leave "Listicle" living at
-            # ?op=new-operation forever.
-            operation.slug = AutoName.unique_slug(
-                slugify(operation.name) or 'operation',
-                Operation.objects.filter(agent=operation.agent)
-                .exclude(pk=operation.pk).values_list('slug', flat=True))
-            fields += ['name', 'slug']
+            # The slug does NOT follow the name. It used to, on the grounds
+            # that an operation's slug was only ever a `?op=` scoped to one
+            # agent and nothing linked to it.
+            #
+            # That stopped being true when the operation editor became a page
+            # of its own at /agents/<agent>/operations/<slug>/. Renaming then
+            # moved the URL out from under the editor you were typing in: the
+            # autosave 404'd on blur and the next keystroke was lost. A slug
+            # is frozen here for the same reason it is frozen everywhere else
+            # in this codebase — it is what links resolve through.
+            fields += ['name']
         if description is not None:
             operation.description = description.strip()[:500]
             fields.append('description')
@@ -251,11 +252,9 @@ class OperationService:
 
     @staticmethod
     def delete(operation):
-        """The skill goes with it. An instruction package that belongs to one
-        operation has nothing to be once that operation is gone."""
-        skill = operation.skill
+        """The skill goes with it — see the post_delete receiver on Operation,
+        which does that for every path, not only this one."""
         operation.delete()
-        skill.delete()
 
     # ── What the engine is handed ───────────────────────────────────
 

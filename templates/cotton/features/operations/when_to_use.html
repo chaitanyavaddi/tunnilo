@@ -1,4 +1,4 @@
-<c-vars :operation="None" />
+<c-vars :operation="None" save_url="" />
 {% comment %}
 The one line that decides whether this operation gets picked at all. Directly
 under the title because it is the field most likely to be left empty and the
@@ -11,7 +11,7 @@ is an operation the task manager cannot route to.
     <c-primitives.icon name="target" size="14" />When to use
   </span>
   <input name="description" value="{{ operation.description }}"
-         hx-trigger="blur, change" hx-vals='{"field": "description"}'
+         hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none"
          placeholder="One line, for example: when someone asks for an SEO audit of a page"
          class="min-w-0 border-0 bg-transparent p-0 font-sans text-body text-ink outline-0 placeholder:text-faint">
 </label>

@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 
+from orgs.models import Organization
 from provisioning.defaults import PlatformDefaults
 from provisioning.service import PlatformService
 from teams.models import Team
@@ -7,8 +8,8 @@ from teams.models import Team
 
 class Command(BaseCommand):
     help = ("Provision every org's platform defaults — the Task Manager, one "
-            "manager per team, their playbooks, the crew definitions and each "
-            "member's routing roster. Idempotent: safe to run on every deploy.")
+            "manager per team, their playbooks and the crew definitions. "
+            "Idempotent: safe to run on every deploy.")
 
     def add_arguments(self, parser):
         parser.add_argument('--org', dest='subdomain', default=None,
@@ -41,5 +42,4 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS(
                 f'{org.subdomain}: {len(agents)} platform agent(s), '
                 f'{len(crews)} crew definition(s)'
-                f'{" (restored)" if options["refresh_crews"] else ""}, '
-                f'{len(members)} routing roster(s)'))
+                f'{" (restored)" if options["refresh_crews"] else ""}'))

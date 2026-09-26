@@ -41,15 +41,22 @@
     </c-layouts.topbar>
 
     <div class="flex min-h-0 flex-1">
-      <form class="flex min-w-0 flex-1 flex-col"
-            hx-post="{% url 'agents:operation_save' agent.slug operation.slug %}"
-            hx-swap="none">
-        {% csrf_token %}
+      {% comment %}
+      No <form>. Each control posts itself, for the same reason the agent
+      config pane does: with hx-post on a wrapper, the wrapper is the
+      requesting element, so hx-vals on a child never applies and the save
+      cannot say what changed.
+      {% endcomment %}
+      {% url 'agents:operation_save' agent.slug operation.slug as save_url %}
+      <div class="flex min-w-0 flex-1 flex-col">
         <c-features.operations.editor-header :operation="operation" :agent="agent"
                                              :position="position" :total="total"
-                                             :prev="prev" :next="next" />
-        <c-features.operations.instructions-editor :operation="operation" :references="references" />
-      </form>
+                                             :prev="prev" :next="next"
+                                             save_url="{{ save_url }}" />
+        <c-features.operations.instructions-editor :operation="operation"
+                                                   :references="references"
+                                                   save_url="{{ save_url }}" />
+      </div>
 
       <c-features.operations.operation-pane :operation="operation" :tools="tools"
                                             :knowledge="knowledge" :checks="checks"

@@ -1,11 +1,21 @@
-<c-vars label="" icon="" name="" value="" rows="3" />
+<c-vars label="" icon="" name="" value="" rows="3" save_url="" />
 {% comment %}
 Same 164px grid as prop_row, but top-aligned — a three-line textarea beside a
 vertically-centred label reads as misaligned even when it is not.
+
+`save_url` is an explicit prop rather than {{ attrs }} forwarding. Cotton does
+not chain attrs into a nested component: `<c-primitives.textarea {{ attrs }}>`
+renders the literal string "{{ attrs }}" into the tag, so the autosave
+attributes never reached the control and the field silently never saved.
 {% endcomment %}
-<div class="grid items-start py-[3px]" style="grid-template-columns: 164px minmax(0, 1fr)" {{ attrs }}>
+<div class="grid items-start py-[3px]" style="grid-template-columns: 164px minmax(0, 1fr)">
   <span class="flex h-[30px] items-center gap-2 text-small text-muted">
     {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}
   </span>
-  <c-primitives.textarea name="{{ name }}" value="{{ value }}" rows="{{ rows }}" label="{{ label }}" />
+  {% if save_url %}
+    <c-primitives.textarea name="{{ name }}" value="{{ value }}" rows="{{ rows }}" label="{{ label }}"
+                           hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none" />
+  {% else %}
+    <c-primitives.textarea name="{{ name }}" value="{{ value }}" rows="{{ rows }}" label="{{ label }}" />
+  {% endif %}
 </div>

@@ -1,4 +1,4 @@
-<c-vars :operation="None" :agent="None" :position="1" :total="1" :prev="None" :next="None" />
+<c-vars :operation="None" :agent="None" :position="1" :total="1" :prev="None" :next="None" save_url="" />
 {% comment %}
 Inline-editable name, the operation's own On/Off, and prev/next with "N of M".
 
@@ -10,8 +10,8 @@ answering in Slack (DECISIONS section 6).
   <div class="flex items-center gap-2.5">
     <label class="flex h-9 items-center gap-2">
       <span class="sr-only">Operation name</span>
-      <input value="{{ operation.name }}" placeholder="Name this operation"
-             name="name" hx-trigger="blur, change" hx-vals='{"field": "name"}'
+      <input value="{{ operation.name }}" placeholder="Name this operation" name="name"
+             hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none"
              class="w-[260px] border-0 bg-transparent p-0 font-sans text-title font-semibold tracking-[-0.015em] text-ink outline-0 placeholder:text-faint">
       <c-primitives.icon name="pencil" size="14" class="text-faint" />
     </label>
@@ -40,5 +40,5 @@ answering in Slack (DECISIONS section 6).
     </div>
   </div>
 
-  <c-features.operations.when-to-use :operation="operation" />
+  <c-features.operations.when-to-use :operation="operation" save_url="{{ save_url }}" />
 </div>

@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% block title %}{% if team %}Edit team{% else %}New team{% endif %}{% endblock %}
 {% block body %}
-<c-layouts.app-page active="" title="{% if team %}{{ team.name }}{% else %}New team{% endif %}">
+<c-layouts.app-page active="" title="{{ heading }}">
   <form method="post" class="flex max-w-[560px] flex-col gap-4">
     {% csrf_token %}
     <c-components.common.messages />
-    <c-components.common.card title="{% if team %}Edit team{% else %}New team{% endif %}">
+    <c-components.common.card title="{{ heading }}">
       <div class="flex flex-col gap-3 px-4 pb-4">
         <label class="flex flex-col gap-1.5">
           <span class="text-small font-medium text-ink">Name</span>
-          <c-primitives.input name="name" value="{{ data.name|default:team.name|default:'' }}"
+          <c-primitives.input name="name" value="{{ name }}"
                               placeholder="Content Team" label="Name" soft="" />
         </label>
         <label class="flex flex-col gap-1.5">
           <span class="text-small font-medium text-ink">What this team is for</span>
-          <c-primitives.textarea name="bio" value="{{ data.bio|default:team.bio|default:'' }}" rows="3" soft=""
+          <c-primitives.textarea name="bio" value="{{ bio }}" rows="3" soft=""
             placeholder="One or two lines. The task manager reads this when deciding whether a request belongs here." />
         </label>
       </div>
     </c-components.common.card>
     <div class="flex justify-end gap-2">
       <c-primitives.button href="{% url 'teams:list' %}">Cancel</c-primitives.button>
-      <c-primitives.button variant="primary" type="submit">{% if team %}Save{% else %}Create team{% endif %}</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">{{ submit_label }}</c-primitives.button>
     </div>
   </form>
 </c-layouts.app-page>

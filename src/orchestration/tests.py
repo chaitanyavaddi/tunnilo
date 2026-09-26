@@ -229,3 +229,43 @@ def _say(task, text, kind=MessageKind.MESSAGE):
     return ChatMessage.objects.create(
         chat=task.chat, role=MessageRole.USER, kind=kind,
         content=text, user=task.requester)
+
+
+class TheWorkerPath(FlowFixture):
+    """`orchestration.tasks.advance_task` is what django-q actually calls.
+
+    Tested because nothing else reached it: every other test constructs a
+    FlowContext by hand and calls a step directly, so a stale query in the
+    loader ran only on a worker — where the failure is a line in a log nobody
+    is tailing, not a red test. It shipped exactly that way: the loader still
+    asked for select_related('agent', 'group') after those fields were
+    replaced, so every task sat In Queue forever and the agent never answered.
+    """
+
+    def test_a_task_with_an_agent_is_loaded_and_advanced(self):
+        from orchestration.tasks import advance_task
+
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+
+        with patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
+                   return_value=_outcome('Here is what happened.')) as kickoff:
+            advance_task(task.pk)
+
+        self.assertTrue(kickoff.called, 'the worker never reached the execution crew')
+        task.refresh_from_db()
+        self.assertTrue(
+            task.chat.messages.filter(role='assistant').exists(),
+            'the agent did not answer in the task it was assigned to')
+
+    def test_an_unrouted_task_reaches_routing_from_the_worker(self):
+        from orchestration.tasks import advance_task
+
+        task = self.ticket()
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
+                   return_value=_outcome(
+                       '{"target": "agents", "ids": [%d], "reasoning": "Theirs."}' % self.agent.pk)):
+            advance_task(task.pk)
+
+        task.refresh_from_db()
+        self.assertEqual(task.assigned_agents, [self.agent])

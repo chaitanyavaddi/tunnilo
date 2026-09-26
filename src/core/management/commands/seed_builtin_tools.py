@@ -3,7 +3,7 @@
     ./manage.py seed_builtin_tools --org tunnel --root handbook
 
 Tool rows are normally created by users, but a builtin has to match a slug the
-registry knows (engine.crewai_tools.BUILTINS) — a hand-typed one silently does
+registry knows (engine.crewai_tools.BY_SLUG) — a hand-typed one silently does
 nothing. This creates them correctly and is safe to re-run.
 
 The `--root` is a key from settings.AGENT_FILE_TOOL_ROOTS, never a path: see
@@ -11,7 +11,7 @@ engine/tools/files.py for why that direction of control matters.
 """
 from django.core.management.base import BaseCommand, CommandError
 
-from engine.crewai_tools import BUILTINS
+from engine.crewai_tools import BY_SLUG
 from engine.crewai_tools.files import configured_roots
 
 
@@ -24,7 +24,7 @@ class Command(BaseCommand):
         parser.add_argument('--root', default='',
                             help='Key from AGENT_FILE_TOOL_ROOTS for file tools.')
         parser.add_argument('--only', nargs='*', default=None,
-                            help=f'Limit to these slugs. Available: {", ".join(BUILTINS)}')
+                            help=f'Limit to these slugs. Available: {", ".join(BY_SLUG)}')
 
     def handle(self, *args, **options):
         from orgs.models import Organization
@@ -48,19 +48,20 @@ class Command(BaseCommand):
                 'but stay inert until you configure a root.'
             ))
 
-        wanted = options['only'] or list(BUILTINS)
+        wanted = options['only'] or list(BY_SLUG)
         for slug in wanted:
-            entry = BUILTINS.get(slug)
+            entry = BY_SLUG.get(slug)
             if entry is None:
                 raise CommandError(f'Unknown builtin {slug!r}')
-            _, label, help_text = entry
+            # catalogue.Entry is a dataclass, not the 3-tuple this command
+            # was written against.
 
             config = {'root': root} if root else {}
             tool, created = Tool.objects.update_or_create(
                 org=org, slug=slug,
                 defaults={
-                    'name': label,
-                    'description': help_text.split('config:')[0].strip(),
+                    'name': entry.label,
+                    'description': entry.blurb,
                     'kind': Tool.Kind.BUILTIN,
                     'config': config,
                     'is_active': True,
