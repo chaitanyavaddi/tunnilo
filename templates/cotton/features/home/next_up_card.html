@@ -1,0 +1,29 @@
+<c-vars :items="[]" />
+{% comment %}
+The single most important thing waiting — an approval, or a task the manager
+could not place.
+
+Hidden entirely when nothing is waiting (DECISIONS section 10). A "Next up"
+card reading "nothing" is a card that trains people to skip it.
+{% endcomment %}
+{% if items %}
+<c-components.common.card title="Waiting on you" count="{{ items|length }}">
+  <c-slot name="actions">
+    <a href="{% url 'tasks:board' %}" class="text-body font-medium text-primary no-underline hover:underline">All tasks →</a>
+  </c-slot>
+  <div class="flex flex-col gap-2 px-4 pb-4">
+    {% for item in items %}
+      <div class="flex items-center gap-3 rounded-card border border-ivory-border bg-ivory px-3.5 py-3">
+        <span class="flex size-[30px] shrink-0 items-center justify-center rounded-control border border-ivory-border bg-surface text-primary">
+          <c-primitives.icon name="{{ item.icon|default:'sparkles' }}" size="15" />
+        </span>
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="truncate text-body font-semibold text-ink">{{ item.title }}</span>
+          <span class="truncate text-small text-muted">{{ item.detail }}</span>
+        </span>
+        <c-primitives.button size="sm" href="{{ item.url }}">Open</c-primitives.button>
+      </div>
+    {% endfor %}
+  </div>
+</c-components.common.card>
+{% endif %}

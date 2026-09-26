@@ -33,24 +33,30 @@ class EventType(models.TextChoices):
     RUN_FAILED     = 'engine:run_failed',     'Run failed'
 
 
-# The glyph the activity feed draws for each event, by namespace then type.
+# The glyph the activity feed draws for each event.
+#
+# Names come from core.icons — the set lifted from the design boards — not
+# from Lucide. The old names here (circle-play, octagon-alert, users-round,
+# wrench) had no equivalent in the new set and rendered as empty circles,
+# which is the failure mode an icon lookup should never have: a missing glyph
+# looks like a bug in the data rather than in the mapping.
 EVENT_ICONS = {
     EventType.MESSAGE_ADDED:       'message-square',
-    EventType.MESSAGE_RECEIVED:    'plug',
+    EventType.MESSAGE_RECEIVED:    'at-sign',
     EventType.TEAM_CREATED:        'users',
-    EventType.TASK_CREATED:        'circle-play',
+    EventType.TASK_CREATED:        'plus',
     EventType.TASK_UPDATED:        'pencil',
-    EventType.TASK_DELETED:        'circle-stop',
+    EventType.TASK_DELETED:        'trash',
     EventType.TASK_ASSIGNED:       'bot',
-    EventType.TASK_STATUS_CHANGED: 'circle-check',
+    EventType.TASK_STATUS_CHANGED: 'check',
     EventType.TASK_SCHEDULED:      'calendar',
-    EventType.TASK_BLOCKED:        'octagon-alert',
-    EventType.CREW_STARTED:        'users-round',
-    EventType.CREW_FINISHED:       'users-round',
+    EventType.TASK_BLOCKED:        'alert',
+    EventType.CREW_STARTED:        'users',
+    EventType.CREW_FINISHED:       'users',
     EventType.AGENT_STARTED:       'bot',
     EventType.AGENT_FINISHED:      'bot',
-    EventType.TOOL_CALLED:         'wrench',
-    EventType.RUN_FAILED:          'circle-stop',
+    EventType.TOOL_CALLED:         'tool',
+    EventType.RUN_FAILED:          'alert',
 }
 
 DEFAULT_ICON = 'clock'

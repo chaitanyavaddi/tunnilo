@@ -19,7 +19,7 @@ from agents.mixins import AgentPermissionRequiredMixin
 from agents.models import Agent, AgentFolder
 from agents.operations import OperationService
 from agents.service import AgentService
-from core.mixins import OrgMemberRequiredMixin
+from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
 from teams.service import TeamService
 
@@ -27,17 +27,14 @@ PARTIAL_CONFIG_FIELD = 'partials/agents/_config_field.html'
 
 
 def _breadcrumbs(team, agent):
-    """Team › Agents › Folder › Agent. The folder crumb only appears when the
+    """Team › Agents › Folder › Agent. The folder rung only appears when the
     agent is in one — a breadcrumb with an empty rung is worse than a short
     one."""
-    crumbs = [
-        {'label': team.name if team else 'No team', 'url': reverse('dashboard_index')},
-        {'label': 'Agents', 'url': reverse('agents:list')},
-    ]
+    rest = [('Agents', reverse('agents:list'))]
     if agent.folder_id:
-        crumbs.append({'label': agent.folder.name, 'url': ''})
-    crumbs.append({'label': agent.name})
-    return crumbs
+        rest.append(agent.folder.name)
+    rest.append(agent.name)
+    return crumbs(team, *rest)
 
 
 class AgentWorkspaceView(OrgMemberRequiredMixin, View):
@@ -52,7 +49,7 @@ class AgentWorkspaceView(OrgMemberRequiredMixin, View):
             return redirect('agents:detail', agent_slug=agent.slug)
         return render(request, 'pages/agents/empty.html', {
             'title': 'Agents', 'active': 'agents', 'team': team,
-            'team_label': team.name if team else 'No team',
+            'crumbs': crumbs(team, 'Agents'),
         })
 
 

@@ -7,7 +7,7 @@ Routines destination needs to be real rather than a dead link.
 from django.shortcuts import render
 from django.views import View
 
-from core.mixins import OrgMemberRequiredMixin
+from core.mixins import OrgMemberRequiredMixin, crumbs
 from routines.service import RoutineService
 from teams.service import TeamService
 
@@ -24,7 +24,7 @@ class RoutineListView(OrgMemberRequiredMixin, View):
             'title': 'Routines',
             'active': 'routines',
             'team': team,
-            'team_label': team.name if team else 'No team',
+            'crumbs': crumbs(team, 'Routines'),
             'routines': routines,
             'routine': selected,
         })

@@ -14,7 +14,7 @@
 
   <c-slot name="main">
     <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="[{'label': team_label}, {'label': 'Routines'}]" />
+      <c-components.common.breadcrumb :crumbs="crumbs" />
       <c-slot name="right">
         <c-components.common.search-field placeholder="Search routines" />
         {% if routine %}<c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>{% endif %}

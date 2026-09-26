@@ -1,0 +1,19 @@
+<c-vars :events="[]" />
+{% comment %}
+The activity feed. Read-only and deliberately terse — this is the "what has
+been going on" glance, not the audit trail, which lives on each agent's
+Activity tab.
+{% endcomment %}
+{% load humanize %}
+<c-components.common.card title="Lately">
+  <div class="flex flex-col gap-3 px-4 py-3">
+    {% for event in events %}
+      <c-components.timeline.item icon="{{ event.icon }}" label="{{ event.summary }}"
+                                  time="{{ event.created_at|naturaltime }}"
+                                  :last="forloop.last" />
+    {% empty %}
+      <c-components.common.empty-state title="Nothing yet" icon="clock"
+        note="Tasks, runs and published agents show up here." />
+    {% endfor %}
+  </div>
+</c-components.common.card>

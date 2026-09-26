@@ -49,3 +49,23 @@ class OrgMemberRequiredMixin(LoginRequiredMixin):
         if not OrgMember.objects.filter(user=request.user, org=request.org).exists():
             return redirect(f"http://{main}/console/")
         return super().dispatch(request, *args, **kwargs)
+
+
+def crumbs(team, *rest):
+    """Breadcrumb rows for a page inside a team.
+
+    Built here rather than inline in the template because cotton's `:attr`
+    only evaluates literals — a list containing a context variable is not one,
+    and silently renders nothing at all.
+
+    Each `rest` item is a label, or a (label, url) pair. The last crumb is the
+    page you are on and never gets a link: a breadcrumb whose final item
+    navigates to itself lies about where you are.
+    """
+    rows = [{'label': team.name if team else 'No team', 'url': ''}]
+    for item in rest:
+        if isinstance(item, (tuple, list)):
+            rows.append({'label': item[0], 'url': item[1]})
+        else:
+            rows.append({'label': item, 'url': ''})
+    return rows

@@ -1,0 +1,26 @@
+<c-vars :agents="[]" />
+<c-components.common.card title="Your agents" count="{{ agents|length }}">
+  <c-slot name="actions">
+    <a href="{% url 'agents:list' %}" class="text-body font-medium text-primary no-underline hover:underline">All agents →</a>
+  </c-slot>
+  <div class="flex flex-col">
+    {% for agent in agents %}
+      <a href="{% url 'agents:detail' agent.slug %}"
+         class="flex h-[--row-h] items-center gap-3 border-t border-border px-4 no-underline hover:bg-surface-subtle">
+        <c-primitives.agent-mark size="32" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+        <span class="flex min-w-0 flex-1 flex-col">
+          <span class="truncate text-body font-medium text-ink">{{ agent.name }}</span>
+          <span class="truncate text-small text-muted">{{ agent.role|default:"No role set" }}</span>
+        </span>
+        {% if agent.is_live %}
+          <c-primitives.pill tone="success" dot="live">Live</c-primitives.pill>
+        {% else %}
+          <c-primitives.pill dot="draft">Draft</c-primitives.pill>
+        {% endif %}
+      </a>
+    {% empty %}
+      <c-components.common.empty-state title="No agents yet" icon="bot"
+        note="Hire one, give it a role, and write down how a job is done." />
+    {% endfor %}
+  </div>
+</c-components.common.card>

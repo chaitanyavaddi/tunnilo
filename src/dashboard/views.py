@@ -41,59 +41,63 @@ def set_team(request, team):
 
 @_org_member_required
 def overview(request):
-    """What is waiting on you, and what has been happening.
+    """The Home brief.
 
-    Every number here is read from rows that already exist — tickets by
-    status, runs in the last week, this person's own agents — rather than
-    from a metrics table nobody writes to. A dashboard whose figures are
-    placeholders is worse than no dashboard: it teaches people not to look.
+    An opening sentence, whatever is waiting on you, then your agents and what
+    has been happening lately (DECISIONS section 10).
+
+    Every number is read from rows that already exist — tickets by status,
+    this person's own agents, the event log — rather than from a metrics table
+    nobody writes to. A dashboard whose figures are placeholders is worse than
+    no dashboard: it teaches people not to look. That is also why the time
+    clause disappears rather than showing a zero when nothing has been
+    estimated (see dashboard.brief).
     """
-    from datetime import timedelta
-
-    from django.db.models import Count, Q
-    from django.utils import timezone
-
-    from agents.service import AgentService
-    from chats.models import ChatRun
+    from agents.models import Agent
+    from core.mixins import crumbs
+    from dashboard import brief as brief_service
     from events.commands import EventService
-    from tasks.models import TunnelTask
     from teams.service import TeamService
 
-    org = request.org
-    since = timezone.now() - timedelta(days=7)
+    team = TeamService.get_current_team(request.org, request.user)
+    period = request.GET.get('period', brief_service.DEFAULT_PERIOD)
 
-    by_status = dict(
-        TunnelTask.objects.filter(org=org)
-        .values_list('status').annotate(n=Count('pk'))
-    )
-    runs = ChatRun.objects.filter(org=org, started_at__gte=since).aggregate(
-        total=Count('pk'),
-        ok=Count('pk', filter=Q(status=ChatRun.Status.SUCCEEDED)),
-    )
-    total, ok = runs['total'] or 0, runs['ok'] or 0
-
-    # Scoped to the team the switcher is on, so this and the sidebar beside
-    # it never disagree about which agents are "yours".
-    team = TeamService.get_current_team(org, request.user)
-    mine = AgentService.get_agents(org, user=request.user).filter(owner=request.user)
-    if team is not None:
-        mine = mine.filter(team=team)
-
-    return render(request, 'pages/dashboard/dashboard_overview.html', {
-        'waiting': TunnelTask.objects.filter(org=org, status=TunnelTask.Status.NEED_HUMAN)
-                   .select_related('agent', 'group').order_by('-updated_at')[:6],
-        'stats': {
-            'in_queue': by_status.get(TunnelTask.Status.IN_QUEUE, 0),
-            'in_progress': by_status.get(TunnelTask.Status.IN_PROGRESS, 0),
-            'need_human': by_status.get(TunnelTask.Status.NEED_HUMAN, 0),
-            'runs': total,
-            # None, not 0: nothing having run has no success rate, and 0%
-            # would read as "it fails every time".
-            'rate': round(ok / total * 100) if total else None,
-        },
-        'my_agents': mine[:6],
-        'recent': EventService.recent(org)[:8],
+    return render(request, 'pages/home/index.html', {
+        'title': 'Home',
+        'active': 'home',
+        'team': team,
+        'crumbs': crumbs(team, 'Home'),
+        'brief': brief_service.build(request.org, request.user, team, period),
+        'waiting': _waiting_items(request, team),
+        'agents': list(Agent.objects.visible_to(request.user)
+                       .filter(org=request.org, team=team).order_by('name')[:6]),
+        'events': EventService.recent(request.org)[:8],
     })
+
+
+def _waiting_items(request, team):
+    """What the Next up card lists.
+
+    Tasks the manager could not place, which is the one thing that genuinely
+    needs a person right now. Approvals join this list in Phase 9 — and when
+    they do they sort above these, because an approval blocks an agent
+    mid-run while an unrouted task is merely parked.
+    """
+    from django.urls import reverse
+    from tasks.models import TunnelTask
+
+    stuck = (TunnelTask.objects.filter(org=request.org, team=team,
+                                       status=TunnelTask.Status.NEED_HUMAN)
+             .prefetch_related('task_agents')[:3])
+    return [
+        {
+            'icon': 'sparkles',
+            'title': task.title,
+            'detail': f'{task.ref} · needs a person',
+            'url': f"{reverse('tasks:board')}?task={task.ref}",
+        }
+        for task in stuck if not task.is_routed
+    ]
 
 
 @_org_member_required
