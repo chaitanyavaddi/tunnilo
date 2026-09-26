@@ -27,9 +27,10 @@ class TunnelTaskService:
             task.save(update_fields=['ref'])
 
     @staticmethod
-    def get_board(org, date_from=None, member_ids=None, agent_ids=None):
-        """Kanban columns, in status-choice order, each with its own items —
-        the template just loops this, no per-status filtering there.
+    def get_board(org, date_from=None, member_ids=None, agent_ids=None, team=None):
+        """The five status sections, in the fixed order DECISIONS section 7
+        gives them, each with its own items — the template just loops this, no
+        per-status filtering there.
 
         Every ticket is on the board. There is no held-back phase any more:
         a request that has just arrived sits in In Queue, where it is visible
@@ -38,12 +39,14 @@ class TunnelTaskService:
         items = (TunnelTask.objects.filter(org=org)
                  .select_related('team', 'requester')
                  .prefetch_related('task_agents__agent'))
+        if team is not None:
+            items = items.filter(team=team)
         if date_from is not None:
             items = items.filter(created_at__gte=date_from)
         if member_ids is not None:
             items = items.filter(requester_id__in=member_ids)
         if agent_ids is not None:
-            items = items.filter(agent_id__in=agent_ids)
+            items = items.filter(agents__in=agent_ids).distinct()
         items = items.order_by('-created_at')
 
         by_status = {}

@@ -1,0 +1,73 @@
+<c-vars :agents="[]" />
+{% comment %}
+Opens when you press Enter in the bottom bar, or from New task.
+
+"Who works on it" is Automatic or Choose agents, and choosing two or more
+reveals the coordination notes box — the per-task instructions that replaced
+agent groups (DECISIONS section 4). It is hidden until it is relevant because
+a box asking how to split work between one agent is a box that teaches people
+to ignore it.
+{% endcomment %}
+<c-components.common.modal id="new-task" title="New task" width="560">
+  <form method="post" action="{% url 'tasks:board_create' %}" class="flex flex-col gap-3"
+        data-multi="false">
+    {% csrf_token %}
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Title</span>
+      <c-primitives.input name="title" placeholder="What needs doing?" soft="" />
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Description</span>
+      <c-primitives.textarea name="description" rows="4" soft=""
+                             placeholder="Anything the agent needs to know to start." />
+    </label>
+
+    <fieldset class="flex flex-col gap-1.5 border-0 p-0">
+      <legend class="mb-1.5 text-small font-medium text-ink">Who works on it</legend>
+      <div class="flex gap-1.5">
+        <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body has-checked:border-accent has-checked:bg-accent-soft">
+          <input type="radio" name="mode" value="auto" class="sr-only" checked
+                 hx-on:change="this.closest('form').dataset.multi = 'false'">
+          Automatic
+        </label>
+        <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body has-checked:border-accent has-checked:bg-accent-soft">
+          <input type="radio" name="mode" value="choose" class="sr-only"
+                 hx-on:change="this.closest('form').dataset.multi = 'choose'">
+          Choose agents
+        </label>
+      </div>
+      <p class="m-0 text-small text-muted">
+        Automatic hands it to the task manager, which picks from the agents on this team.
+      </p>
+    </fieldset>
+
+    <div class="flex flex-col gap-1.5 [form[data-multi=false]_&]:hidden">
+      <span class="text-small font-medium text-ink">Agents</span>
+      <div class="flex flex-wrap gap-1.5">
+        {% for agent in agents %}
+          <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5 text-body has-checked:border-accent has-checked:bg-accent-soft">
+            <input type="checkbox" name="agents" value="{{ agent.pk }}" class="sr-only"
+                   hx-on:change="const f = this.closest('form'); f.dataset.multi = f.querySelectorAll('[name=agents]:checked').length > 1 ? 'many' : 'choose'">
+            <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+            {{ agent.name }}
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <c-features.tasks.coordination-notes />
+  </form>
+
+  <c-slot name="footer">
+    <c-components.common.dropdown label="Repeat" value="Does not repeat" icon="repeat" align="left">
+      <c-components.common.menu-item>Does not repeat</c-components.common.menu-item>
+      <c-components.common.menu-item>Daily</c-components.common.menu-item>
+      <c-components.common.menu-item>Weekly</c-components.common.menu-item>
+    </c-components.common.dropdown>
+    <span class="flex-1"></span>
+    <c-primitives.button hx-on:click="document.getElementById('new-task').close()">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.querySelector('#new-task form').requestSubmit()">Create task</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>

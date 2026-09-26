@@ -1,0 +1,15 @@
+{% comment %}
+The whole test-chat pane, for the htmx swaps that replace it wholesale —
+switching conversation, starting a new one, deleting one.
+{% endcomment %}
+<div id="chat-pane" class="flex min-h-0 flex-1 flex-col">
+  <div id="chat-log" class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-page scroll-thin">
+    {% for message in chat_messages %}
+      {% include "partials/chat/chat_message.html" %}
+    {% empty %}
+      <c-components.common.empty-state title="Try it out" icon="message"
+        note="Send {{ agent.name }} something and see which operation it picks. Nothing here reaches Slack." />
+    {% endfor %}
+  </div>
+  {% include "partials/chat/chat_composer.html" %}
+</div>

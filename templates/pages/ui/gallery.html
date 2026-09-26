@@ -160,9 +160,9 @@ against the boards, and this is where a reviewer looks when a row is 2px off.
     <c-layouts.gallery-section title="Tabs, breadcrumb, toolbar controls">
       <div class="w-full rounded-card border border-border">
         <c-components.common.tabs label="Agent side panel">
-          <c-components.common.tab label="Config" :selected="True" />
-          <c-components.common.tab label="Test chat" />
-          <c-components.common.tab label="Activity" />
+          <c-components.common.tab label="Config" name="config" active="config" />
+          <c-components.common.tab label="Test chat" name="test" active="config" />
+          <c-components.common.tab label="Activity" name="activity" active="config" />
         </c-components.common.tabs>
       </div>
       <c-components.common.breadcrumb :crumbs="[{'label':'Content Team','url':'#'},{'label':'Agents','url':'#'},{'label':'Engineering','url':'#'},{'label':'New agent (3)'}]" />

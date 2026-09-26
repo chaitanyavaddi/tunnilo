@@ -1,0 +1,16 @@
+<c-vars :task="None" />
+{% comment %}
+When the task manager cannot place a task, it says why and offers the way
+forward (DECISIONS section 7).
+
+Ivory, because this is a proposal waiting on a decision — and at most one per
+area of the screen, which is why it sits above the tabs rather than inside the
+transcript where approvals live.
+{% endcomment %}
+<c-components.common.ivory-card title="Task manager suggestion" class="m-[14px] mb-0">
+  {{ slot }}
+  <c-slot name="actions">
+    <c-components.common.ivory-action>Hire an agent for this</c-components.common.ivory-action>
+    <c-components.common.ivory-action variant="secondary">Assign an agent</c-components.common.ivory-action>
+  </c-slot>
+</c-components.common.ivory-card>

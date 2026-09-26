@@ -1,0 +1,16 @@
+{% comment %}
+Per-task instructions for the task manager, appended to its prompt for this
+task and no other.
+
+This is what replaced agent groups (DECISIONS section 4). A group's
+instructions applied to every task it ever touched, so editing one silently
+changed work nobody was looking at; these apply to exactly the task you are
+writing them on.
+
+Shown only once two or more agents are picked — hence [form[data-multi=many]].
+{% endcomment %}
+<div class="hidden flex-col gap-1.5 [form[data-multi=many]_&]:flex">
+  <span class="text-small font-medium text-ink">Coordination notes for the task manager</span>
+  <c-primitives.textarea name="coordination_notes" rows="3" soft=""
+                         placeholder="How should they split this? For example: Scout drafts it, then Editor checks the facts." />
+</div>

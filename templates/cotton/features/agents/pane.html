@@ -8,9 +8,9 @@ agent's activity is a URL somebody can send.
 <c-layouts.right-pane width="440" label="Agent side panel">
   <c-slot name="tabs">
     <c-components.common.tabs label="Agent side panel">
-      <c-components.common.tab label="Config"    :selected="active == 'config'"   onclick="location.search='?pane=config'" />
-      <c-components.common.tab label="Test chat" :selected="active == 'test'"     onclick="location.search='?pane=test'" />
-      <c-components.common.tab label="Activity"  :selected="active == 'activity'" onclick="location.search='?pane=activity'" />
+      <c-components.common.tab label="Config"    name="config"   active="{{ active }}" onclick="location.search='?pane=config'" />
+      <c-components.common.tab label="Test chat" name="test"     active="{{ active }}" onclick="location.search='?pane=test'" />
+      <c-components.common.tab label="Activity"  name="activity" active="{{ active }}" onclick="location.search='?pane=activity'" />
     </c-components.common.tabs>
   </c-slot>
 

@@ -1,0 +1,37 @@
+<c-vars :task="None" />
+{% comment %}
+Status, Agents and Repeats are editable; Requested by, Created and Thread are
+read-only facts about how the task came to exist (DECISIONS section 7).
+
+116px label column here, not the 164px of the agent config pane — the pane is
+420px rather than 440px and these labels are shorter.
+{% endcomment %}
+<div class="flex flex-col">
+  <c-features.tasks.property label="Status" icon="circle-dot">
+    <c-primitives.status-dot status="{{ task.status|dashed }}" size="7" />{{ task.get_status_display }}
+  </c-features.tasks.property>
+
+  <c-features.tasks.property label="Agents" icon="bot">
+    {% for agent in task.assigned_agents %}
+      {{ agent.name }}{% if not forloop.last %}, {% endif %}
+    {% empty %}
+      <span class="text-muted">{{ task.assignee_label }}</span>
+    {% endfor %}
+  </c-features.tasks.property>
+
+  <c-features.tasks.property label="Repeats" icon="repeat">
+    {{ task.schedule_label|default:"Does not repeat" }}
+  </c-features.tasks.property>
+
+  <c-features.tasks.property label="Requested by" icon="user" :editable="False">
+    {{ task.requester.display_name|default:task.requester_email|default:"Unknown" }}
+  </c-features.tasks.property>
+
+  <c-features.tasks.property label="Created" icon="calendar" :editable="False">
+    {{ task.created_at|date:"M j, Y" }}
+  </c-features.tasks.property>
+
+  <c-features.tasks.property label="Thread" icon="hash" :editable="False">
+    {% if task.platform_channel_id %}Slack{% else %}Created in the app{% endif %}
+  </c-features.tasks.property>
+</div>

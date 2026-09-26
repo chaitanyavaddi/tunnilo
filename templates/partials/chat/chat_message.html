@@ -1,0 +1,21 @@
+{% load humanize %}{% comment %}
+One persisted turn, in the agent test chat. Streamed in and also what a page
+reload renders, which is why the two have to be the same template: anything
+that differs shows up as the transcript rearranging itself on refresh.
+{% endcomment %}
+<div id="{% if message.pk %}message-{{ message.pk }}{% endif %}" data-message>
+  <c-components.chat.message author="{{ message.speaker }}"
+                             time="{{ message.created_at|date:'g:i A' }}"
+                             operation="{{ message.operation_name|default:'' }}"
+                             :is_agent="message.agent_id"
+                             :is_error="message.is_error">
+    {{ message.content|markdown }}
+    {% if message.tool_calls %}
+      <c-slot name="extras">
+        {% for call in message.tool_calls %}
+          <c-components.chat.tool-call name="{{ call.label }}" status="done">{{ call.text }}</c-components.chat.tool-call>
+        {% endfor %}
+      </c-slot>
+    {% endif %}
+  </c-components.chat.message>
+</div>

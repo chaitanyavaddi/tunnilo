@@ -1,9 +1,15 @@
-<c-vars label="" :selected="False" panel="" />
+<c-vars label="" name="" active="" panel="" />
 {% comment %}
 One tab. A real role="tab" with aria-selected, and the underline is drawn off
 that attribute so the two cannot disagree.
+
+Which one is on is decided here, from `name` against `active`, rather than
+passed in as a boolean. That is not a preference: cotton's `:attr` evaluates
+a Python expression, so `:selected="tab == 'chat'"` is silently dropped and
+every tab renders unselected. Comparing inside the component is the only
+place it reliably works.
 {% endcomment %}
-<button type="button" role="tab" aria-selected="{{ selected|yesno:'true,false' }}"
+<button type="button" role="tab" aria-selected="{{ name|eq:active|yesno:'true,false' }}"
         {% if panel %}aria-controls="{{ panel }}" data-panel="{{ panel }}"{% endif %}
         class="-mb-px h-12 shrink-0 border-0 border-b-2 bg-transparent px-0.5 text-body
                aria-selected:border-primary aria-selected:font-semibold aria-selected:text-ink

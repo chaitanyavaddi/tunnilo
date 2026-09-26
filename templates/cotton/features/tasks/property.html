@@ -1,0 +1,20 @@
+<c-vars label="" icon="" :editable="True" />
+{% comment %}
+The task pane's property row. Narrower than the agent config pane's
+(116px against 164px) because the pane itself is 420px rather than 440px and
+these labels are shorter.
+{% endcomment %}
+<div class="grid h-[34px] items-center" style="grid-template-columns: 116px minmax(0, 1fr)">
+  <span class="flex items-center gap-2 text-small text-muted">
+    {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}
+  </span>
+  {% if editable %}
+    <button type="button"
+            class="-ml-2 flex h-7 min-w-0 items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted">
+      <span class="flex min-w-0 items-center gap-2 truncate">{{ slot }}</span>
+      <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
+    </button>
+  {% else %}
+    <span class="min-w-0 truncate text-body text-ink">{{ slot }}</span>
+  {% endif %}
+</div>

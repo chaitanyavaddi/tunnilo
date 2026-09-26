@@ -1,0 +1,52 @@
+<c-vars :task="None" tab="chat" :show_suggestion="False" />
+{% comment %}
+420px (DECISIONS section 11): key, title, properties, Chat / Activity, then a
+reply composer.
+
+An unroutable task gets its ivory suggestion above the tabs. The chat canvas
+below stays grey — ivory is never used for a large area.
+{% endcomment %}
+<c-layouts.right-pane width="420" label="Task detail">
+  <div class="flex shrink-0 flex-col gap-3 border-b border-border px-[18px] pb-3 pt-4">
+    <div class="flex h-6 items-center justify-between">
+      <span class="font-mono text-small text-muted">{{ task.ref }}</span>
+      <div class="flex gap-1">
+        <c-primitives.icon-button name="link" label="Copy link" size="sm" />
+        <c-components.common.menu label="More">
+          <c-components.common.menu-item icon="check">Mark done</c-components.common.menu-item>
+          <c-components.common.menu-item icon="repeat">Set a repeat</c-components.common.menu-item>
+          <c-components.common.menu-item icon="trash" tone="danger">Delete task</c-components.common.menu-item>
+        </c-components.common.menu>
+      </div>
+    </div>
+
+    <h2 class="m-0 text-[16px] font-semibold leading-[22px] text-ink">{{ task.title }}</h2>
+    <c-features.tasks.task-properties :task="task" />
+  </div>
+
+  {% if show_suggestion %}
+    <c-features.tasks.suggestion-card :task="task">
+      None of your agents has a role that covers this, so it is waiting. Hire one
+      for this kind of work and I will hand it over.
+    </c-features.tasks.suggestion-card>
+  {% endif %}
+
+  <c-components.common.tabs label="Task detail" class="px-[18px]">
+    <c-components.common.tab label="Chat" name="chat" active="{{ tab }}" />
+    <c-components.common.tab label="Activity" name="activity" active="{{ tab }}" />
+  </c-components.common.tabs>
+
+  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-page scroll-thin">
+    {% for message in messages %}
+      <c-components.chat.message author="{{ message.speaker }}" time="{{ message.created_at|date:'g:i A' }}"
+                                 :is_agent="message.agent_id" :is_error="message.is_error">
+        {{ message.content|markdown }}
+      </c-components.chat.message>
+    {% empty %}
+      <c-components.common.empty-state title="Nothing said yet" icon="message"
+        note="Replies here go back to the Slack thread this came from." />
+    {% endfor %}
+  </div>
+
+  <c-components.chat.composer placeholder="Reply to {{ task.ref }}" />
+</c-layouts.right-pane>

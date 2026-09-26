@@ -1,0 +1,25 @@
+<c-vars :task="None" selected_ref="" />
+{% comment %}
+42px, and deliberately shorter than the 52px entity rows elsewhere: a task
+list is read in bulk, and five sections of 52px rows would show three tasks
+each.
+
+The key is monospace so a column of them lines up and a glance can tell
+TUN005 from TUN050.
+
+Selected-ness is worked out here, not passed in: cotton's `:attr` evaluates a
+Python expression, so a comparison written at the call site is silently
+dropped.
+{% endcomment %}
+{% with selected=task.ref|eq:selected_ref %}
+<a href="?task={{ task.ref }}" {% if selected %}aria-current="page"{% endif %}
+   class="grid h-[42px] shrink-0 items-center gap-2.5 border-b border-border py-0 pl-[34px] pr-4 no-underline
+          {% if selected %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}"
+   style="grid-template-columns: 62px minmax(0, 1fr) 96px 22px 48px">
+  <span class="font-mono text-small font-semibold text-primary">{{ task.ref }}</span>
+  <span class="truncate text-body font-medium text-ink">{{ task.title }}</span>
+  <span class="truncate text-small text-muted">{{ task.assignee_label }}</span>
+  <c-primitives.avatar name="{{ task.requester.display_name|default:task.requester_email }}" size="xs" />
+  <span class="text-right text-small text-muted">{{ task.created_at|date:"M j" }}</span>
+</a>
+{% endwith %}

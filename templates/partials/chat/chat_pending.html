@@ -1,0 +1,23 @@
+{% comment %}
+The shell a streaming reply grows into. Three targets the stream writes to by
+id: status, tools, and the text itself.
+
+whitespace-pre-wrap on the text node because the reply arrives as text
+fragments appended one after another — without it every newline the agent
+wrote collapses.
+{% endcomment %}
+<div id="run-{{ run.pk }}-bubble" data-message>
+  <div class="flex gap-2.5 px-4 py-2.5">
+    <c-primitives.agent-mark size="32" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <div class="flex items-baseline gap-2">
+        <span class="text-body font-semibold text-ink">{{ agent.name }}</span>
+        <span id="run-{{ run.pk }}-status" class="text-label text-faint">
+          <c-primitives.spinner size="12" label="Thinking" />
+        </span>
+      </div>
+      <div id="run-{{ run.pk }}-tools" class="flex flex-col gap-1.5 empty:hidden"></div>
+      <div id="run-{{ run.pk }}-text" class="min-w-0 whitespace-pre-wrap text-body leading-5 text-text"></div>
+    </div>
+  </div>
+</div>

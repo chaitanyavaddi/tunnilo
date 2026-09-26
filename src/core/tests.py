@@ -23,7 +23,7 @@ from teams.models import Team, TeamMember
 #
 # Still to come (see PORT_PLAN.md section 9):
 #   Phase 7  /agents/<slug>/operations/<slug>/   the operation editor
-#   Phase 8  /tasks/                             the tasks list and board
+#   Phase 8  the tasks board (kanban) view; the list is up
 #   Phase 10 the routines flow editor (the page itself is up)
 #   Phase 11 /dashboard/                         the home brief
 #   Phase 12 /library/ /teams/ /channels/ /dashboard/settings/ /platform/
@@ -33,6 +33,7 @@ from teams.models import Team, TeamMember
 PAGES = [
     '/agents/',
     '/routines/',
+    '/tasks/',
 ]
 
 

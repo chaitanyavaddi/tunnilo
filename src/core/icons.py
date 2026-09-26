@@ -105,6 +105,7 @@ ICONS = {
     # 'alert' is the amber "wrong or blocked" state; same family as 'help'.
     # 'eye' is the password reveal on the signed-out pages.
     'alert':       '<circle cx="10" cy="10" r="7"/><path d="M10 6v4.5M10 13.5h.01"/>',
+    'link':        '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.8 2.8a3 3 0 0 0 4.2 4.2l1-1"/>',
     'eye':         '<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/>',
 }
 

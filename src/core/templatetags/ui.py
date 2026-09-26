@@ -61,6 +61,17 @@ def eq(a, b):
 
 
 @register.filter
+def dashed(value):
+    """`in_queue` as `in-queue`.
+
+    Status values are snake_case on the model (they are database values) and
+    kebab-case as design tokens. Converting here keeps one spelling in the
+    component maps instead of listing both.
+    """
+    return str(value or '').replace('_', '-')
+
+
+@register.filter
 def in_set(value, collection):
     """`{% if node.key|in_set:open_keys %}` — plain `in` doesn't work in a
     Django template when the right-hand side is a variable."""

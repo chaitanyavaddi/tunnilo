@@ -1,0 +1,21 @@
+<c-vars label="" status="" count="0" />
+{% comment %}
+One of the five fixed-height status sections. They scroll independently
+(DECISIONS section 7), which is the whole reason this is five sections rather
+than one list with headers: a long In progress column must not push Done off
+the screen.
+
+`flex: 1 1 0` on every section is what makes "fixed height" mean "an equal
+share", so the five are always all visible.
+{% endcomment %}
+<section class="flex min-h-0 flex-1 flex-col border-b border-border">
+  <div class="flex h-9 shrink-0 items-center gap-2 border-b border-border bg-surface-subtle px-4">
+    <c-primitives.status-dot status="{{ status }}" size="7" />
+    <span class="text-label font-medium uppercase tracking-[0.06em] text-ink">{{ label }}</span>
+    <c-primitives.count-chip>{{ count }}</c-primitives.count-chip>
+    <span class="flex-1"></span>
+    <c-primitives.icon-button name="plus" label="Add task to {{ label|lower }}" variant="ghost" size="sm"
+                              hx-on:click="document.getElementById('new-task').showModal()" />
+  </div>
+  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-thin">{{ slot }}</div>
+</section>

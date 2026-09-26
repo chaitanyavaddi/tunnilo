@@ -1,0 +1,11 @@
+{% comment %}
+The composer, re-rendered after a send.
+
+Never swapped from inside the stream: #chat-composer is the element the
+hx-post came from, so it owns the SSE connection, and replacing it tears the
+stream down mid-reply.
+{% endcomment %}
+<div id="chat-composer">
+  <c-components.chat.composer placeholder="Message {{ agent.name }}"
+                              action="{% url 'chats:send' chat.pk %}" />
+</div>

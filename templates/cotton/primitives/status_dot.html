@@ -8,6 +8,10 @@
     'in-progress': 'bg-accent',
     'need-human':  'bg-status-need-human',
     'done':        'bg-status-done',
+    # `success` is what TunnelTask.Status stores; 'Done' is what it is called.
+    # Both spellings map here so neither a model value nor a design token has
+    # to be translated at the call site.
+    'success':     'bg-status-done',
     'failed':      'bg-status-failed',
   }"
 />

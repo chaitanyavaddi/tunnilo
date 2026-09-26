@@ -1,0 +1,29 @@
+<c-vars count="0" period="7" />
+{% comment %}
+Title with count, period control, member and agent filters, search, and the
+one primary action.
+
+A three-column grid rather than flex-with-a-spacer: the filters stay centred
+however long the title's count gets, which is what stops the toolbar shifting
+as tasks arrive.
+{% endcomment %}
+<div class="grid h-(--topbar-h) shrink-0 items-center gap-3 border-b border-border pl-5 pr-3.5"
+     style="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)">
+  <div class="flex items-center gap-2">
+    <h1 class="m-0 text-[15px] font-semibold text-ink">Tasks</h1>
+    <c-primitives.count-chip>{{ count }}</c-primitives.count-chip>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <c-components.common.segmented label="Period" value="{{ period }}"
+      :options="[{'value':'7','label':'7 days'},{'value':'30','label':'30 days'},{'value':'all','label':'All time'}]" />
+    <c-components.common.dropdown label="Member" value="All members" icon="user">{{ members }}</c-components.common.dropdown>
+    <c-components.common.dropdown label="Agent" value="All agents" icon="bot">{{ agents }}</c-components.common.dropdown>
+  </div>
+
+  <div class="flex items-center justify-end gap-2">
+    <c-primitives.icon-button name="search" label="Search tasks" />
+    <c-primitives.button variant="primary" icon="plus"
+                         hx-on:click="document.getElementById('new-task').showModal()">New task</c-primitives.button>
+  </div>
+</div>
