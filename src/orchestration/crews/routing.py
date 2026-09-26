@@ -11,39 +11,30 @@ class TaskRoutingCrew(TunnelCrew):
     Formed dynamically — two teams means two Team Manager instances — and each
     of them brings its own team's roster, so intent is judged against what a
     team is actually for rather than against one flat list of everybody.
+
+    This crew used to be a stored AgentGroup row, rebuilt per user on every
+    sign-in. It never needed to be: `engine.frames.CrewSpec` takes "these
+    agents, this chair" directly, and a row that exists only to be assembled
+    and read back once is a row that can go out of date.
     """
 
     key = CrewDefinition.Key.ROUTING
 
-    def __init__(self, task, *, chat=None, group=None):
-        super().__init__(task, chat=chat, group=group)
+    def __init__(self, task, *, chat=None):
+        super().__init__(task, chat=chat)
         self.rosters = Rosters.assemble(
             task.org, PlatformDefaults.teams_for(task.org, task.requester), task.requester)
-        # Offered alongside the teams rather than as a special answer of its
-        # own. Its goal says it introduces the place, so a question about the
-        # place matches it the way any request matches any roster — one fewer
-        # branch in the decision, and one fewer thing for a brief to know.
-        self.introductions = PlatformDefaults.introduction_group(task.org)
 
     def roster(self) -> list:
         return [PlatformDefaults.team_manager(roster.team) for roster in self.rosters.teams]
 
     def targets(self):
-        targets = self.rosters.targets()
-        if self.introductions is not None:
-            targets.add_groups([self.introductions])
-        return targets
+        return self.rosters.targets()
 
     def facts(self) -> str:
-        blocks = [
+        return (
             'A new request came in and needs an owner.\n\n'
             f'Title: {self.task.title}\n'
             f'What they asked: {self.task.raw_text or self.task.title}\n\n'
-            f'Who is available, by team:\n\n{self.rosters.as_text()}',
-        ]
-        if self.introductions is not None:
-            blocks.append(
-                '### Always available, whatever team you are on\n'
-                f'- id={self.introductions.pk}: {self.introductions.handle} — '
-                f'{self.introductions.goal}')
-        return '\n\n'.join(blocks)
+            f'Who is available, by team:\n\n{self.rosters.as_text()}'
+        )

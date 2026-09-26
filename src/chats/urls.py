@@ -1,8 +1,8 @@
 """A conversation's own endpoints.
 
 Every conversation here is either a ticket's or an agent's test bench. There
-is no group channel any more — a group is a roster (agents.AgentGroup) and the
-talking happens on the task.
+is no group channel, and no group: the talking happens on the task, which is
+what the work actually is.
 """
 from django.urls import path
 

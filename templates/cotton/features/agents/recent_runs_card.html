@@ -1,0 +1,29 @@
+{% load humanize %}<c-vars :runs="[]" :agent="None" />
+{% comment %}
+"See all logs" opens the Activity tab rather than a separate page — the
+sessions list is the pane's third tab (DECISIONS section 5).
+{% endcomment %}
+<c-components.common.card title="Recent runs" count="{{ runs|length }}">
+  <c-slot name="actions">
+    {% if runs %}
+      <a href="?pane=activity" class="text-small font-medium text-primary no-underline hover:underline">See all logs</a>
+    {% endif %}
+  </c-slot>
+
+  <c-components.table.table cols="minmax(0, 1fr) 150px 110px 90px">
+    <c-components.table.head :columns="[{'label':'Task or routine'},{'label':'Operation'},{'label':'When'},{'label':'Status'}]" />
+    {% for run in runs %}
+      <c-components.table.row>
+        <span class="truncate text-body text-ink">{{ run.chat.display_title }}</span>
+        <span class="truncate text-small text-muted">{{ run.operation.name|default:"—" }}</span>
+        <span class="text-small text-muted">{{ run.started_at|naturaltime }}</span>
+        <c-primitives.pill tone="{% if run.status == 'succeeded' %}success{% elif run.status == 'failed' %}danger{% else %}neutral{% endif %}">
+          {{ run.get_status_display }}
+        </c-primitives.pill>
+      </c-components.table.row>
+    {% empty %}
+      <c-components.common.empty-state title="No runs yet" icon="clock"
+        note="Slack threads and steps in routines show up here once the agent is published." />
+    {% endfor %}
+  </c-components.table.table>
+</c-components.common.card>

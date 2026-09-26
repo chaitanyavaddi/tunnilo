@@ -1,0 +1,101 @@
+<c-vars :agent="None" :models="[]" />
+{% comment %}
+"Agent setup", with "Saved" on the right. Sections separated by hairlines:
+PROFILE, GENERAL, SLACK, then plain-text meta.
+
+Every field autosaves on change or blur (DECISIONS section 5). There is no
+Save button and no Edit button — read-only config with an Edit button was
+tried and dropped (DECISIONS section 4).
+
+Each field posts itself and swaps itself back. Not the whole pane: a pane that
+re-renders on every keystroke steals the caret from whatever you tab into
+next.
+{% endcomment %}
+<form class="flex flex-col gap-2 px-[18px] py-3.5"
+      hx-post="{% url 'agents:config' agent.slug %}"
+      hx-trigger="change, blur from:find input, blur from:find textarea"
+      hx-swap="none">
+  {% csrf_token %}
+
+  <div class="flex h-7 shrink-0 items-center justify-between">
+    <h2 class="m-0 text-heading font-semibold text-ink">Agent setup</h2>
+    <span class="text-small text-muted" data-save-state>Saved</span>
+  </div>
+
+  <c-components.form.section-label>PROFILE</c-components.form.section-label>
+  <c-components.form.prop-row label="Name" icon="tag">
+    <c-primitives.input name="name" value="{{ agent.name }}" label="Name" hx-vals='{"field": "name"}' />
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Role" icon="align-left">
+    <c-primitives.input name="role" value="{{ agent.role }}" label="Role"
+                        placeholder="One line — what this agent is for" hx-vals='{"field": "role"}' />
+  </c-components.form.prop-row>
+  <c-components.form.textarea-row label="Goal" icon="target" name="goal" value="{{ agent.goal }}" />
+  <c-components.form.textarea-row label="Backstory" icon="file-text" name="backstory" value="{{ agent.backstory }}" />
+
+  <c-primitives.divider class="my-1" />
+
+  <c-components.form.section-label>GENERAL</c-components.form.section-label>
+  <c-components.form.prop-row label="Model" icon="sparkle">
+    <c-primitives.select name="llm_model" value="{{ agent.llm_model }}" label="Model">
+      <c-slot name="options">
+        {% for model in models %}
+          <c-components.common.menu-item>{{ model }}</c-components.common.menu-item>
+        {% endfor %}
+      </c-slot>
+    </c-primitives.select>
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Visibility" icon="lock">
+    <c-primitives.select name="visibility" value="{{ agent.get_visibility_display }}" label="Visibility">
+      <c-slot name="options">
+        <c-components.common.menu-item icon="lock">Private</c-components.common.menu-item>
+        <c-components.common.menu-item icon="users">Team</c-components.common.menu-item>
+        <c-components.common.menu-item icon="globe">Organization</c-components.common.menu-item>
+      </c-slot>
+    </c-primitives.select>
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Approvals default" icon="key">
+    <c-primitives.select name="approvals" value="{{ agent.get_approvals_display }}" label="Approvals default">
+      <c-slot name="options">
+        <c-components.common.menu-item>Never ask</c-components.common.menu-item>
+        <c-components.common.menu-item>Ask for sensitive actions</c-components.common.menu-item>
+        <c-components.common.menu-item>Ask before every action</c-components.common.menu-item>
+      </c-slot>
+    </c-primitives.select>
+  </c-components.form.prop-row>
+
+  <c-primitives.divider class="my-1" />
+
+  {% comment %}
+  No switch on the SLACK heading. The section is not a feature you turn on —
+  the two switches inside it are the things with states.
+  {% endcomment %}
+  <c-components.form.section-label>SLACK</c-components.form.section-label>
+  <c-components.form.prop-row label="Answers in" icon="hash">
+    <div class="-ml-2.5 flex min-h-[30px] flex-wrap items-center gap-1.5 rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-1">
+      {% for subscription in agent.channel_subscriptions.all %}
+        <c-primitives.pill tone="brand" class="h-[22px]">{{ subscription.label }}</c-primitives.pill>
+      {% empty %}
+        <span class="text-body text-faint">No channels yet</span>
+      {% endfor %}
+    </div>
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Direct messages" icon="message-square">
+    <c-primitives.switch name="direct_messages" label="Direct messages" :checked="agent.direct_messages" />
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Reply without mention" icon="at-sign">
+    <c-primitives.switch name="reply_without_mention" label="Reply without mention" :checked="agent.reply_without_mention" />
+  </c-components.form.prop-row>
+
+  <c-primitives.divider class="my-1" />
+
+  <c-components.form.prop-row label="Owner" icon="user" :editable="False">
+    {{ agent.owner.display_name|default:"Nobody yet" }}
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Created" icon="calendar" :editable="False">
+    {{ agent.created_at|date:"M j, Y" }}
+  </c-components.form.prop-row>
+  <c-components.form.prop-row label="Team" icon="users" :editable="False">
+    {{ agent.team.name }}
+  </c-components.form.prop-row>
+</form>

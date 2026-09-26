@@ -1,7 +1,6 @@
 from django.utils.text import slugify
 
-from agents.models import Agent, AgentGroup, AgentGroupAgent, Operation
-from chats.events import GroupEvents
+from agents.models import Agent, Operation
 from provisioning import blueprints
 from provisioning.models import CrewDefinition
 from skills.models import Skill
@@ -88,88 +87,20 @@ class PlatformDefaults:
         return PlatformDefaults._agent_from(org, team, blueprints.STAFF_CHIEF)
 
     @staticmethod
-    def introduction_group(org):
-        """Every team manager in the org, as one roster.
-
-        A real group rather than a crew assembled on the fly, because routing
-        needs somewhere to send the request — a ticket is assigned to an agent
-        or to a group, and "answer this yourself" is not one of those. Internal,
-        so it never appears in a list anyone picks from.
-        """
-        chief = PlatformDefaults.staff_chief(org)
-        if chief is None:
-            return None
-
-        teams = list(Team.objects.filter(org=org).order_by('pk'))
-        group, created = AgentGroup.objects.get_or_create(
-            org=org, slug=blueprints.INTRODUCTION_GROUP_SLUG,
-            defaults=dict(
-                team=teams[0],
-                name='Introductions',
-                goal=PlatformDefaults.crew(org, CrewDefinition.Key.INTRODUCTION).goal,
-                is_internal=True,
-            ),
-        )
-        if created:
-            GroupEvents.created(group)
-        else:
-            # Routing chooses this group by reading its goal, so the goal has
-            # to follow the definition an admin edits — get_or_create would
-            # otherwise leave the first one it ever wrote in place forever.
-            goal = PlatformDefaults.crew(org, CrewDefinition.Key.INTRODUCTION).goal
-            if group.goal != goal:
-                group.goal = goal
-                group.save(update_fields=['goal', 'updated_at'])
-        # Rebuilt on every call, so a team added later is introduced too.
-        for order, team in enumerate(teams):
-            manager = PlatformDefaults.team_manager(team)
-            if manager is not None:
-                AgentGroupAgent.objects.get_or_create(
-                    group=group, agent=manager, defaults={'order': order})
-        return group
-
-    @staticmethod
-    def is_introduction_group(group) -> bool:
-        return bool(group) and group.is_internal and group.slug == blueprints.INTRODUCTION_GROUP_SLUG
-
-    @staticmethod
     def teams_for(org, user):
         """Every team this person belongs to in this org — the membership the
-        default group is assembled from."""
+        routing crew is assembled from.
+
+        Assembled at call time and never stored. This used to be a per-user
+        AgentGroup row rebuilt on every sign-in so that joining a team showed
+        up immediately; with the crew built directly from a CrewSpec there is
+        nothing to keep in step.
+        """
         if user is None:
             return list(Team.objects.filter(org=org).order_by('pk')[:1])
         team_ids = TeamMember.objects.filter(team__org=org, user=user).values_list('team_id', flat=True)
         teams = list(Team.objects.filter(pk__in=team_ids).order_by('pk'))
         return teams or list(Team.objects.filter(org=org).order_by('pk')[:1])
-
-    @staticmethod
-    def routing_roster(org, user=None):
-        """The roster a request is routed *by*: the Task Manager plus a
-        manager for every team this person is on.
-
-        Rebuilt on every call so joining a team shows up immediately rather
-        than at the next sign-up.
-        """
-        manager = PlatformDefaults.task_manager(org)
-        if manager is None:
-            return None
-
-        teams = PlatformDefaults.teams_for(org, user)
-        slug = slugify(f'routing-{user.pk}') if user is not None else 'routing'
-        group, created = AgentGroup.objects.get_or_create(
-            org=org, slug=slug,
-            defaults=dict(
-                team=teams[0],
-                name=f'{user.display_name}’s routing' if user else 'Routing',
-                goal=PlatformDefaults.crew(org, CrewDefinition.Key.ROUTING).goal,
-                is_internal=True,
-                created_by=user,
-            ),
-        )
-        if created:
-            GroupEvents.created(group, actor=user)
-        PlatformDefaults._sync_roster(group, manager, teams)
-        return group
 
     @staticmethod
     def _agent_from(org, team, blueprint) -> Agent:
@@ -179,8 +110,8 @@ class PlatformDefaults:
                 team=team,
                 name=blueprint.name,
                 is_internal=True,
-                status=Agent.Status.ACTIVE,
-                visibility=Agent.Visibility.PUBLIC,
+                status=Agent.Status.LIVE,
+                visibility=Agent.Visibility.ORGANIZATION,
                 role=blueprint.role,
                 goal=blueprint.goal,
                 backstory=blueprint.backstory,
@@ -193,13 +124,6 @@ class PlatformDefaults:
             PlatformDefaults._attach_playbook(agent, f'{blueprint.name} playbook',
                                               blueprint.playbook)
         return agent
-
-    @staticmethod
-    def _sync_roster(group, manager, teams):
-        roster = [manager, *[PlatformDefaults.team_manager(team) for team in teams]]
-        for order, agent in enumerate(a for a in roster if a is not None):
-            AgentGroupAgent.objects.get_or_create(
-                group=group, agent=agent, defaults={'order': order})
 
     @staticmethod
     def _attach_playbook(agent, name, markdown):

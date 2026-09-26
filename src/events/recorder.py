@@ -31,7 +31,6 @@ class EventRecorder(Subscriber):
             agent_id=envelope.agent_id,
             task_id=envelope.task_id,
             chat_id=envelope.chat_id,
-            group_id=envelope.group_id,
             payload=envelope.payload,
             created_at=envelope.occurred_at,
         )

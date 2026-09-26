@@ -8,6 +8,13 @@ There is no planning phase. A task is in a queue until somebody — a person or
 an agent — moves it, and it is perfectly normal for it to move backwards. What
 there is never again is a ticket held out of sight while a crew interrogates
 the requester about work it already knows how to do.
+
+Work is assigned to one or more agents. Either the requester picks them, or —
+only if they did not — the task manager does. There is no agent group any
+more: a group coupled agents globally, so editing one silently changed every
+task and routine that used it. When several agents are needed, they are picked
+per task and the requester writes `coordination_notes` for the task manager
+saying how to split it.
 """
 from django.conf import settings
 from django.db import models
@@ -25,6 +32,18 @@ class TunnelTask(BaseModel):
     task, and this is neither.
     """
 
+    class Kind(models.TextChoices):
+        WORK         = 'work',         'Work'
+        # "What can you do?" — a question about the place, not work to plan.
+        # Routing decides this, and it has to persist: a follow-up reply days
+        # later re-enters the flow and must still be answered by the
+        # introduction crew rather than planned as a job.
+        #
+        # This used to be recorded by routing the task to a hidden "group"
+        # whose only purpose was to be recognised later. With groups gone, the
+        # fact is simply stored as what it is.
+        INTRODUCTION = 'introduction', 'Introduction'
+
     class Status(models.TextChoices):
         IN_QUEUE    = 'in_queue',    'In Queue'
         IN_PROGRESS = 'in_progress', 'In Progress'
@@ -41,10 +60,23 @@ class TunnelTask(BaseModel):
     org   = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='work_items')
     team  = models.ForeignKey('teams.Team', on_delete=models.SET_NULL, null=True, blank=True, related_name='work_items')
 
-    # Assigned to one agent, or to a whole roster. Never both — see
-    # TunnelTaskService.route_to_agent / route_to_group, which clear the other.
-    agent = models.ForeignKey('agents.Agent', on_delete=models.SET_NULL, null=True, blank=True, related_name='assigned_work_items')
-    group = models.ForeignKey('agents.AgentGroup', on_delete=models.SET_NULL, null=True, blank=True, related_name='tasks_routed')
+    # Who is on it. Several agents is the normal case, not an exception, so
+    # this is a many-to-many with no "primary agent" beside it — a second
+    # field that is sometimes authoritative is a field every reader has to ask
+    # about.
+    #
+    # Empty means nobody has been assigned yet, which is exactly the condition
+    # RoutingStep fires on. A requester who picked agents themselves is never
+    # re-routed.
+    agents = models.ManyToManyField('agents.Agent', through='TaskAgent',
+                                    related_name='assigned_work_items', blank=True)
+
+    # Per-task instructions for the task manager, written by the requester
+    # when they pick two or more agents ("Coordination notes" in the create
+    # modal). Appended to the manager's prompt for this task and no other —
+    # which is the whole point, and what agent groups got wrong by making one
+    # set of instructions apply everywhere at once.
+    coordination_notes = models.TextField(blank=True, default='')
 
     # The conversation about this ticket. Created with it, so a task always
     # has somewhere to be talked about — including before it has been routed,
@@ -56,6 +88,7 @@ class TunnelTask(BaseModel):
     # table.
     ref = models.CharField(max_length=20, blank=True, default='')
 
+    kind                = models.CharField(max_length=20, choices=Kind.choices, default=Kind.WORK)
     origin              = models.CharField(max_length=20, choices=Origin.choices, default=Origin.APP)
     source_channel      = models.ForeignKey('channels.ChannelConnection', on_delete=models.SET_NULL, null=True, blank=True, related_name='work_items')
     platform_channel_id = models.CharField(max_length=100, blank=True, default='', help_text='Platform-side channel id, e.g. a Slack channel id.')
@@ -110,12 +143,38 @@ class TunnelTask(BaseModel):
         return f'{self.ref} — {self.title}'
 
     @property
+    def assigned_agents(self) -> list:
+        """Everyone on this task, in the order they were put on it."""
+        return [link.agent for link in
+                self.task_agents.select_related('agent').order_by('order', 'pk')]
+
+    @property
+    def lead_agent(self):
+        """The first agent, for the handful of places that genuinely need one
+        — the Slack identity a reply is posted under, say. Not an authority:
+        with several agents on a task every reply names its own speaker."""
+        agents = self.assigned_agents
+        return agents[0] if agents else None
+
+    @property
+    def is_routed(self) -> bool:
+        return self.task_agents.exists()
+
+    @property
     def assignee_label(self) -> str:
-        if self.agent_id:
-            return self.agent.name
-        if self.group_id:
-            return self.group.name
-        return 'Unassigned'
+        """What the Tasks list shows in the agent column.
+
+        "Routing…" and "Unassigned" are different states and the list draws
+        them differently: the first means the task manager is still deciding,
+        the second means it decided nobody here does this kind of work and an
+        ivory suggestion is waiting (DECISIONS section 7).
+        """
+        agents = self.assigned_agents
+        if len(agents) == 1:
+            return agents[0].name
+        if agents:
+            return f'{len(agents)} agents'
+        return 'Unassigned' if self.is_settled else 'Routing…'
 
     @property
     def is_settled(self):
@@ -131,3 +190,23 @@ class TunnelTask(BaseModel):
             self.schedule_kind, self.schedule_time, self.schedule_weekday,
             self.schedule_day_of_month, self.cron_expression,
         )
+
+
+class TaskAgent(models.Model):
+    """One agent on one task.
+
+    Ordered, because the order the requester picked them in is the order the
+    task manager is told about them, and a coordination note like "draft it
+    first, then have legal check it" only makes sense against a stable list.
+    """
+    task       = models.ForeignKey(TunnelTask, on_delete=models.CASCADE, related_name='task_agents')
+    agent      = models.ForeignKey('agents.Agent', on_delete=models.CASCADE, related_name='task_assignments')
+    order      = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'pk']
+        unique_together = ('task', 'agent')
+
+    def __str__(self):
+        return f'{self.task.ref} → {self.agent.name}'

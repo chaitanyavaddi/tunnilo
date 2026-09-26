@@ -1,0 +1,5 @@
+{% comment %}
+What one autosaved field swaps back. Only the save state changes — the input
+itself is left alone, because replacing it mid-edit would steal the caret.
+{% endcomment %}
+<span data-save-state hx-swap-oob="innerHTML:[data-save-state]">{% if saved %}Saved{% else %}Saving…{% endif %}</span>

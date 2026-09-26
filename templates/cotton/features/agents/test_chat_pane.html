@@ -1,0 +1,13 @@
+<c-vars :agent="None" />
+{% comment %}
+The private chat with the agent before (and after) publishing. Built in
+Phase 6b from the AgentPage board's right pane; the shell is here so the tab
+is real rather than a dead link.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex min-h-0 flex-1 flex-col justify-center bg-page">
+    <c-components.common.empty-state title="Try it out" icon="message"
+      note="Send {{ agent.name }} something and see which operation it picks. Nothing here reaches Slack." />
+  </div>
+  <c-components.chat.composer placeholder="Message {{ agent.name }}" />
+</div>

@@ -37,7 +37,7 @@ class ExecuteStep(FlowStep):
         if chat is None:
             return StepResult.blocked('This request has no conversation attached, so there is nowhere to work in.')
 
-        crew = TaskExecutionCrew(task, chat=chat, group=context.group or task.group)
+        crew = TaskExecutionCrew(task, chat=chat)
         spec = crew.spec()
         if not spec.is_runnable:
             return StepResult.blocked("Nobody published is assigned to this yet. Publish the agent on its own page, then reply here.")
@@ -47,7 +47,7 @@ class ExecuteStep(FlowStep):
 
         if not outcome:
             TunnelTaskService.update_status(task, TunnelTask.Status.FAILED)
-            return StepResult.blocked('The group ran but produced no result.')
+            return StepResult.blocked('The agents ran but produced no result.')
 
         lead = spec.manager_agent or (spec.agents[0] if spec.agents else None)
         if outcome.turns:
@@ -142,5 +142,5 @@ class ClosureStep(FlowStep):
         TunnelTaskService.close(task)
         ChatService.add_assistant_message(
             chat, f'Closed {task.ref}. Reply here if you need it reopened.',
-            agent=task.agent or PlatformDefaults.task_manager(task.org), task=task)
+            agent=task.lead_agent or PlatformDefaults.task_manager(task.org), task=task)
         return StepResult.stop('Closed at the requester\'s word.')

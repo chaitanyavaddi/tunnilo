@@ -29,7 +29,10 @@ urlpatterns = [
     # resolve, and it has to resolve under the same name.
     path("channels/", include("channels.webhook_urls")),
     path("tasks/", include("tasks.urls")),
-    path("pipelines/", include("flows.urls")),
+    # `flows` keeps the task lifecycle runtime (TaskFlow, FlowClaim, CrewRun)
+    # and has no urlconf of its own — Pipeline's screens were replaced by
+    # routines, which are a different shape entirely (see routines.models).
+    path("routines/", include("routines.urls")),
     path("platform/", include("provisioning.urls")),
     path("", include("chats.urls")),
     path("", include("authentication.urls")),

@@ -10,7 +10,7 @@ from crewai.tools import BaseTool
 from django.contrib.auth import get_user_model
 from pydantic import BaseModel, Field
 
-from agents.models import Agent, AgentGroup
+from agents.models import Agent
 from orgs.models import OrgMember, Organization
 from tasks.models import TunnelTask
 from tasks.service import TunnelTaskService
@@ -82,9 +82,9 @@ class GetTeamRosterInput(BaseModel):
 class GetTeamRosterTool(BaseTool):
     name: str = "Get this team's roster"
     description: str = (
-        "List everyone on this team — human members, agents and agent groups "
-        "— with their roles and goals. Use this before recommending or "
-        "assigning who should take a task."
+        "List everyone on this team — human members and agents — with their "
+        "roles and goals. Use this before recommending or assigning who "
+        "should take a task."
     )
     args_schema: Type[BaseModel] = GetTeamRosterInput
     team_id: int
@@ -96,14 +96,11 @@ class GetTeamRosterTool(BaseTool):
 
         members = TeamMember.objects.filter(team=team).select_related('user')
         agents = Agent.objects.assignable(team=team)
-        groups = AgentGroup.objects.visible().filter(team=team)
 
         lines = [f'Team: {team.name}', 'Humans:']
         lines += [f'- {m.user.display_name} ({m.role})' for m in members] or ['- none']
         lines.append('Agents:')
         lines += [f'- id={a.pk}: {a.name} — {a.role or "no role set"}. Goal: {a.goal}' for a in agents] or ['- none']
-        lines.append('Groups:')
-        lines += [f'- id={g.pk}: {g.handle} — {g.goal or "no goal set"}' for g in groups] or ['- none']
         return '\n'.join(lines)
 
 

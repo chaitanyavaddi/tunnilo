@@ -23,11 +23,10 @@ class FrameTranslator:
     deltas, status ticks) translate to None and the caller drops them.
     """
 
-    def __init__(self, org, *, task=None, chat=None, group=None, actor=None):
+    def __init__(self, org, *, task=None, chat=None, actor=None):
         self._org = org
         self._task = task
         self._chat = chat
-        self._group = group
         self._actor = actor
 
     def to_envelope(self, frame, agent=None) -> Envelope:
@@ -38,7 +37,7 @@ class FrameTranslator:
             event_type, self._org,
             summary=self._summary(frame, agent),
             actor=self._actor, agent=agent, task=self._task,
-            chat=self._chat, group=self._group,
+            chat=self._chat,
             frame_kind=frame.kind,
             tool=frame.tool.name if getattr(frame, 'tool', None) else '',
             arguments=(frame.tool.arguments if getattr(frame, 'tool', None) else '')[:2000],

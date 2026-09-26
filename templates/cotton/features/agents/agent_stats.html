@@ -1,0 +1,9 @@
+<c-vars :stats="None" />
+{% comment %}
+The three cards: Operations, Tasks handled, Routine runs.
+{% endcomment %}
+<div class="flex shrink-0 gap-3">
+  <c-components.common.stat-card label="{{ stats.operations.label }}" value="{{ stats.operations.value }}" note="{{ stats.operations.note }}" />
+  <c-components.common.stat-card label="{{ stats.tasks.label }}" value="{{ stats.tasks.value }}" note="{{ stats.tasks.note }}" />
+  <c-components.common.stat-card label="{{ stats.runs.label }}" value="{{ stats.runs.value }}" note="{{ stats.runs.note }}" />
+</div>

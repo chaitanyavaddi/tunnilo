@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Routines{% endblock %}
+
+{% block body %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    active_team_slug="{{ team.slug }}" />
+  </c-slot>
+  <c-slot name="sidebar">
+    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+                       active="routines" :open_keys="open_keys" />
+  </c-slot>
+
+  <c-slot name="main">
+    <c-layouts.topbar>
+      <c-components.common.breadcrumb :crumbs="[{'label': team.name|default:'No team'}, {'label':'Routines'}]" />
+      <c-slot name="right">
+        <c-components.common.search-field placeholder="Search routines" />
+        {% if routine %}<c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>{% endif %}
+        <c-primitives.button variant="primary" icon="plus">New routine</c-primitives.button>
+      </c-slot>
+    </c-layouts.topbar>
+
+    <div class="flex min-h-0 flex-1">
+      {# Column one: the routines themselves, with on/off per routine. #}
+      <div class="flex w-[228px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface-subtle p-2 scroll-thin">
+        {% for item in routines %}
+          <a href="?routine={{ item.slug }}"
+             class="flex h-[--nav-row-h] items-center gap-2 rounded-field px-2.5 text-body no-underline
+                    {% if routine and item.slug == routine.slug %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
+            <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
+            <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>
+          </a>
+        {% empty %}
+          <p class="m-0 px-2.5 py-3 text-small text-muted">No routines yet.</p>
+        {% endfor %}
+      </div>
+
+      {% if routine %}
+        <c-layouts.page-content>
+          <div class="flex items-center gap-2">
+            <h1 class="m-0 text-title tracking-[-0.015em] text-ink">{{ routine.name }}</h1>
+            {% if routine.is_active %}
+              <c-primitives.pill tone="success" dot="live">Active</c-primitives.pill>
+            {% else %}
+              <c-primitives.pill dot="draft">Paused</c-primitives.pill>
+            {% endif %}
+          </div>
+          <p class="m-0 text-small text-muted">{{ routine.meta_line }}</p>
+
+          <c-components.common.card title="Flow">
+            <c-components.common.empty-state title="The flow editor lands in Phase 10" icon="routines"
+              note="Trigger, numbered steps with one agent each, and what every step passes to the next." />
+          </c-components.common.card>
+        </c-layouts.page-content>
+
+        <c-layouts.right-pane width="320" label="Schedule and runs">
+          <div class="flex flex-col gap-3 px-[18px] py-3.5">
+            <c-components.form.section-label>SCHEDULE</c-components.form.section-label>
+            <c-components.form.prop-row label="Runs" icon="calendar" :editable="False">
+              {{ routine.schedule_label|default:"Not scheduled" }}
+            </c-components.form.prop-row>
+            <c-components.form.prop-row label="Next" icon="clock" :editable="False">
+              {{ routine.next_run_at|default:"—" }}
+            </c-components.form.prop-row>
+            <c-components.form.prop-row label="Posts in" icon="hash" :editable="False">
+              {% if routine.post_channel_name %}#{{ routine.post_channel_name }}{% else %}Nowhere yet{% endif %}
+            </c-components.form.prop-row>
+          </div>
+        </c-layouts.right-pane>
+      {% else %}
+        <c-layouts.page-content class="items-center justify-center">
+          <c-components.common.empty-state title="No routines on this team yet" icon="routines"
+            note="A routine is a set of tasks run in order on a schedule. Each step is done by one agent, and its output feeds the next.">
+            <c-primitives.button variant="primary" icon="plus" class="mt-3">New routine</c-primitives.button>
+          </c-components.common.empty-state>
+        </c-layouts.page-content>
+      {% endif %}
+    </div>
+  </c-slot>
+</c-layouts.app-shell>
+{% endblock %}

@@ -1,0 +1,19 @@
+<c-vars :agent="None" :operations="[]" />
+<c-components.common.card title="Operations" count="{{ operations|length }}" :fills="True">
+  <c-slot name="actions">
+    <form method="post" action="{% url 'agents:operation_create' agent.slug %}">
+      {% csrf_token %}
+      <c-primitives.button type="submit" size="sm" icon="plus">Add operation</c-primitives.button>
+    </form>
+  </c-slot>
+
+  <c-components.table.table cols="minmax(0, 1fr) 90px 100px 32px">
+    <c-components.table.head :columns="[{'label':'Name'},{'label':'Tools'},{'label':'Knowledge'},{'label':''}]" />
+    {% for operation in operations %}
+      <c-features.agents.operation-row :operation="operation" :agent="agent" />
+    {% empty %}
+      <c-components.common.empty-state title="No operations yet" icon="operations"
+        note="An operation is one job this agent knows how to do. Add the first one and write down how it is done." />
+    {% endfor %}
+  </c-components.table.table>
+</c-components.common.card>

@@ -25,8 +25,9 @@ class FlowContext:
     task: object
     actor: object = None
     chat: object = None
-    group: object = None
-    agent: object = None
+    # Who routing put on this pass, so a later step does not re-read the
+    # database for a decision the step before it just made.
+    agents: list = field(default_factory=list)
     notes: dict = field(default_factory=dict)
     # Set when the flow gave up rather than finished — see StepResult.blocked.
     blocked_by: str = ''

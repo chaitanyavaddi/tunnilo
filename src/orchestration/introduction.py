@@ -15,10 +15,14 @@ class IntroductionStep(FlowStep):
     whichever agent read closest, asked a clarifying question it has no answer
     to, and left on a board as if somebody owed somebody something.
 
-    Routing decides this belongs here (see RoutingStep) and sends the ticket to
-    the org's introduction group; this step recognises that group and takes
-    over. It stops the flow rather than advancing it, so the working step
-    never runs.
+    Routing decides this belongs here (see RoutingStep) and marks the ticket
+    `kind=introduction`; this step recognises the kind and takes over. It
+    stops the flow rather than advancing it, so the working step never runs.
+
+    The kind is stored on the ticket rather than inferred, because a follow-up
+    reply days later re-enters the flow from scratch and has to reach the same
+    conclusion. It used to be recorded by routing the task to a hidden
+    "group" that existed for no other purpose.
 
     The ticket lands on need-human rather than closing, because a question
     invites another one: the next reply re-enters here and gets answered too,
@@ -29,7 +33,7 @@ class IntroductionStep(FlowStep):
 
     def applies_to(self, context: FlowContext) -> bool:
         return (context.task.status not in TunnelTask.SETTLED
-                and PlatformDefaults.is_introduction_group(context.group or context.task.group))
+                and context.task.kind == TunnelTask.Kind.INTRODUCTION)
 
     def run(self, context: FlowContext) -> StepResult:
         task = context.task
@@ -37,7 +41,7 @@ class IntroductionStep(FlowStep):
         if chat is None:
             return StepResult.blocked('There is nowhere to answer this.')
 
-        crew = TaskIntroductionCrew(task, chat=chat, group=task.group)
+        crew = TaskIntroductionCrew(task, chat=chat)
         if not crew.spec().is_runnable:
             return StepResult.blocked(
                 'There are no teams here to introduce yet. Create one, then ask again.')

@@ -7,7 +7,7 @@ from events.catalogue import EventType, icon_for
 class Event(models.Model):
     """One event at rest — the Activity tab's whole data source.
 
-    Deliberately wide rather than generic: the four nullable scopes below are
+    Deliberately wide rather than generic: the nullable scopes below are
     exactly what the product queries by, and a GenericForeignKey would trade a
     cheap indexed filter for a join nobody needs.
 
@@ -25,7 +25,6 @@ class Event(models.Model):
     agent  = models.ForeignKey('agents.Agent', on_delete=models.SET_NULL, null=True, blank=True, related_name='events')
     task   = models.ForeignKey('tasks.TunnelTask', on_delete=models.SET_NULL, null=True, blank=True, related_name='events')
     chat   = models.ForeignKey('chats.Chat', on_delete=models.SET_NULL, null=True, blank=True, related_name='events')
-    group  = models.ForeignKey('agents.AgentGroup', on_delete=models.SET_NULL, null=True, blank=True, related_name='events')
 
     payload    = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField()

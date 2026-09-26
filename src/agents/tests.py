@@ -6,8 +6,9 @@ operation, and nothing a group carries is outside its name, goal and members.
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from agents.groups import AgentGroupService
-from agents.models import Agent, AgentGroup, Operation
+User = get_user_model()
+
+from agents.models import Agent, Operation
 from agents.operations import OperationReferences, OperationService
 from knowledge.models import KnowledgeSource
 from orgs.models import OrgMember, Organization
@@ -19,14 +20,14 @@ from tools.models import Tool
 class AgentFixture(TestCase):
     def setUp(self):
         self.org = Organization.objects.create(name='Acme', subdomain='acme')
-        self.user = get_user_model().objects.create_user(
+        self.user = User.objects.create_user(
             email='sam@acme.test', password='x', name='Sam')
         OrgMember.objects.create(org=self.org, user=self.user, role=OrgMember.Role.OWNER)
         self.team = Team.objects.create(org=self.org, name='Ops', slug='ops')
         TeamMember.objects.create(team=self.team, user=self.user)
         self.agent = Agent.objects.create(
             org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
-            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE)
+            role='Researcher', goal='Find things', status=Agent.Status.LIVE)
         self.tool = Tool.objects.create(
             org=self.org, name='Web search', slug='web-search',
             description='Searches the web.', kind=Tool.Kind.CUSTOM)
@@ -138,57 +139,90 @@ class References(AgentFixture):
                          {'web-search'})
 
 
-class GroupsAreRosters(AgentFixture):
+class ThereAreNoGroups(AgentFixture):
+    """DECISIONS section 4 removed agent groups outright — the model, the
+    page, the sidebar section, the routing target.
 
-    def test_a_group_is_a_name_a_goal_and_its_agents(self):
-        """Everything else a group used to carry — a channel, a process, a
-        manager, its own skills — belonged to the agents or to the task."""
-        fields = {f.name for f in AgentGroup._meta.get_fields()}
-        for gone in ('chat', 'process', 'manager_agent', 'skills',
-                     'knowledge_sources', 'members', 'visibility', 'folder'):
-            self.assertNotIn(gone, fields)
-        for kept in ('name', 'goal', 'agents', 'team'):
-            self.assertIn(kept, fields)
+    Tested rather than assumed, because the concept came back twice during
+    design: a group coupled agents globally, so editing one silently changed
+    every task and routine that used it, and it was a second place to write
+    instructions. Collaboration is per task instead.
+    """
 
-    def test_toggling_puts_an_agent_on_the_roster_and_takes_it_off(self):
-        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
-        self.assertIs(AgentGroupService.toggle_agent(group, self.agent.pk), True)
-        self.assertEqual(AgentGroupService.members(group), [self.agent])
-        self.assertIs(AgentGroupService.toggle_agent(group, self.agent.pk), False)
-        self.assertEqual(AgentGroupService.members(group), [])
+    def test_the_model_is_gone(self):
+        from django.apps import apps
+        names = {m.__name__ for m in apps.get_app_config('agents').get_models()}
+        self.assertNotIn('AgentGroup', names)
+        self.assertNotIn('AgentGroupAgent', names)
 
-    def test_an_agent_from_another_org_cannot_join(self):
-        """A posted id is whatever the form said, not whatever exists."""
-        other_org = Organization.objects.create(name='Other', subdomain='other')
-        other_team = Team.objects.create(org=other_org, name='T', slug='t')
-        outsider = Agent.objects.create(
-            org=other_org, team=other_team, name='Nope', slug='nope', role='', goal='')
+    def test_a_task_carries_its_own_agents_and_its_own_notes(self):
+        """What replaced a group: the roster lives on the task, so it cannot
+        change what any other task does."""
+        from tasks.models import TunnelTask
+        fields = {f.name for f in TunnelTask._meta.get_fields()}
+        self.assertIn('agents', fields)
+        self.assertIn('coordination_notes', fields)
+        self.assertNotIn('group', fields)
 
-        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
-        self.assertIsNone(AgentGroupService.toggle_agent(group, outsider.pk))
-        self.assertEqual(AgentGroupService.members(group), [])
 
-    def test_only_published_agents_are_handed_to_the_engine(self):
-        """A draft is an agent somebody is still writing; running one is how a
-        request gets answered by something half-configured."""
+class AgentLifecycle(AgentFixture):
+
+    def test_publish_and_unpublish_are_the_only_two_states(self):
+        """DECISIONS section 5: draft to live and back. `inactive` used to sit
+        between them, meaning "published but switched off" — a state nothing
+        in the product could explain to its owner."""
+        self.assertEqual({s for s, _ in Agent.Status.choices},
+                         {'draft', 'live', 'archived'})
+
+        agent = Agent.objects.create(
+            org=self.org, team=self.team, name='New', slug='new', role='', goal='')
+        self.assertTrue(agent.is_draft)
+
+        agent.publish()
+        self.assertTrue(agent.is_live)
+        agent.unpublish()
+        self.assertTrue(agent.is_draft)
+
+    def test_a_draft_is_still_assignable(self):
+        """It has to be: the test chat works either side of publishing, and a
+        draft that could not be handed work could not be tried out."""
         draft = Agent.objects.create(
             org=self.org, team=self.team, name='Draft', slug='draft', role='', goal='',
             status=Agent.Status.DRAFT)
-        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
-        AgentGroupService.toggle_agent(group, self.agent.pk)
-        AgentGroupService.toggle_agent(group, draft.pk)
+        self.assertIn(draft, Agent.objects.assignable(org=self.org))
 
-        self.assertEqual(list(AgentGroupService.spec(group).agents), [self.agent])
+    def test_an_archived_agent_is_not(self):
+        gone = Agent.objects.create(
+            org=self.org, team=self.team, name='Gone', slug='gone', role='', goal='',
+            status=Agent.Status.ARCHIVED)
+        self.assertNotIn(gone, Agent.objects.assignable(org=self.org))
 
-    def test_a_platform_roster_stays_out_of_every_list(self):
-        AgentGroupService.create(self.org, self.team, self.user, name='Visible')
-        AgentGroup.objects.create(org=self.org, team=self.team, name='Internal',
-                                  slug='internal', is_internal=True)
-        names = [g.name for g in AgentGroupService.visible_to(self.user, self.org)]
-        self.assertEqual(names, ['Visible'])
 
-    def test_deleting_a_group_leaves_its_agents_alone(self):
-        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
-        AgentGroupService.toggle_agent(group, self.agent.pk)
-        AgentGroupService.delete(group)
-        self.assertTrue(Agent.objects.filter(pk=self.agent.pk).exists())
+class Visibility(AgentFixture):
+    """Private / Team / Organization (DECISIONS section 5)."""
+
+    def test_team_visibility_reaches_the_team_and_stops_there(self):
+        outsider = User.objects.create_user(email='out@test.com', password='x')
+
+        shared = Agent.objects.create(
+            org=self.org, team=self.team, name='Shared', slug='shared', role='', goal='',
+            visibility=Agent.Visibility.TEAM)
+
+        self.assertIn(shared, Agent.objects.visible_to(self.user))
+        self.assertNotIn(shared, Agent.objects.visible_to(outsider))
+
+    def test_an_agent_on_two_of_my_teams_is_not_listed_twice(self):
+        """The team clause is a subquery for exactly this reason — a
+        duplicated sidebar row only shows up for the people with the most
+        teams."""
+        second = Team.objects.create(org=self.org, name='Second', slug='second')
+        TeamMember.objects.create(team=second, user=self.user)
+
+        Agent.objects.create(
+            org=self.org, team=self.team, name='Shared', slug='shared', role='', goal='',
+            visibility=Agent.Visibility.TEAM, owner=self.user)
+
+        slugs = [a.slug for a in Agent.objects.visible_to(self.user)]
+        self.assertEqual(len(slugs), len(set(slugs)))
+
+

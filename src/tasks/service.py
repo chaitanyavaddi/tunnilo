@@ -36,7 +36,8 @@ class TunnelTaskService:
         and can be dragged, rather than in a waiting room nobody opens.
         """
         items = (TunnelTask.objects.filter(org=org)
-                 .select_related('team', 'agent', 'group', 'requester'))
+                 .select_related('team', 'requester')
+                 .prefetch_related('task_agents__agent'))
         if date_from is not None:
             items = items.filter(created_at__gte=date_from)
         if member_ids is not None:
@@ -61,25 +62,36 @@ class TunnelTaskService:
         return task
 
     @staticmethod
-    def route_to_agent(task, agent, actor=None):
-        task.agent = agent
-        task.group = None
-        task.save(update_fields=['agent', 'group', 'updated_at'])
-        ChatService.assign(task.chat, agent)
-        TaskEvents.assigned(task, agent=agent, actor=actor)
+    def assign(task, agents, *, notes=None, actor=None):
+        """Put one or more agents on a task, replacing whoever was on it.
+
+        The chat follows: one agent and the transcript is theirs, several and
+        it keeps no single agent so every reply names its own speaker. That is
+        the only honest way to show a handful of agents answering in one
+        thread, and it is why `Chat.agent` is nullable.
+        """
+        from tasks.models import TaskAgent
+
+        agents = [a for a in agents if a is not None]
+        task.task_agents.all().delete()
+        TaskAgent.objects.bulk_create([
+            TaskAgent(task=task, agent=agent, order=order)
+            for order, agent in enumerate(agents)
+        ])
+
+        if notes is not None:
+            task.coordination_notes = notes
+            task.save(update_fields=['coordination_notes', 'updated_at'])
+
+        ChatService.assign(task.chat, agents[0] if len(agents) == 1 else None)
+        TaskEvents.assigned(task, agents=agents, actor=actor)
         return task
 
     @staticmethod
-    def route_to_group(task, group, actor=None):
-        """A whole roster. The chat keeps no single agent: every reply names
-        its own speaker, which is the only honest way to show several agents
-        answering in one transcript."""
-        task.group = group
-        task.agent = None
-        task.save(update_fields=['agent', 'group', 'updated_at'])
-        ChatService.assign(task.chat, None)
-        TaskEvents.assigned(task, group=group, actor=actor)
-        return task
+    def route_to_agent(task, agent, actor=None):
+        """One agent. Kept beside `assign` because most callers mean exactly
+        this and a one-element list at every call site reads worse."""
+        return TunnelTaskService.assign(task, [agent], actor=actor)
 
     @staticmethod
     def close(task, actor=None):
@@ -143,7 +155,8 @@ class TunnelTaskService:
     def find_by_thread_key(org, channel_id: str, thread_key: str):
         return TunnelTask.objects.filter(
             org=org, platform_channel_id=channel_id, source_thread_key=thread_key,
-        ).select_related('chat', 'agent', 'group', 'requester').first()
+        ).select_related('chat', 'requester').prefetch_related(
+            'task_agents__agent').first()
 
     @staticmethod
     def get_or_create_from_mention(org, message):
@@ -178,17 +191,24 @@ class TunnelTaskService:
         return task, created
 
     @staticmethod
-    def create_ticket(org, team, user, title, description, agent=None, group=None):
+    def create_ticket(org, team, user, title, description, agents=(), notes=''):
         """A ticket opened straight from the board rather than born from a
-        channel mention — same entity, same board, no source thread."""
+        channel mention — same entity, same board, no source thread.
+
+        `agents` empty means the requester did not pick anybody, which is what
+        sends it to the task manager. Anything they did pick is final:
+        RoutingStep does not second-guess a person.
+        """
         task = TunnelTask.objects.create(
             org=org, team=team, title=title, raw_text=description,
             requester=user, requester_email=getattr(user, 'email', ''),
-            agent=agent, group=group,
+            coordination_notes=notes,
             status=TunnelTask.Status.IN_QUEUE,
         )
         TunnelTaskService._open_conversation(task, description or title)
         TunnelTaskService._assign_ref(task)
+        if agents:
+            TunnelTaskService.assign(task, agents, actor=user)
         TaskEvents.created(task, actor=user)
         return task
 
@@ -203,7 +223,7 @@ class TunnelTaskService:
         plus a conversation that started later.
         """
         chat = ChatService.for_task(
-            task.org, title=task.title, created_by=task.requester, agent=task.agent)
+            task.org, title=task.title, created_by=task.requester, agent=None)
         task.chat = chat
         task.save(update_fields=['chat', 'updated_at'])
         if (text or '').strip():

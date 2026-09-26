@@ -10,7 +10,6 @@ Subclasses answer two questions and inherit the rest: `roster()` and `facts()`.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 
-from agents.groups import AgentGroupService
 from chats.services import ChatService, TurnToolRegistry
 from engine.commands import CrewSpec
 from engine.frames import HIERARCHICAL, SEQUENTIAL
@@ -34,10 +33,9 @@ class TunnelCrew(ABC):
 
     key = ''
 
-    def __init__(self, task, *, chat=None, group=None):
+    def __init__(self, task, *, chat=None):
         self.task = task
         self.chat = chat or task.chat
-        self.group = group
         self.definition = PlatformDefaults.crew(task.org, self.key)
         self.manager = PlatformDefaults.task_manager(task.org)
 
@@ -120,7 +118,7 @@ class TunnelCrew(ABC):
         brief = self.brief()
         spec = replace(self.spec(), extra_tools=tuple(self.tools()))
         return CrewRun(self.task.org, task=self.task, chat=self.chat,
-                       group=self.group, actor=self.task.requester).execute(
+                       actor=self.task.requester).execute(
             spec, brief.description, brief.expected_output)
 
     def _spec(self, agents, process, manager) -> CrewSpec:
@@ -132,22 +130,34 @@ class TunnelCrew(ABC):
         )
 
 
-class GroupCrew(TunnelCrew):
-    """A crew that *is* an agent group.
+class AssignedCrew(TunnelCrew):
+    """A crew that is whoever is on the ticket.
 
-    With no group the ticket's single assigned agent is the whole roster, and
-    the base spec is exactly right.
+    One agent or six, it is the same shape: the agents on the task, chaired by
+    the manager. That used to be two shapes — a single `task.agent`, or an
+    AgentGroup with its own goal and its own instructions — and the second one
+    is what DECISIONS section 4 removed. A roster that lives on the task
+    cannot silently change what some other task does.
     """
 
     def roster(self) -> list:
-        if self.group is not None:
-            return list(AgentGroupService.spec(self.group).agents)
-        return [self.task.agent] if self.task.agent is not None else []
+        return self.task.assigned_agents
+
+    def facts_coordination(self) -> str:
+        """The requester's own instructions for splitting this work.
+
+        Only meaningful with more than one agent, and only ever about this
+        task — which is the whole difference from a group's instructions,
+        which applied to every task the group ever touched.
+        """
+        notes = (self.task.coordination_notes or '').strip()
+        if not notes or len(self.roster()) < 2:
+            return ''
+        return ('\n\nHow the requester wants this split between you:\n'
+                f'{notes}')
 
     def spec(self) -> CrewSpec:
-        if self.group is not None:
-            return AgentGroupService.spec(self.group, chair=self.chair())
-        if self.task.agent is None:
+        if not self.roster():
             # Nobody is on this ticket at all. A chair on its own is not a
             # crew — it would answer in place of whoever should have been
             # assigned, and hide the fact that nobody was.

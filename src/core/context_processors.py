@@ -83,9 +83,12 @@ def current_team(request):
 def sidebar(request):
     """What the sidebar shows on every page.
 
-    This person's agent folders, the counts the menu carries, and the
-    sidebar's own view state — which shelves are open (?open=), which one is
-    being renamed (?rename=), which agent is selected.
+    This person's agent folders and the sidebar's own view state — which
+    shelves are open (?open=), which one is being renamed (?rename=), which
+    agent is selected.
+
+    There is no GROUPS section and no group count. DECISIONS section 4
+    removed the concept, not just its page.
 
     A context processor rather than per-view context because the sidebar is on
     every page: state that only arrived on the pages that thought to supply it
@@ -102,10 +105,8 @@ def sidebar(request):
         'active_agent_slug': '',
     }
     if not (org and user and getattr(user, 'is_authenticated', False)):
-        return {**state, 'sidebar_folders': [], 'sidebar_loose': [],
-                'sidebar_group_count': 0}
+        return {**state, 'sidebar_folders': [], 'sidebar_loose': [], 'sidebar_team': None}
 
-    from agents.groups import AgentGroupService
     from agents.service import AgentService
     from teams.service import TeamService
 
@@ -113,7 +114,7 @@ def sidebar(request):
     shelves, loose = AgentService.shelves(org, user, team)
     return {
         **state,
+        'sidebar_team': team,
         'sidebar_folders': shelves,
         'sidebar_loose': loose,
-        'sidebar_group_count': AgentGroupService.visible_to(user, org, team).count(),
     }

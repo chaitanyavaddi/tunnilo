@@ -14,11 +14,6 @@ class EventType(models.TextChoices):
 
     MESSAGE_RECEIVED = 'channels:message_received', 'Inbound message received'
 
-    GROUP_CREATED   = 'groups:group_created',  'Group created'
-    GROUP_UPDATED   = 'groups:group_updated',  'Group updated'
-    GROUP_DELETED   = 'groups:group_deleted',  'Group deleted'
-    MEMBER_ADDED    = 'groups:member_added',   'Group member added'
-    MEMBER_REMOVED  = 'groups:member_removed', 'Group member removed'
 
     TEAM_CREATED    = 'teams:team_created',    'Team created'
 
@@ -42,11 +37,6 @@ class EventType(models.TextChoices):
 EVENT_ICONS = {
     EventType.MESSAGE_ADDED:       'message-square',
     EventType.MESSAGE_RECEIVED:    'plug',
-    EventType.GROUP_CREATED:       'users-round',
-    EventType.GROUP_UPDATED:       'users-round',
-    EventType.GROUP_DELETED:       'users-round',
-    EventType.MEMBER_ADDED:        'user-plus',
-    EventType.MEMBER_REMOVED:      'user-plus',
     EventType.TEAM_CREATED:        'users',
     EventType.TASK_CREATED:        'circle-play',
     EventType.TASK_UPDATED:        'pencil',

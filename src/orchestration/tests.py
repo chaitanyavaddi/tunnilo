@@ -10,7 +10,6 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
-from agents.groups import AgentGroupService
 from agents.models import Agent
 from core.conversation import MessageKind
 from flows.commands import CrewOutcome
@@ -36,8 +35,8 @@ class FlowFixture(TestCase):
 
         self.agent = Agent.objects.create(
             org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
-            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE,
-            visibility=Agent.Visibility.PUBLIC)
+            role='Researcher', goal='Find things', status=Agent.Status.LIVE,
+            visibility=Agent.Visibility.ORGANIZATION)
         PlatformDefaults.platform_agents(self.org)
 
     def ticket(self, text='Look into the outage'):
@@ -79,7 +78,7 @@ class Routing(FlowFixture):
 
         kickoff.assert_not_called()
         task.refresh_from_db()
-        self.assertEqual(task.agent, self.agent)
+        self.assertEqual(task.assigned_agents, [self.agent])
         self.assertTrue(result.advanced)
 
     def test_routing_writes_into_the_conversation_the_ticket_already_had(self):
@@ -99,16 +98,52 @@ class Routing(FlowFixture):
         TunnelTaskService.route_to_agent(task, self.agent)
         self.assertFalse(RoutingStep().applies_to(_context(task)))
 
-    def test_a_named_group_wins_too(self):
-        group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
-        AgentGroupService.toggle_agent(group, self.agent.pk)
+    def test_a_question_about_the_place_is_marked_rather_than_placed(self):
+        """It has to persist on the ticket: a follow-up reply days later
+        re-enters the flow from scratch and must reach the same conclusion.
+        This used to be recorded by routing to a hidden group."""
+        from tasks.models import TunnelTask
+        task = self.ticket('what can you actually do here?')
 
-        task = self.ticket('#desk take this one')
-        RoutingStep().run(_context(task))
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
+                   return_value=_outcome('{"target": "introduction", "reasoning": "Asking about us."}')):
+            RoutingStep().run(_context(task))
 
         task.refresh_from_db()
-        self.assertEqual(task.group, group)
-        self.assertIsNone(task.agent)
+        self.assertEqual(task.kind, TunnelTask.Kind.INTRODUCTION)
+        self.assertFalse(task.is_routed)
+
+    def test_several_agents_and_their_coordination_notes(self):
+        """DECISIONS section 4: what replaced groups. The notes are written
+        into this task and no other."""
+        second = Agent.objects.create(
+            org=self.org, team=self.team, name='Editor', slug='editor',
+            role='Editor', goal='Check things', status=Agent.Status.LIVE)
+        task = self.ticket('draft and check the announcement')
+
+        reply = ('{"target": "agents", "ids": [%d, %d], '
+                 '"notes": "Scout drafts, Editor checks.", '
+                 '"reasoning": "Two of them, in that order."}' % (self.agent.pk, second.pk))
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
+                   return_value=_outcome(reply)):
+            RoutingStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.assigned_agents, [self.agent, second])
+        self.assertEqual(task.coordination_notes, 'Scout drafts, Editor checks.')
+
+    def test_an_id_that_was_never_on_the_roster_is_declined(self):
+        """A model asked to pick from a roster will occasionally return an id
+        that was never on it. Resolving that against anything wider would hand
+        the work to another team's agent."""
+        task = self.ticket()
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
+                   return_value=_outcome('{"target": "agents", "ids": [999999], "reasoning": "x"}')):
+            result = RoutingStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertFalse(task.is_routed)
+        self.assertTrue(result.blocked)
 
 
 class Execution(FlowFixture):
@@ -177,10 +212,15 @@ class Closure(FlowFixture):
         self.assertFalse(ClosureRequest.asked_in(task.chat))
 
 
+def _outcome(reply):
+    """A crew reply, without running one."""
+    return CrewOutcome(reply=reply)
+
+
 def _context(task):
     from flows.commands import FlowContext
     return FlowContext(task=task, actor=task.requester, chat=task.chat,
-                       group=task.group, agent=task.agent)
+                       agents=task.assigned_agents)
 
 
 def _say(task, text, kind=MessageKind.MESSAGE):

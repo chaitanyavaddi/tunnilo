@@ -45,7 +45,7 @@ dev = [
 
 [tool.importlinter]
 root_packages = [
-    "agents", "tasks", "tools", "skills", "knowledge", "teams",
+    "agents", "tasks", "routines", "tools", "skills", "knowledge", "teams",
     "orgs", "flows", "channels", "users", "chats",
     "dashboard", "authentication", "orchestration", "provisioning",
     "website", "engine", "events", "core", "utils", "tunnel",
@@ -77,7 +77,7 @@ root_packages = [
 name = "Entity apps cannot import domain apps"
 type = "forbidden"
 source_modules = [
-    "agents", "tasks", "tools", "skills", "knowledge", "teams",
+    "agents", "tasks", "routines", "tools", "skills", "knowledge", "teams",
     "orgs", "flows", "channels", "users", "chats",
 ]
 forbidden_modules = ["dashboard", "authentication", "orchestration", "provisioning"]

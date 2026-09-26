@@ -16,10 +16,23 @@ from orgs.models import OrgMember, Organization
 from tasks.service import TunnelTaskService
 from teams.models import Team, TeamMember
 
+# Every app page that has been rebuilt. This list shrank during the frontend
+# rebuild and grows back one phase at a time — a page is added here the moment
+# its template lands, which is what stops a phase being called done while its
+# screen 500s.
+#
+# Still to come (see PORT_PLAN.md section 9):
+#   Phase 7  /agents/<slug>/operations/<slug>/   the operation editor
+#   Phase 8  /tasks/                             the tasks list and board
+#   Phase 10 the routines flow editor (the page itself is up)
+#   Phase 11 /dashboard/                         the home brief
+#   Phase 12 /library/ /teams/ /channels/ /dashboard/settings/ /platform/
+#
+# Gone for good: /agents/groups/ (DECISIONS section 4) and /pipelines/
+# (replaced by routines).
 PAGES = [
-    '/dashboard/', '/dashboard/overview/', '/dashboard/notifications/',
-    '/dashboard/settings/', '/tasks/', '/agents/', '/agents/groups/',
-    '/library/', '/teams/', '/channels/', '/pipelines/', '/platform/',
+    '/agents/',
+    '/routines/',
 ]
 
 
@@ -46,7 +59,11 @@ class EveryPageRendersTheShell(TestCase):
         self.client.defaults['headers'] = {'host': 'acme.lvh.me:8000'}
 
     def get(self, path, **params):
-        return self.client.get(path, params, headers={'host': 'acme.lvh.me:8000'})
+        # follow=True because some of these are front doors: /agents/ sends
+        # you to the first agent you own, and "the page renders" has to mean
+        # the page you land on.
+        return self.client.get(path, params, follow=True,
+                               headers={'host': 'acme.lvh.me:8000'})
 
     def test_every_page_renders(self):
         for path in PAGES:

@@ -1,6 +1,5 @@
 from django.core.management.base import BaseCommand
 
-from orgs.models import OrgMember, Organization
 from provisioning.defaults import PlatformDefaults
 from provisioning.service import PlatformService
 from teams.models import Team
@@ -34,10 +33,10 @@ class Command(BaseCommand):
             agents = PlatformDefaults.platform_agents(org)
             crews = (PlatformService.refresh_crews(org) if options['refresh_crews']
                      else PlatformDefaults.crews(org))
-            PlatformDefaults.introduction_group(org)
-            members = [m.user for m in OrgMember.objects.filter(org=org).select_related('user')]
-            for user in members:
-                PlatformDefaults.routing_roster(org, user)
+            # The routing crew and the introductions panel used to be seeded
+            # here as hidden AgentGroup rows, one per member. Both are now
+            # assembled from a CrewSpec at the moment they run, so there is
+            # nothing left to seed and nothing left to go stale.
 
             self.stdout.write(self.style.SUCCESS(
                 f'{org.subdomain}: {len(agents)} platform agent(s), '

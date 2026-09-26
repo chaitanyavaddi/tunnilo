@@ -1,15 +1,15 @@
-from orchestration.crews.base import GroupCrew
+from orchestration.crews.base import AssignedCrew
 from provisioning.models import CrewDefinition
 from tasks.models import TunnelTask
 
 
-class TaskExecutionCrew(GroupCrew):
+class TaskExecutionCrew(AssignedCrew):
     """Step C: the same people, doing the work they agreed to do."""
 
     key = CrewDefinition.Key.EXECUTION
 
-    def __init__(self, task, *, chat=None, group=None):
-        super().__init__(task, chat=chat, group=group)
+    def __init__(self, task, *, chat=None):
+        super().__init__(task, chat=chat)
         # Snapshotted here, not read at brief time: ExecuteStep flips the
         # ticket to in-progress before the run, which erases the very
         # distinction this draws.
@@ -17,7 +17,7 @@ class TaskExecutionCrew(GroupCrew):
 
     def facts(self) -> str:
         return (
-            f'{self._standing()}\n\n'
+            f'{self._standing()}{self.facts_coordination()}\n\n'
             f'Request: {self.task.title}\n'
             f'What they asked: {self.task.raw_text or self.task.title}\n\n'
             f'The conversation so far:\n'

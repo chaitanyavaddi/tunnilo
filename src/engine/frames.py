@@ -124,8 +124,11 @@ class CrewSpec:
 
     The engine already takes our Agent rows; this is the same idea one level
     up, so a caller can hand over "these agents, this process, these flags"
-    without the engine ever importing an AgentGroup — or the caller ever
-    importing crewai.
+    without the caller ever importing crewai.
+
+    This is what made agent groups removable without touching the engine: a
+    crew was only ever "these agents and this chair", and a stored roster row
+    was one way of saying that, not the only one.
     """
     name: str = ''
     agents: tuple = ()

@@ -22,13 +22,12 @@ class Envelope:
     agent_id: int = None
     task_id: int = None
     chat_id: int = None
-    group_id: int = None
     payload: dict = field(default_factory=dict)
     occurred_at: datetime = field(default_factory=timezone.now)
 
     @classmethod
     def of(cls, event_type, org, *, summary='', actor=None, agent=None,
-           task=None, chat=None, group=None, **payload) -> 'Envelope':
+           task=None, chat=None, **payload) -> 'Envelope':
         """Build from model instances (or bare ids, or None) — the form every
         publisher uses, so no caller ever touches `_id` suffixes."""
         return cls(
@@ -39,7 +38,6 @@ class Envelope:
             agent_id=_pk(agent),
             task_id=_pk(task),
             chat_id=_pk(chat),
-            group_id=_pk(group),
             payload=payload,
         )
 

@@ -1,0 +1,50 @@
+<c-vars :operation="None" :agent="None" />
+{% comment %}
+52px. Icon tile, name over the "when to use" line, the two counts, and the
+three-dot menu.
+
+The subtitle never collapses: an operation with no "when to use" line says so,
+because a row that changes height when a field is blank makes a list of them
+look broken.
+
+Turning an operation off lives in the menu, not as an inline switch — it is
+not an everyday action (DECISIONS section 4).
+{% endcomment %}
+<div class="grid h-[--row-h] shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 hover:bg-surface-subtle"
+     style="grid-template-columns: var(--cols)">
+  <a href="{% url 'agents:operation' agent.slug operation.slug %}"
+     class="flex min-w-0 items-center gap-3 no-underline">
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-cta border border-accent-soft-border bg-accent-soft text-primary">
+      <c-primitives.icon name="operations" size="15" />
+    </span>
+    <span class="flex min-w-0 flex-col">
+      <span class="truncate text-body font-semibold {% if operation.is_enabled %}text-ink{% else %}text-muted{% endif %}">
+        {{ operation.name|default:"New operation" }}
+      </span>
+      <span class="truncate text-small text-muted">
+        {{ operation.description|default:"No “when to use” line yet" }}
+      </span>
+    </span>
+  </a>
+
+  <span class="flex items-center gap-1.5 text-body {% if operation.tool_count %}text-text{% else %}text-muted{% endif %}">
+    <c-primitives.icon name="tool" size="14" class="text-muted" />{{ operation.tool_count }}
+  </span>
+  <span class="flex items-center gap-1.5 text-body {% if operation.knowledge_count %}text-text{% else %}text-muted{% endif %}">
+    <c-primitives.icon name="library" size="14" class="text-muted" />{{ operation.knowledge_count }}
+  </span>
+
+  <c-components.common.menu label="Operation actions: turn off, duplicate, delete">
+    <form method="post" action="{% url 'agents:operation_toggle' agent.slug %}">
+      {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
+      <c-components.common.menu-item icon="{% if operation.is_enabled %}x{% else %}check{% endif %}" type="submit">
+        Turn {% if operation.is_enabled %}off{% else %}on{% endif %}
+      </c-components.common.menu-item>
+    </form>
+    <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
+    <form method="post" action="{% url 'agents:operation_delete' agent.slug %}">
+      {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
+      <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
+    </form>
+  </c-components.common.menu>
+</div>

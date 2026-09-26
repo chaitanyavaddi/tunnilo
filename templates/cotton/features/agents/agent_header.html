@@ -1,0 +1,27 @@
+<c-vars :agent="None" :operation_count="0" />
+{% comment %}
+44px mark, name as the title, the lifecycle pill, an operations pill in light
+plum, and the one-line role underneath (DECISIONS section 5).
+
+The role line is what tells a reader what this agent is *for* without opening
+the config, which is why it sits in the header rather than in the pane.
+{% endcomment %}
+<div class="flex items-center gap-3.5">
+  <c-primitives.agent-mark size="44" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+  <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <div class="flex items-center gap-2 whitespace-nowrap">
+      <h1 class="m-0 text-title tracking-[-0.015em] text-ink">{{ agent.name }}</h1>
+      {% if agent.is_live %}
+        <c-primitives.pill tone="success" dot="live">Live</c-primitives.pill>
+      {% else %}
+        <c-primitives.pill dot="draft">Draft</c-primitives.pill>
+      {% endif %}
+      <c-primitives.pill tone="brand">
+        {{ operation_count }} operation{{ operation_count|pluralize }}
+      </c-primitives.pill>
+    </div>
+    <div class="truncate text-small text-muted">
+      {{ agent.role|default:"No role set yet" }}
+    </div>
+  </div>
+</div>

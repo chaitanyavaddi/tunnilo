@@ -3,16 +3,18 @@
 Routing is judged against what each team is *for*, so the roster is assembled
 per team rather than as one org-wide list: a team manager that cannot say
 which of these are its own has nothing useful to be asked about.
+
+There are no groups here any more. A routing decision names agents — one, or
+several with coordination notes — and that is the whole vocabulary.
 """
 import re
 
-from agents.groups import AgentGroupService
 from agents.models import Agent
 
-# Whoever the requester named themselves — "#research, can you look at this",
-# "@scout take this". Slack's own markup is already unwound by the time the
-# text gets here (channels.connections.slack.translator), so what is left is
-# what the person typed.
+# Whoever the requester named themselves — "@scout take this". Slack's own
+# markup is already unwound by the time the text gets here
+# (channels.connections.slack.translator), so what is left is what the person
+# typed.
 #
 # The lookbehind is what keeps an email address out of it: in
 # "forward it to finance@scout.test" the @ is part of an address, not somebody
@@ -21,39 +23,48 @@ HINT = re.compile(r'(?<![\w.@#-])[@#]([a-z0-9][a-z0-9_-]{1,63})', re.IGNORECASE)
 
 
 class Targets:
-    """Everything a routing decision is allowed to name, by id.
+    """Every agent a routing decision is allowed to name, by id.
 
-    Both books in one place so a decision naming a group id while saying
-    "agent" — which models do — still resolves to the thing it meant.
+    Deliberately a closed book. A model asked to pick from a roster will
+    occasionally return an id that was never on it, and resolving against
+    anything wider would hand the work to an agent on another team.
     """
 
     def __init__(self):
         self._agents = {}
-        self._groups = {}
 
     def add_agents(self, agents) -> 'Targets':
         self._agents.update({a.pk: a for a in agents})
-        return self
-
-    def add_groups(self, groups) -> 'Targets':
-        self._groups.update({g.pk: g for g in groups})
         return self
 
     @property
     def agents(self) -> list:
         return list(self._agents.values())
 
-    @property
-    def groups(self) -> list:
-        return list(self._groups.values())
-
     def __bool__(self) -> bool:
-        return bool(self._agents or self._groups)
+        return bool(self._agents)
 
-    def resolve(self, kind: str, target_id):
-        if kind == 'group':
-            return self._groups.get(target_id) or self._agents.get(target_id)
-        return self._agents.get(target_id) or self._groups.get(target_id)
+    def resolve(self, target_id):
+        """One agent by id, or None if it was never on the roster."""
+        try:
+            return self._agents.get(int(target_id))
+        except (TypeError, ValueError):
+            return None
+
+    def resolve_all(self, target_ids) -> list:
+        """Several, in the order the decision gave them, unknown ids dropped.
+
+        Order matters: it is the order the execution crew is told about them,
+        and a coordination note like "draft it, then have legal check it" only
+        means something against a stable list.
+        """
+        seen, agents = set(), []
+        for target_id in target_ids or ():
+            agent = self.resolve(target_id)
+            if agent is not None and agent.pk not in seen:
+                seen.add(agent.pk)
+                agents.append(agent)
+        return agents
 
     def named(self, text: str):
         """Whoever the requester asked for by name, or None.
@@ -67,9 +78,6 @@ class Targets:
         names = {hint.lower() for hint in HINT.findall(text or '')}
         if not names:
             return None
-        for group in self.groups:
-            if group.slug.lower() in names or group.name.lower() in names:
-                return group
         for agent in self.agents:
             if agent.slug.lower() in names or agent.name.lower() in names:
                 return agent
@@ -77,12 +85,11 @@ class Targets:
 
 
 class TeamRoster:
-    """One team's own agents and channels, as its manager would describe them."""
+    """One team's own agents, as its manager would describe them."""
 
-    def __init__(self, team, agents, groups):
+    def __init__(self, team, agents):
         self.team = team
         self.agents = agents
-        self.groups = groups
 
     def as_text(self) -> str:
         lines = [f'### {self.team.name}']
@@ -90,48 +97,30 @@ class TeamRoster:
             lines.append('Agents:')
             lines += [f'- id={a.pk}: {a.name} — {a.role or "no role set"}. Goal: {a.goal}'
                       for a in self.agents]
-        if self.groups:
-            lines.append('Groups (a whole roster, for work that needs several agents):')
-            lines += [f'- id={g.pk}: {g.handle} — {g.goal or "no goal set"}'
-                      for g in self.groups]
-        if not self.agents and not self.groups:
+        else:
             lines.append('(nobody on this team is available for new work)')
         return '\n'.join(lines)
 
 
 class Rosters:
-    """Every team the requester sits under, and the groups outside them."""
+    """Every team the requester sits under."""
 
-    def __init__(self, teams, elsewhere):
+    def __init__(self, teams):
         self.teams = teams
-        self.elsewhere = elsewhere
 
     @classmethod
-    def assemble(cls, org, teams, user) -> 'Rosters':
-        visible = list(AgentGroupService.visible_to(user, org))
-        covered = {team.pk for team in teams}
-        return cls(
-            teams=[
-                TeamRoster(
-                    team,
-                    list(Agent.objects.assignable(org=org, team=team).select_related('team')),
-                    [g for g in visible if g.team_id == team.pk],
-                )
-                for team in teams
-            ],
-            elsewhere=[g for g in visible if g.team_id not in covered],
-        )
+    def assemble(cls, org, teams, user=None) -> 'Rosters':
+        return cls(teams=[
+            TeamRoster(team, list(
+                Agent.objects.assignable(org=org, team=team).select_related('team')))
+            for team in teams
+        ])
 
     def targets(self) -> Targets:
         targets = Targets()
         for roster in self.teams:
-            targets.add_agents(roster.agents).add_groups(roster.groups)
-        return targets.add_groups(self.elsewhere)
+            targets.add_agents(roster.agents)
+        return targets
 
     def as_text(self) -> str:
-        blocks = [roster.as_text() for roster in self.teams]
-        if self.elsewhere:
-            blocks.append('### Groups outside those teams\n' + '\n'.join(
-                f'- id={g.pk}: {g.handle} — {g.goal or "no goal set"}'
-                for g in self.elsewhere))
-        return '\n\n'.join(blocks)
+        return '\n\n'.join(roster.as_text() for roster in self.teams)

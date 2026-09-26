@@ -40,8 +40,7 @@ class TaskFlowRunner:
             task=task,
             actor=actor or task.requester,
             chat=task.chat,
-            group=task.group,
-            agent=task.agent,
+            agents=task.assigned_agents,
         )
         TaskFlow(DEFAULT_STEPS).run(context)
         if context.blocked_by:

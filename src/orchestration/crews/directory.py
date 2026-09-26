@@ -9,7 +9,7 @@ Kept apart from Rosters for that reason: they are read by different crews, at
 different moments, and they would drift the moment one of them grew a field the
 other did not want.
 """
-from agents.models import Agent, AgentGroup
+from agents.models import Agent
 from teams.models import Team
 
 # A directory is for orienting somebody, not for auditing. Past this many an
@@ -56,7 +56,7 @@ class OrgDirectory:
 
     def _agents(self, team):
         return list(Agent.objects.assignable(org=self.org, team=team)
-                    .filter(status=Agent.Status.ACTIVE)
+                    .filter(status=Agent.Status.LIVE)
                     .select_related('owner').prefetch_related('operations')
                     .order_by('name')[:AGENTS_PER_TEAM])
 
@@ -72,7 +72,6 @@ class OrgDirectory:
         # is an agent somebody is still writing. Advertising one sends people
         # to an agent that cannot answer them.
         agents = self._agents(team)
-        groups = list(AgentGroup.objects.visible().filter(org=self.org, team=team))
 
         lines = [f'### Team: {team.name}']
         if team.bio:
@@ -80,10 +79,7 @@ class OrgDirectory:
         if agents:
             lines.append('Agents:')
             lines += [self._agent(agent) for agent in agents]
-        if groups:
-            lines.append('Groups — a whole roster you can ask at once:')
-            lines += [f'- {g.handle}: {g.goal or "no goal set"}' for g in groups]
-        if not agents and not groups:
+        else:
             lines.append('(nothing on this team yet)')
         return '\n'.join(lines)
 

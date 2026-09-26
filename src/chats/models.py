@@ -133,13 +133,23 @@ class ChatMessage(models.Model):
 
 
 class ChatRun(models.Model):
-    """One turn's agent execution — the unit the Logs tab lists and the meta
-    card counts.
+    """One turn's agent execution — a *session*, in the product's words, and
+    the row the agent's Activity tab lists.
 
     Separate from ChatMessage because a turn is not a message: it has a
     duration, a status, tool calls and a possible failure, none of which
     belong on the transcript row.
     """
+
+    class Source(models.TextChoices):
+        """Where the session came from. The Activity tab filters on it, and
+        the three are genuinely different things to look at: a Slack thread is
+        real work, a test chat is the owner trying something, and a routine
+        step ran without anybody asking."""
+        SLACK   = 'slack',   'Slack'
+        ROUTINE = 'routine', 'Routine'
+        TEST    = 'test',    'Test chat'
+        APP     = 'app',     'App'
 
     class Status(models.TextChoices):
         RUNNING   = 'running',   'Running'
@@ -151,6 +161,13 @@ class ChatRun(models.Model):
     agent  = models.ForeignKey('agents.Agent', on_delete=models.CASCADE, related_name='runs')
     chat   = models.ForeignKey(Chat, on_delete=models.CASCADE, related_name='runs')
     started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='started_chat_runs')
+
+    # Which operation answered. Null for a run that never picked one — a
+    # routing decision, say — and that is a real state the Activity tab
+    # shows as "—" rather than hiding the row.
+    operation = models.ForeignKey('agents.Operation', on_delete=models.SET_NULL,
+                                  null=True, blank=True, related_name='runs')
+    source    = models.CharField(max_length=20, choices=Source.choices, default=Source.APP)
 
     prompt_message = models.ForeignKey(ChatMessage, on_delete=models.SET_NULL, null=True, blank=True, related_name='prompt_runs')
     reply_message  = models.ForeignKey(ChatMessage, on_delete=models.SET_NULL, null=True, blank=True, related_name='reply_runs')
@@ -170,6 +187,7 @@ class ChatRun(models.Model):
         ordering = ['-started_at']
         indexes = [
             models.Index(fields=['agent', '-started_at'], name='chatrun_agent_recent_idx'),
+            models.Index(fields=['agent', 'source', '-started_at'], name='chatrun_source_idx'),
         ]
 
     def __str__(self):

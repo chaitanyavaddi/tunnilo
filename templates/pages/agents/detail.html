@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ agent.name }}{% endblock %}
+
+{% block body %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    active_team_slug="{{ team.slug }}" />
+  </c-slot>
+
+  <c-slot name="sidebar">
+    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+                       active="agents" active_agent_slug="{{ active_agent_slug }}"
+                       :open_keys="open_keys" />
+  </c-slot>
+
+  <c-slot name="main">
+    <c-layouts.topbar>
+      <c-components.common.breadcrumb :crumbs="crumbs" />
+      <c-slot name="right">
+        <c-components.common.dropdown label="Visibility" value="{{ agent.get_visibility_display }}" icon="lock">
+          <c-components.common.menu-item icon="lock">Private</c-components.common.menu-item>
+          <c-components.common.menu-item icon="users">Team</c-components.common.menu-item>
+          <c-components.common.menu-item icon="globe">Organization</c-components.common.menu-item>
+        </c-components.common.dropdown>
+
+        <c-primitives.divider orientation="vertical" />
+
+        <span class="flex items-center gap-1.5 text-small text-muted">
+          <c-primitives.status-dot status="live" />{% if agent.is_live %}Saved{% else %}Draft saved{% endif %}
+        </span>
+
+        {# The one filled button on this view (DECISIONS 11). #}
+        <form method="post" action="{% url 'agents:publish' agent.slug %}">
+          {% csrf_token %}
+          <c-primitives.button type="submit" variant="primary" icon="globe">
+            {% if agent.is_live %}Unpublish{% else %}Publish{% endif %}
+          </c-primitives.button>
+        </form>
+
+        <c-components.common.menu label="More" align="right">
+          <c-components.common.menu-item icon="pencil">Rename</c-components.common.menu-item>
+          <c-components.common.menu-item icon="folder">Move to folder</c-components.common.menu-item>
+          <form method="post" action="{% url 'agents:delete' agent.slug %}">
+            {% csrf_token %}
+            <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete agent</c-components.common.menu-item>
+          </form>
+        </c-components.common.menu>
+      </c-slot>
+    </c-layouts.topbar>
+
+    <div class="flex min-h-0 flex-1">
+      <c-layouts.page-content>
+        <c-features.agents.agent-header :agent="agent" :operation_count="operations|length" />
+        <c-features.agents.agent-stats :stats="stats" />
+        <c-features.agents.operations-card :agent="agent" :operations="operations" />
+        <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
+      </c-layouts.page-content>
+
+      <c-features.agents.pane :agent="agent" :models="models" active="{{ pane }}" />
+    </div>
+  </c-slot>
+</c-layouts.app-shell>
+{% endblock %}

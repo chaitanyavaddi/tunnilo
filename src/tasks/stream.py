@@ -97,7 +97,7 @@ class TaskStream:
             return
         yield sse.partial(
             render_to_string(CHAT_MESSAGE, {
-                'message': message, 'agent': self.task.agent,
+                'message': message, 'agent': self.task.lead_agent,
                 'chat': self.task.chat,
             }),
             target=CHAT_TARGET,

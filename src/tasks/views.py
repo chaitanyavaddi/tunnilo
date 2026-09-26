@@ -69,13 +69,13 @@ def _task_pane_ctx(request, task):
 
     return {
         'task':  task,
-        'agent': task.agent,
+        'agents': task.assigned_agents,
         'chat':  task.chat,
         'pane':  pane,
         'activity_rows': ActivityFeed().rows(events) if pane == 'activity' else [],
         'stream_after': events[-1].pk if events else 0,
         'chat_messages': ChatService.messages(task.chat) if pane == 'chat' else [],
-        'llm_credential_missing': missing_credential(task.agent.llm_model) if task.agent else '',
+        'llm_credential_missing': _missing_credential(task),
         'status_choices': TunnelTask.Status.choices,
         'schedule_kinds': ScheduleKind.choices,
         'weekday_labels': WEEKDAY_LABELS,
@@ -163,6 +163,19 @@ def _board_filter_ctx(request):
         'selected_agent': selected_agent,
         'agent_filter_label': agent_filter_label,
     }
+
+
+def _missing_credential(task):
+    """The first agent on the task whose model has no key configured.
+
+    Any one of them stops the run, so the first is enough to report — and
+    naming all of them in a banner would bury the one thing to fix.
+    """
+    for agent in task.assigned_agents:
+        missing = missing_credential(agent.llm_model)
+        if missing:
+            return missing
+    return ''
 
 
 class TaskBoardView(OrgMemberRequiredMixin, View):

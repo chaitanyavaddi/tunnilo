@@ -110,12 +110,14 @@ class SlackChannelConnection(ChannelPlatform):
         (OAuth & Permissions) and the app reinstalled, or Slack silently
         ignores username/icon_url and posts as the bot's default identity.
 
-        icon_url: Agent.avatar is never actually set anywhere (avatars are
-        always generated live from the agent's name — see
-        core.templatetags.ui) so it's just a manual-override slot; the
-        DiceBear URL is the real default. That generator's own /svg output is
-        fine for our <img> tags but Slack fetches and re-serves icon_url as a
-        raster image, so this asks DiceBear for /png instead.
+        icon_url: generated live from the agent's name (core.avatars). In
+        Tunnilo's own UI every agent wears the same fixed robot mark, because
+        a list of six agents wants six identical marks and one name to read.
+        Here it is the opposite: several agents answer in one thread and the
+        avatar is the only thing telling their rows apart, so a per-agent face
+        earns its place. The generator's /svg output is fine for our <img>
+        tags but Slack fetches and re-serves icon_url as a raster image, so
+        this asks for /png instead.
         """
         if not text:
             return
@@ -125,7 +127,7 @@ class SlackChannelConnection(ChannelPlatform):
             # Unstyled: Slack refuses the branded URL with `invalid_arguments`
             # — twelve parameters and raw commas is more than it will take in
             # an icon_url. The face is the same, since it comes from the seed.
-            identity['icon_url'] = agent.avatar or agent_avatar_url(
+            identity['icon_url'] = agent_avatar_url(
                 agent.name, fmt='png', styled=False)
 
         body = to_mrkdwn(text)

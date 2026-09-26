@@ -90,14 +90,15 @@ class Assignment(TaskFixture):
 
     def setUp(self):
         super().setUp()
-        from agents.groups import AgentGroupService
         from agents.models import Agent
         self.agent = Agent.objects.create(
             org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
-            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE)
-        self.group = AgentGroupService.create(self.org, self.team, self.user, name='Desk')
+            role='Researcher', goal='Find things', status=Agent.Status.LIVE)
+        self.second = Agent.objects.create(
+            org=self.org, team=self.team, owner=self.user, name='Editor', slug='editor',
+            role='Editor', goal='Check things', status=Agent.Status.LIVE)
 
-    def test_routing_to_an_agent_names_it_on_the_conversation(self):
+    def test_one_agent_names_it_on_the_conversation(self):
         """ChatRunner is handed a chat and has to know who it is running as,
         so the assignment lives on the row rather than being read back through
         the task every turn."""
@@ -105,21 +106,44 @@ class Assignment(TaskFixture):
         TunnelTaskService.route_to_agent(task, self.agent)
 
         task.refresh_from_db()
-        self.assertEqual(task.agent, self.agent)
-        self.assertIsNone(task.group)
+        self.assertEqual(task.assigned_agents, [self.agent])
         self.assertEqual(task.chat.agent, self.agent)
+        self.assertEqual(task.assignee_label, 'Scout')
 
-    def test_routing_to_a_group_leaves_the_conversation_unattributed(self):
+    def test_several_agents_leave_the_conversation_unattributed(self):
         """Every reply names its own speaker — the only honest way to show
         several agents answering in one transcript."""
         task = self.open_ticket()
-        TunnelTaskService.route_to_agent(task, self.agent)
-        TunnelTaskService.route_to_group(task, self.group)
+        TunnelTaskService.assign(task, [self.agent, self.second],
+                                 notes='Scout drafts, Editor checks it.')
 
         task.refresh_from_db()
-        self.assertEqual(task.group, self.group)
-        self.assertIsNone(task.agent)
+        self.assertEqual(task.assigned_agents, [self.agent, self.second])
         self.assertIsNone(task.chat.agent)
+        self.assertEqual(task.assignee_label, '2 agents')
+        self.assertEqual(task.coordination_notes, 'Scout drafts, Editor checks it.')
+
+    def test_assigning_replaces_rather_than_adds(self):
+        task = self.open_ticket()
+        TunnelTaskService.assign(task, [self.agent, self.second])
+        TunnelTaskService.assign(task, [self.second])
+
+        task.refresh_from_db()
+        self.assertEqual(task.assigned_agents, [self.second])
+
+    def test_order_survives_a_round_trip(self):
+        """A coordination note like "draft it, then have legal check it" only
+        means something against a stable list."""
+        task = self.open_ticket()
+        TunnelTaskService.assign(task, [self.second, self.agent])
+
+        task.refresh_from_db()
+        self.assertEqual(task.assigned_agents, [self.second, self.agent])
+
+    def test_an_unrouted_task_says_it_is_still_routing(self):
+        task = self.open_ticket()
+        self.assertFalse(task.is_routed)
+        self.assertEqual(task.assignee_label, 'Routing…')
 
 
 class ChannelIntake(TaskFixture):

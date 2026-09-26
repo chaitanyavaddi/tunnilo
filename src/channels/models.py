@@ -62,3 +62,44 @@ class ChannelConnection(BaseModel):
     @credentials.setter
     def credentials(self, values: dict):
         self.credentials_encrypted = encrypt_secret(json.dumps(values or {}))
+
+
+class ChannelSubscription(BaseModel):
+    """One agent answering in one channel — "Answers in #content".
+
+    A row rather than a `slack_channels` column on Agent, because DECISIONS
+    section 12 wants Teams, WhatsApp and Telegram behind the same interface
+    later. A Slack-shaped column would have to be renamed or joined by a
+    second one the moment the second platform lands; this shape already
+    carries the connection, so it is the platform's business which one it is.
+
+    The channel is stored as the platform's own id plus the name as it read at
+    subscribe time. The id is what routing matches on, because a channel can
+    be renamed and a subscription should survive that; the name is what the
+    chip in the Config pane shows, because "#content" is what a person
+    recognises and "C024BE91L" is not.
+    """
+
+    connection   = models.ForeignKey(ChannelConnection, on_delete=models.CASCADE, related_name='subscriptions')
+    agent        = models.ForeignKey('agents.Agent', on_delete=models.CASCADE, related_name='channel_subscriptions')
+
+    external_channel_id   = models.CharField(max_length=100)
+    external_channel_name = models.CharField(max_length=200, blank=True, default='')
+
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='created_subscriptions')
+
+    class Meta:
+        unique_together = ('connection', 'agent', 'external_channel_id')
+        indexes = [
+            models.Index(fields=['connection', 'external_channel_id'],
+                         name='subscription_channel_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.agent.name} in {self.label}'
+
+    @property
+    def label(self) -> str:
+        """How the chip reads. Slack's own sigil, or the bare id if we never
+        learned a name."""
+        return f'#{self.external_channel_name}' if self.external_channel_name else self.external_channel_id

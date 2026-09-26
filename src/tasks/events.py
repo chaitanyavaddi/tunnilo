@@ -76,12 +76,26 @@ class TaskEvents:
         ))
 
     @staticmethod
-    def assigned(task, agent=None, group=None, actor=None):
-        target = agent.name if agent is not None else (group.name if group is not None else 'nobody')
+    def assigned(task, agents=(), actor=None):
+        """One event per assignment, however many agents it names.
+
+        `agent` on the envelope is only set when there is exactly one — the
+        Activity feed filters by it, and pointing it at the first of three
+        would quietly claim the other two were not on the task.
+        """
+        agents = list(agents)
+        if not agents:
+            target = 'nobody'
+        elif len(agents) == 1:
+            target = agents[0].name
+        else:
+            target = ', '.join(a.name for a in agents)
         return EventBus.publish(Envelope.of(
             EventType.TASK_ASSIGNED, task.org,
-            summary=f'{task.ref} assigned to {target}',
-            actor=actor, agent=agent, group=group, task=task, chat=task.chat,
+            summary=f'{task.ref} assigned to {target}'[:500],
+            actor=actor, agent=agents[0] if len(agents) == 1 else None,
+            task=task, chat=task.chat,
+            agent_ids=[a.pk for a in agents],
         ))
 
     @staticmethod

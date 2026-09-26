@@ -1,8 +1,7 @@
 from django.contrib import admin
 
 from agents.models import (
-    Agent, AgentFolder, AgentGroup, AgentGroupAgent, Operation,
-    OperationKnowledge, OperationTool,
+    Agent, AgentFolder, Operation, OperationKnowledge, OperationTool,
 )
 
 
@@ -13,11 +12,6 @@ class OperationToolInline(admin.TabularInline):
 
 class OperationKnowledgeInline(admin.TabularInline):
     model = OperationKnowledge
-    extra = 0
-
-
-class AgentGroupAgentInline(admin.TabularInline):
-    model = AgentGroupAgent
     extra = 0
 
 
@@ -34,15 +28,6 @@ class OperationAdmin(admin.ModelAdmin):
     list_filter = ['is_enabled']
     search_fields = ['name', 'slug', 'description']
     inlines = [OperationToolInline, OperationKnowledgeInline]
-
-
-@admin.register(AgentGroup)
-class AgentGroupAdmin(admin.ModelAdmin):
-    list_display = ['name', 'org', 'team', 'is_internal', 'created_at']
-    list_filter = ['is_internal']
-    search_fields = ['name', 'slug', 'goal']
-    prepopulated_fields = {'slug': ('name',)}
-    inlines = [AgentGroupAgentInline]
 
 
 @admin.register(AgentFolder)

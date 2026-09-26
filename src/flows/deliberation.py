@@ -245,9 +245,9 @@ class CrewRun:
     bear no relation to what happened; this is the transcript.
     """
 
-    def __init__(self, org, *, task=None, chat=None, group=None, actor=None):
+    def __init__(self, org, *, task=None, chat=None, actor=None):
         self._translator = FrameTranslator(
-            org, task=task, chat=chat, group=group, actor=actor)
+            org, task=task, chat=chat, actor=actor)
 
     def execute(self, spec, description, expected_output='') -> CrewOutcome:
         reply, error, steps = '', '', []

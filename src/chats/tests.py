@@ -28,7 +28,7 @@ class ChatFixture(TestCase):
         TeamMember.objects.create(team=self.team, user=self.user)
         self.agent = Agent.objects.create(
             org=self.org, team=self.team, owner=self.user, name='Scout', slug='scout',
-            role='Researcher', goal='Find things', status=Agent.Status.ACTIVE)
+            role='Researcher', goal='Find things', status=Agent.Status.LIVE)
         self.chat = ChatService.for_agent(self.org, self.agent, self.user)
 
 

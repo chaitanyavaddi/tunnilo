@@ -96,7 +96,7 @@ TASK_MANAGER = AgentBlueprint(
         'Move the request to execute as soon as the work is understood well '
         'enough to start.\n\n'
         '## Execute\n'
-        'Hand the work to the group, follow it, and close the ticket once the '
+        'Hand the work to the agents on it, follow it, and close the ticket once the '
         'requester confirms it is done. You never do the work yourself.\n\n'
         'Customize this playbook in the admin as the platform evolves.\n'
     ),
@@ -118,7 +118,7 @@ TEAM_MANAGER = AgentBlueprint(
         'their roles and their goals.\n\n'
         '## Routing\n'
         'When the org-wide Task Manager asks who should take a request, answer '
-        'from that roster and name the agent or group. When nothing on your '
+        'from that roster and name the agent. When nothing on your '
         'roster is for that kind of work, say so instead of offering the '
         'closest thing: a request handed to an agent whose goal does not cover '
         'it wastes everyone\'s time and reads to the requester as being ignored.\n\n'
@@ -177,9 +177,6 @@ STAFF_CHIEF = AgentBlueprint(
 PLATFORM_AGENTS = (TASK_MANAGER, TEAM_MANAGER, STAFF_CHIEF)
 
 # The roster the introduction crew is drawn from. Internal, like every other
-# platform-owned group — a real row so it runs on the same machinery, hidden
-# from every list a person picks from.
-INTRODUCTION_GROUP_SLUG = 'introductions'
 
 
 # ── Crews ────────────────────────────────────────────────────────────
@@ -197,8 +194,11 @@ ROUTING = CrewBlueprint(
         'Ask each team manager whether this request is work their team does, '
         'and if it is, who on their roster should take it. Judge the request '
         "against each team's own goal — not against how busy anyone is.\n\n"
-        'Pick a group when the work plainly needs several agents; otherwise '
-        'pick one agent.\n\n'
+        'Name one agent when one agent can do it. Name several only when the '
+        'work genuinely needs more than one, and then say in "notes" how they '
+        'should split it — that note is written into this task and no other.\n\n'
+        'If they are asking what this place is or what it can do, rather than '
+        'asking for work, answer "introduction".\n\n'
         'You are not required to place this. If no team is for this kind of '
         'work, or no agent on any roster has a goal that covers it, answer '
         '"none". A request handed to an agent who cannot do it is worse than '
@@ -207,7 +207,9 @@ ROUTING = CrewBlueprint(
     ),
     expected_output=(
         'Reply with ONLY a JSON object, no other text:\n'
-        '{"target": "agent" | "group" | "none", "id": <id, or null for none>, '
+        '{"target": "agents" | "introduction" | "none", '
+        '"ids": [<agent id>, ...] (empty for introduction or none), '
+        '"notes": "how to split it, only when you named more than one agent", '
         '"reasoning": "one short sentence, addressed to the requester, saying '
         'who you handed it to and why — or, for none, what this platform can '
         'and cannot help with"}'
@@ -272,7 +274,7 @@ INTRODUCTION = CrewBlueprint(
     ),
     expected_output=(
         'One or two sentences introducing the organisation, then a single '
-        'closing line pointing at the next move: the agent or group they '
+        'closing line pointing at the next move: the agent they '
         'would mention to get what they came for.\n\n'
         'Do not name or list the agents. They speak for themselves immediately '
         'after this, and repeating them here is the same roster twice in one '

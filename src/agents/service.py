@@ -216,36 +216,102 @@ class AgentService:
             created_by=user,
         )
 
-    @staticmethod
-    def autosave_identity(agent, *, name, role, goal_html, backstory_html):
-        """One keystroke-driven write from the Identity tab.
+    # Every field the Config pane is allowed to write, and the cap on each.
+    # An allowlist rather than setattr on whatever was posted: this endpoint
+    # takes a field name straight off the wire, and without this the same URL
+    # that saves a goal would happily flip is_internal.
+    CONFIG_FIELDS = {
+        'name':      200,
+        'role':      200,
+        'goal':      None,
+        'backstory': None,
+        'llm_model': 100,
+    }
+    CONFIG_CHOICES = {
+        'visibility': Agent.Visibility,
+        'approvals':  Agent.Approvals,
+    }
+    CONFIG_SWITCHES = ('direct_messages', 'reply_without_mention')
 
-        The slug is deliberately left alone: it is what every chat, group and
-        task already linked to this agent resolves through, and renaming a
-        thing should not silently detach it from everything that uses it.
+    @staticmethod
+    def autosave(agent, field: str, value):
+        """One field, written on change or blur (DECISIONS section 5).
+
+        Config is always editable and saves itself — read-only config with an
+        Edit button was tried and dropped (DECISIONS section 4). So this is
+        the only write path the pane has, and it is the one that has to be
+        careful about what it will accept.
+
+        The slug is deliberately not writable. It is what every chat and task
+        already linked to this agent resolves through, and renaming a thing
+        should not silently detach it from everything that uses it.
         """
-        agent.name = (name or '').strip()[:200] or agent.name
-        agent.role = (role or '').strip()[:200]
-        agent.goal_html = goal_html or ''
-        agent.backstory_html = backstory_html or ''
-        agent.goal = HtmlToMarkdown.convert(agent.goal_html)
-        agent.backstory = HtmlToMarkdown.convert(agent.backstory_html)
-        agent.save(update_fields=['name', 'role', 'goal', 'goal_html',
-                                  'backstory', 'backstory_html', 'updated_at'])
+        if field in AgentService.CONFIG_FIELDS:
+            limit = AgentService.CONFIG_FIELDS[field]
+            text = str(value or '').strip()
+            if limit:
+                text = text[:limit]
+            # A name is the one field that may not be emptied: it is the
+            # agent's handle everywhere it appears.
+            if field == 'name' and not text:
+                return agent
+            setattr(agent, field, text)
+
+        elif field in AgentService.CONFIG_CHOICES:
+            allowed = {v for v, _ in AgentService.CONFIG_CHOICES[field].choices}
+            if value not in allowed:
+                return agent
+            setattr(agent, field, value)
+
+        elif field in AgentService.CONFIG_SWITCHES:
+            setattr(agent, field, str(value).lower() in ('1', 'true', 'on', 'yes'))
+
+        else:
+            return agent
+
+        agent.save(update_fields=[field, 'updated_at'])
         return agent
 
     @staticmethod
     def update_agent(agent, data):
-        agent.name               = data.name
-        agent.role               = data.role
-        agent.goal               = data.goal
-        agent.backstory          = data.backstory
-        agent.llm_model          = data.llm_model
-        agent.visibility         = data.visibility
-        agent.status             = data.status
-        agent.allow_delegation   = data.allow_delegation
-        agent.memory_enabled     = data.memory_enabled
-        agent.verbose            = data.verbose
-        agent.cache_enabled      = data.cache_enabled
+        agent.name       = data.name
+        agent.role       = data.role
+        agent.goal       = data.goal
+        agent.backstory  = data.backstory
+        agent.llm_model  = data.llm_model
+        agent.visibility = data.visibility
+        agent.status     = data.status
         agent.save()
         return agent
+
+    @staticmethod
+    def stats(agent) -> dict:
+        """The three cards under the agent header (DECISIONS section 5).
+
+        The note under each number says what it means rather than repeating
+        it — "1 on", "After publishing" — because a bare 0 on a draft agent
+        reads as a failure rather than as "nothing has happened yet".
+        """
+        from agents.models import Operation
+        from chats.models import ChatRun
+        from tasks.models import TaskAgent
+
+        total = Operation.objects.filter(agent=agent).count()
+        on = Operation.objects.filter(agent=agent, is_enabled=True).count()
+        tasks = TaskAgent.objects.filter(agent=agent).count()
+        runs = ChatRun.objects.filter(agent=agent).count()
+
+        return {
+            'operations': {
+                'label': 'Operations', 'value': total,
+                'note': f'{on} on' if total else 'None yet',
+            },
+            'tasks': {
+                'label': 'Tasks handled', 'value': tasks,
+                'note': 'After publishing' if agent.is_draft and not tasks else 'All time',
+            },
+            'runs': {
+                'label': 'Routine runs', 'value': runs,
+                'note': 'Not in a routine' if not runs else 'All time',
+            },
+        }
