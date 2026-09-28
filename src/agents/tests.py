@@ -93,16 +93,22 @@ class OperationsAreTheWholeSurface(AgentFixture):
 
     def test_only_enabled_written_operations_reach_a_prompt(self):
         """An operation nobody has written yet would otherwise teach the agent
-        a page of placeholder questions."""
+        a page of placeholder questions.
+
+        A fresh operation is off by default (item 9 feedback) — one meant to
+        reach the prompt in this test turns itself on explicitly, the same
+        as a person would from the editor's own switch.
+        """
         written = OperationService.create(self.agent, self.user)
         OperationService.autosave(written, name='Scan', markdown='Do the scan.')
+        OperationService.set_enabled(written, True)
 
         blank = OperationService.create(self.agent, self.user)
         OperationService.autosave(blank, name='Blank', markdown='   ')
+        OperationService.set_enabled(blank, True)
 
         off = OperationService.create(self.agent, self.user)
         OperationService.autosave(off, name='Off', markdown='Never runs.')
-        OperationService.set_enabled(off, False)
 
         self.assertEqual([op.name for op in OperationService.for_prompt(self.agent)], ['Scan'])
 
@@ -147,6 +153,7 @@ class References(AgentFixture):
 
     def test_only_what_an_enabled_operation_names_reaches_the_agent(self):
         OperationService.autosave(self.op, name='On', markdown='Use {{tool:web-search}}.')
+        OperationService.set_enabled(self.op, True)
 
         other = OperationService.create(self.agent, self.user)
         Tool.objects.create(org=self.org, name='Shell', slug='shell', description='')

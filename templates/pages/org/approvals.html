@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% comment %}
+Access requests — "Karan asked for GitHub in Engineering". Deliberately NOT the
+queue DECISIONS section 9 rejected: a pending *tool call* is still decided
+inline, in the conversation that raised it, where the context is. These have no
+conversation to sit in, which is exactly why they need a page.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="approvals" title="Approvals" :counts="counts">
+  <div class="flex flex-col gap-4">
+    <div>
+      <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Approvals</h1>
+      <p class="m-0 text-small text-muted">
+        People asking for an app or a tool they cannot reach yet. Approving one turns it on where they asked.
+      </p>
+    </div>
+
+    <section class="overflow-hidden rounded-card border border-border">
+      <div class="flex h-12 items-center pl-4 pr-3">
+        <span class="flex items-center gap-2 text-heading font-semibold text-ink">
+          Waiting on you <c-primitives.count-chip>{{ pending|length }}</c-primitives.count-chip>
+        </span>
+      </div>
+      {% for row in pending %}
+        <div class="flex items-center gap-3 border-t border-border px-4 py-3">
+          <span class="flex size-[30px] shrink-0 items-center justify-center rounded-control border border-ivory-border bg-ivory text-primary">
+            <c-primitives.icon name="sparkle" size="15" />
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="text-body font-semibold text-ink">
+              {{ row.requested_by.display_name }} asked for
+              {{ row.integration.name|default:row.toolkit_slug }}{% if row.team %} in {{ row.team.name }}{% endif %}
+            </span>
+            <span class="truncate text-small text-muted">
+              {% if row.tool %}{{ row.tool.name }} · {{ row.tool.slug }}{% else %}{{ row.note|default:"Access request" }}{% endif %}
+              · {{ row.created_at|timesince }} ago
+            </span>
+          </span>
+          <form method="post" class="flex gap-1.5">
+            {% csrf_token %}
+            <input type="hidden" name="request" value="{{ row.pk }}">
+            <c-primitives.button type="submit" name="decision" value="decline" variant="secondary" size="sm">Decline</c-primitives.button>
+            <c-primitives.button type="submit" name="decision" value="approve" variant="primary" size="sm">Approve</c-primitives.button>
+          </form>
+        </div>
+      {% empty %}
+        <div class="border-t border-border">
+          <c-components.common.empty-state title="Nothing waiting" icon="check"
+            note="When someone asks for an app or a tool their team cannot reach, it lands here." />
+        </div>
+      {% endfor %}
+    </section>
+
+    {% if decided %}
+      <section class="overflow-hidden rounded-card border border-border">
+        <div class="flex h-12 items-center pl-4 pr-3">
+          <span class="text-heading font-semibold text-ink">Decided</span>
+        </div>
+        {% for row in decided %}
+          <div class="flex items-center gap-3 border-t border-border px-4 py-2.5 text-small">
+            <span class="min-w-0 flex-1 truncate text-text">
+              {{ row.requested_by.display_name }} · {{ row.integration.name|default:row.toolkit_slug }}
+            </span>
+            {% if row.status == 'approved' %}
+              <c-primitives.pill tone="success">Approved</c-primitives.pill>
+            {% else %}
+              <c-primitives.pill tone="neutral">Declined</c-primitives.pill>
+            {% endif %}
+            <span class="w-30 text-right text-muted">{{ row.decided_by.display_name|default:"—" }}</span>
+          </div>
+        {% endfor %}
+      </section>
+    {% endif %}
+  </div>
+</c-layouts.org-page>
+{% endblock %}

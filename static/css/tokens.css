@@ -24,6 +24,7 @@
   --pane-w: 380px;
   --pane-w-agent: 440px;
   --pane-w-task: 420px;
+  --pane-w-integration: 430px;
   --pane-w-routine: 320px;
 
   /* Table metrics. 48px card header, 34px column header, 52px rows. */

@@ -33,6 +33,8 @@ dependencies = [
     "rules>=3.5",
     "slack-sdk>=3.44.1",
     "whitenoise>=6.12.0",
+    "composio>=0.24.0",
+    "composio-crewai>=0.24.0",
 ]
 
 [tool.uv]

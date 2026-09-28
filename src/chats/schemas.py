@@ -9,7 +9,11 @@ class ChatMessageSchema:
 
     @classmethod
     def from_post(cls, request) -> 'ChatMessageSchema':
-        obj = cls(content=request.POST.get('content', '').strip())
+        # The composer's textarea is named `message` (<c-components.chat.composer>'s
+        # `name` c-var) — this used to read `content`, a key nothing ever
+        # posted, so every send validated as empty and silently re-rendered
+        # the composer instead of running the turn.
+        obj = cls(content=request.POST.get('message', '').strip())
         obj._request = request
         return obj
 

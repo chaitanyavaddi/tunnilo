@@ -1,9 +1,17 @@
-<c-vars href="#" icon="" label="" count="" :active="False" />
+<c-vars href="#" icon="" label="" count="" key="" current="" />
 {% comment %}
 One destination row: 30px tall, a 15px icon, and an optional count on the
 right. Light plum is the active state — "where you are", the same tint the
 selected agent and a selected table row use (DECISIONS section 9).
+
+Worked out here with the `eq` filter rather than passed in as `:active="active
+== 'home'"` — cotton's `:attr` only resolves a variable, a `{{ }}` template or
+a Python literal, so an inline `==` comparison is none of those and is
+silently dropped to the `False` default, which is how every sidebar row lost
+its selected state (see sidebar_agent.html for the same lesson with
+`is_current`).
 {% endcomment %}
+{% with active=key|eq:current %}
 <a href="{{ href }}" {% if active %}aria-current="page"{% endif %}
    class="flex h-(--nav-row-h) items-center gap-2.5 rounded-field px-2.5 text-body no-underline
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}"
@@ -12,3 +20,4 @@ selected agent and a selected table row use (DECISIONS section 9).
   <span class="min-w-0 flex-1 truncate">{{ label }}{{ slot }}</span>
   {% if count %}<span class="text-label text-muted">{{ count }}</span>{% endif %}
 </a>
+{% endwith %}

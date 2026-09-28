@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% comment %}
+Not built. An honest placeholder rather than a fake invoice table — the nav row
+exists because the board has it, and a page that pretends to bill someone is
+worse than one that says it does not yet.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="billing" title="Billing and plan" :counts="counts">
+  <c-components.common.empty-state title="Billing is not switched on yet" icon="card"
+    note="Seats, usage and invoices will live here. Nothing is being charged today." />
+</c-layouts.org-page>
+{% endblock %}

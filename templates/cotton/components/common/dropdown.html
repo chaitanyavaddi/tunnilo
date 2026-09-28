@@ -12,7 +12,7 @@ stands on its own in a toolbar.
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
      {{ attrs }}>
   <button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ label }}"
-          class="flex h-[30px] items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink hover:bg-surface-subtle"
+          class="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink hover:bg-surface-subtle"
           hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
     {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}
     {{ value }}

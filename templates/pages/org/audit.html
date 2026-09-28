@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% comment %}
+The org's event log, read as a feed. Same rows the notifications page shows a
+team, unfiltered and org-wide — every tool call and every approval decision
+ends up here.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="audit" title="Audit log" :counts="counts">
+  <div class="flex flex-col gap-4">
+    <div>
+      <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Audit log</h1>
+      <p class="m-0 text-small text-muted">Everything that happened in {{ request.org.name }}, newest first.</p>
+    </div>
+
+    <section class="overflow-hidden rounded-card border border-border">
+      {% for event in events %}
+        <div class="flex items-center gap-3 border-b border-border px-4 py-2.5 last:border-b-0">
+          <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
+            <c-primitives.icon name="log" size="14" />
+          </span>
+          <span class="min-w-0 flex-1 truncate text-body text-ink">{{ event.summary|default:event.kind }}</span>
+          <span class="shrink-0 text-small text-muted">{{ event.created_at|date:"M j, g:i A" }}</span>
+        </div>
+      {% empty %}
+        <c-components.common.empty-state title="Nothing logged yet" icon="log"
+          note="Agent runs, tool calls and approval decisions all appear here." />
+      {% endfor %}
+    </section>
+  </div>
+</c-layouts.org-page>
+{% endblock %}

@@ -8,7 +8,7 @@
                     active_team_slug="{{ team.slug }}" />
   </c-slot>
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
                        active="agents" active_agent_slug="{{ active_agent_slug }}"
                        :open_keys="open_keys" />
   </c-slot>
@@ -23,7 +23,7 @@
       A {# #} comment here would render as text — cotton rewrites the slot
       region before Django sees it, so only {% comment %} survives.
       {% endcomment %}
-      <c-components.common.breadcrumb :crumbs="crumbs" />
+      <c-components.common.breadcrumb :crumbs="crumbs" :trailing="True" />
       <c-features.operations.switcher :operation="operation" :siblings="siblings" :agent="agent" />
 
       <c-slot name="right">
@@ -50,8 +50,6 @@
       {% url 'agents:operation_save' agent.slug operation.slug as save_url %}
       <div class="flex min-w-0 flex-1 flex-col">
         <c-features.operations.editor-header :operation="operation" :agent="agent"
-                                             :position="position" :total="total"
-                                             :prev="prev" :next="next"
                                              save_url="{{ save_url }}" />
         <c-features.operations.instructions-editor :operation="operation"
                                                    :references="references"
@@ -60,8 +58,14 @@
 
       <c-features.operations.operation-pane :operation="operation" :tools="tools"
                                             :knowledge="knowledge" :checks="checks"
+                                            :approval_count="approval_count" :toolkits="toolkits"
                                             tab="{{ tab }}" />
     </div>
   </c-slot>
 </c-layouts.app-shell>
+{% endblock %}
+
+{% block scripts %}
+  {% load static %}
+  <script src="{% static 'js/operation_editor.js' %}" defer></script>
 {% endblock %}

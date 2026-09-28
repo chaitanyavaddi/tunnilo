@@ -1,5 +1,16 @@
 {% comment %}
 What one autosaved field swaps back. Only the save state changes — the input
 itself is left alone, because replacing it mid-edit would steal the caret.
+
+Two OOB targets, not one: the pane's own "Saved" label for this field, and
+the topbar's Draft/Published/Unpublished-changes state — a save on a live
+agent is exactly the moment that second one has to flip, or the topbar goes
+on saying "Published" through an edit that just made it stale.
 {% endcomment %}
 <span data-save-state hx-swap-oob="innerHTML:[data-save-state]">{% if saved %}Saved{% else %}Saving…{% endif %}</span>
+<span id="agent-save-state" hx-swap-oob="true">{% include "partials/agents/_save_state.html" %}</span>
+{% if agent.is_live %}
+  <c-primitives.button id="agent-publish-btn" hx-swap-oob="true" type="submit" variant="primary" icon="globe" form="agent-publish-form">
+    {% if agent.needs_republish %}Publish changes{% else %}Unpublish{% endif %}
+  </c-primitives.button>
+{% endif %}

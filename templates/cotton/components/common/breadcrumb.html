@@ -1,17 +1,26 @@
-<c-vars :crumbs="[]" />
+<c-vars :crumbs="[]" :trailing="False" />
 {% comment %}
 Team › Agents › Folder › Agent. The last crumb is the page you are on and is
 not a link — a breadcrumb whose final item navigates to itself is a
 breadcrumb that lies about where you are.
+
+`trailing` says something else follows this nav (the operation editor's own
+switcher), so the last crumb is no longer where you are: it stays a link,
+and the separator before that trailing control is drawn here rather than
+left to the caller to fake with a margin.
 {% endcomment %}
 <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-2 text-small text-muted" {{ attrs }}>
   {% for crumb in crumbs %}
     {% if not forloop.first %}<span aria-hidden="true" class="text-separator">›</span>{% endif %}
+    {% if forloop.first and crumb.icon %}<c-primitives.icon name="{{ crumb.icon }}" size="15" />{% endif %}
     {% if crumb.url and not forloop.last %}
       <a href="{{ crumb.url }}" class="truncate text-muted no-underline hover:text-ink">{{ crumb.label }}</a>
+    {% elif crumb.url and trailing %}
+      <a href="{{ crumb.url }}" class="truncate font-medium text-ink no-underline hover:text-primary">{{ crumb.label }}</a>
     {% else %}
       <span class="truncate {% if forloop.last %}font-medium text-ink{% endif %}" {% if forloop.last %}aria-current="page"{% endif %}>{{ crumb.label }}</span>
     {% endif %}
   {% endfor %}
+  {% if trailing %}<span aria-hidden="true" class="text-separator">›</span>{% endif %}
   {{ slot }}
 </nav>

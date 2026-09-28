@@ -51,7 +51,7 @@ class OrgMemberRequiredMixin(LoginRequiredMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
-def crumbs(team, *rest):
+def crumbs(team, *rest, home_icon=False):
     """Breadcrumb rows for a page inside a team.
 
     Built here rather than inline in the template because cotton's `:attr`
@@ -61,8 +61,11 @@ def crumbs(team, *rest):
     Each `rest` item is a label, or a (label, url) pair. The last crumb is the
     page you are on and never gets a link: a breadcrumb whose final item
     navigates to itself lies about where you are.
+
+    `home_icon` puts a house glyph in front of the team name — the boards
+    only draw it on the Home brief itself, not on every other breadcrumb.
     """
-    rows = [{'label': team.name if team else 'No team', 'url': ''}]
+    rows = [{'label': team.name if team else 'No team', 'url': '', 'icon': 'home' if home_icon else ''}]
     for item in rest:
         if isinstance(item, (tuple, list)):
             rows.append({'label': item[0], 'url': item[1]})

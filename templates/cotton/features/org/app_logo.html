@@ -1,0 +1,19 @@
+<c-vars :integration="None" size="32" radius="rounded-cta" />
+{% comment %}
+An app's mark. Composio serves a real logo for every toolkit, so that is what
+shows; the lettered tile underneath is what a broken or missing URL falls back
+to, not the normal case.
+
+`onerror` rather than a server-side check: a HEAD request per logo would put
+eight round trips in front of the overview, and the fallback has to work for a
+logo that breaks later anyway.
+{% endcomment %}
+<span class="relative inline-flex shrink-0 items-center justify-center overflow-hidden {{ radius }} border border-border bg-surface-muted text-small font-bold text-muted"
+      style="width: {{ size }}px; height: {{ size }}px;" {{ attrs }}>
+  {{ integration.initial }}
+  {% if integration.logo %}
+    <img src="{{ integration.logo }}" alt="" loading="lazy"
+         class="absolute inset-0 size-full bg-white object-contain p-0.5"
+         onerror="this.remove()">
+  {% endif %}
+</span>

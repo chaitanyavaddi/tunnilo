@@ -18,6 +18,7 @@ What each covers:
 |---|---|
 | `flows.py` | sign in, create a team, switch to it, create an agent, configure it, add an operation, publish |
 | `agents.py` | create a task, pick agents, coordination notes, and wait for the agent to actually answer |
+| `controls.py` | every menu in the sidebar and rail opens AND does what it says |
 
 ## Why this exists
 
@@ -28,6 +29,9 @@ Every one of these was green in the unit suite and 200 on the route:
 - htmx not inheriting request verbs (controls that fired nothing)
 - cotton not chaining `{{ attrs }}` into a nested component (fields that never saved)
 - a stale `select_related` on the worker path (tasks stuck In Queue forever)
+- four buttons with no behaviour attached at all (the team switcher, the
+  AGENTS +, Create new, the rail's add-team tile) — they rendered perfectly
+  and did nothing
 
 A status code tells you the server did not crash. It does not tell you the
 button did anything.

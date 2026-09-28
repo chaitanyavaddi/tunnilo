@@ -1,14 +1,15 @@
 <c-vars :operation="None" :agent="None" />
 {% comment %}
-52px. Icon tile, name over the "when to use" line, the two counts, and the
-three-dot menu.
+52px. Icon tile, name over the "when to use" line, the two counts, an inline
+on/off switch, and the three-dot menu.
 
 The subtitle never collapses: an operation with no "when to use" line says so,
 because a row that changes height when a field is blank makes a list of them
 look broken.
 
-Turning an operation off lives in the menu, not as an inline switch — it is
-not an everyday action (DECISIONS section 4).
+DECISIONS section 4 originally put turning an operation off in the row's menu
+rather than as an inline switch — item 9 feedback asked for the inline switch
+back, so it lives here now and the menu no longer repeats it.
 {% endcomment %}
 <div class="grid h-(--row-h) shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 hover:bg-surface-subtle"
      style="grid-template-columns: var(--cols)">
@@ -34,13 +35,13 @@ not an everyday action (DECISIONS section 4).
     <c-primitives.icon name="library" size="14" class="text-muted" />{{ operation.knowledge_count }}
   </span>
 
-  <c-components.common.menu label="Operation actions: turn off, duplicate, delete">
-    <form method="post" action="{% url 'agents:operation_toggle' agent.slug %}">
-      {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
-      <c-components.common.menu-item icon="{% if operation.is_enabled %}x{% else %}check{% endif %}" type="submit">
-        Turn {% if operation.is_enabled %}off{% else %}on{% endif %}
-      </c-components.common.menu-item>
-    </form>
+  <form method="post" action="{% url 'agents:operation_toggle' agent.slug %}" class="flex justify-center">
+    {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
+    <c-primitives.switch name="is_enabled" label="{{ operation.name }} on" :checked="operation.is_enabled"
+                        hx-on:click="this.closest('form').submit()" />
+  </form>
+
+  <c-components.common.menu label="Operation actions: duplicate, delete">
     <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
     <form method="post" action="{% url 'agents:operation_delete' agent.slug %}">
       {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">

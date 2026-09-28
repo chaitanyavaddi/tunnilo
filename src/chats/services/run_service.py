@@ -1,7 +1,7 @@
 from django.db.models import Count, Max
 from django.utils import timezone
 
-from chats.models import ChatRun, ChatRunEvent
+from chats.models import Chat, ChatRun, ChatRunEvent
 
 # Runs shown in the Logs tab. A hard cap rather than pagination for now —
 # the tab is a recent-activity view, not an audit log.
@@ -11,12 +11,19 @@ RECENT_RUNS_LIMIT = 50
 class ChatRunService:
     @staticmethod
     def start_run(chat, user, prompt_message):
+        # A DIRECT chat is the agent's own test bench, so its runs are
+        # TEST, not APP: trying something out is not work the agent did, and
+        # counting it as such put every experiment in Recent runs beside real
+        # tickets (item 4 feedback).
+        source = (ChatRun.Source.TEST if chat.kind == Chat.Kind.DIRECT
+                  else ChatRun.Source.APP)
         return ChatRun.objects.create(
             org=chat.org,
             agent=chat.agent,
             chat=chat,
             started_by=user,
             prompt_message=prompt_message,
+            source=source,
             status=ChatRun.Status.RUNNING,
         )
 

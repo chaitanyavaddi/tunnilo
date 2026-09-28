@@ -8,7 +8,7 @@
                     active_team_slug="{{ team.slug }}" />
   </c-slot>
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
                        active="routines" :open_keys="open_keys" />
   </c-slot>
 
@@ -18,7 +18,8 @@
       <c-slot name="right">
         <c-components.common.search-field placeholder="Search routines" />
         {% if routine %}<c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>{% endif %}
-        <c-primitives.button variant="primary" icon="plus">New routine</c-primitives.button>
+        <c-primitives.button variant="primary" icon="plus"
+                             hx-on:click="document.getElementById('new-routine').showModal()">New routine</c-primitives.button>
       </c-slot>
     </c-layouts.topbar>
 
@@ -134,7 +135,8 @@
         <c-layouts.page-content class="items-center justify-center">
           <c-components.common.empty-state title="No routines on this team yet" icon="routines"
             note="A routine is a set of tasks run in order on a schedule. Each step is done by one agent, and its output feeds the next.">
-            <c-primitives.button variant="primary" icon="plus" class="mt-3">New routine</c-primitives.button>
+            <c-primitives.button variant="primary" icon="plus" class="mt-3"
+                               hx-on:click="document.getElementById('new-routine').showModal()">New routine</c-primitives.button>
           </c-components.common.empty-state>
         </c-layouts.page-content>
       {% endif %}

@@ -147,9 +147,16 @@ def qs_set(context, **kwargs):
 @register.simple_tag(takes_context=True)
 def qs_toggle(context, key, value):
     """Current query string with `value` toggled inside the comma-separated
-    list held at `key` — what an expand/collapse link posts back."""
+    list held at `key` — what an expand/collapse link posts back.
+
+    `value` is coerced to `str` up front: the query string is always text, so
+    a caller handing over a pk (an `int`, from `member.user.pk`) must compare
+    and join against the same type or `",".join` breaks on the first mixed
+    list and membership never matches at all.
+    """
     request = context["request"]
     params = request.GET.copy()
+    value = str(value)
     current = [v for v in params.get(key, "").split(",") if v]
     if value in current:
         current.remove(value)

@@ -1,0 +1,73 @@
+<c-vars :org="None" active="" :counts="None" />
+{% comment %}
+The org console's sidebar — the same 228px column as the team one, with the
+organization's destinations instead of a team's.
+
+Two sections, and the split is deliberate: the top six are things an org admin
+looks at, the ORGANIZATION pair are things they change. Billing next to Teams
+would put a one-a-quarter errand beside a daily one.
+
+The header says "All teams" rather than a team name, which is the whole signal
+that you have stepped up a level — the rail's org tile is lit, and no team tile
+is.
+{% endcomment %}
+<aside class="flex w-(--sidebar-w) shrink-0 flex-col gap-px border-r border-border bg-surface-subtle px-2 py-2.5">
+
+  <div class="mb-2 flex h-12 items-center px-2.5">
+    <div class="relative min-w-0" data-open="false"
+         hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+         hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+      <button type="button" aria-haspopup="menu" aria-label="Switch team"
+              class="flex cursor-pointer flex-col items-start gap-[3px] border-0 bg-transparent p-0 text-left"
+              hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+        <span class="text-heading font-bold leading-[18px] tracking-[-0.01em] text-muted">{{ org.name }}</span>
+        <span class="flex items-center gap-1 text-body font-medium leading-4 text-ink">
+          All teams
+          <c-primitives.icon name="chevron-down" size="13" class="text-muted" />
+        </span>
+      </button>
+
+      <div role="menu" aria-label="Teams"
+           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+        <c-components.common.menu-item icon="check" href="{% url 'org_overview' %}">All teams</c-components.common.menu-item>
+        <c-primitives.divider class="my-1" />
+        {% for team in user_teams %}
+          <form method="post" action="{% url 'teams:set_current' team.slug %}">
+            {% csrf_token %}
+            <c-components.common.menu-item type="submit" icon="users">{{ team.name }}</c-components.common.menu-item>
+          </form>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <c-layouts.sidebar-nav-item href="{% url 'org_overview' %}" icon="home" label="Overview" key="overview" current="{{ active }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'teams:list' %}" icon="squares" label="Teams" key="teams" current="{{ active }}" count="{{ counts.teams|default:'' }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'org_members' %}" icon="users" label="Members" key="members" current="{{ active }}" count="{{ counts.members|default:'' }}" />
+
+  {% comment %}
+  Integrations carries a badge, not a count: the number that matters here is
+  "how many need you", not "how many exist". Eight connected apps is not news;
+  one that stopped working is.
+  {% endcomment %}
+  <c-layouts.sidebar-nav-item href="{% url 'org_integrations' %}" icon="plug" label="Integrations" key="integrations" current="{{ active }}">
+    {% if counts.attention %}
+      <span class="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-lg bg-accent px-[5px] text-[10px] font-bold text-white">{{ counts.attention }}</span>
+    {% endif %}
+  </c-layouts.sidebar-nav-item>
+
+  <c-layouts.sidebar-nav-item href="{% url 'org_approvals' %}" icon="shield" label="Approvals" key="approvals" current="{{ active }}" count="{{ counts.requests|default:'' }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'org_audit' %}" icon="log" label="Audit log" key="audit" current="{{ active }}" />
+
+  <c-components.form.section-label class="mt-3.5 flex h-7 items-end px-2.5 pb-1">ORGANIZATION</c-components.form.section-label>
+
+  <c-layouts.sidebar-nav-item href="{% url 'org_billing' %}" icon="card" label="Billing and plan" key="billing" current="{{ active }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'dashboard_settings' %}" icon="building" label="Organization settings" key="settings" current="{{ active }}" />
+
+  <span class="flex-1"></span>
+
+  <a href="{% url 'org_members' %}?invite=1"
+     class="mx-1 mb-1 flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-cta bg-primary text-body font-semibold text-white no-underline hover:bg-primary-hover">
+    <c-primitives.icon name="plus" size="15" />Invite people
+  </a>
+</aside>

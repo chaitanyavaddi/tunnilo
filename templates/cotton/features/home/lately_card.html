@@ -5,8 +5,11 @@ been going on" glance, not the audit trail, which lives on each agent's
 Activity tab.
 {% endcomment %}
 {% load humanize %}
-<c-components.common.card title="Lately">
-  <div class="flex flex-col gap-3 px-4 py-3">
+<c-components.common.card title="Lately" count="{{ events|length }}">
+  <c-slot name="actions">
+    <a href="{% url 'dashboard_notifications' %}" class="text-body font-medium text-primary no-underline hover:underline">All activity →</a>
+  </c-slot>
+  <div class="flex flex-col gap-3 border-t border-border px-4 py-3">
     {% for event in events %}
       <c-components.timeline.item icon="{{ event.icon }}" label="{{ event.summary }}"
                                   time="{{ event.created_at|naturaltime }}"

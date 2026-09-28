@@ -233,6 +233,33 @@ class ChatResumeView(ChatSendView):
         return _sse_response(self._frames(self.chat, ChatRunner.resume(command), request.user))
 
 
+class ChatClearView(ChatPermissionRequiredMixin, View):
+    """Empties the bench without destroying it.
+
+    The test chat is one conversation per person per agent (item 2
+    feedback), so "clear" has to leave that row in place — deleting it and
+    letting the next render make another is how the pane ended up with a
+    pile of abandoned empty chats. The runs go with the messages: they were
+    only ever this transcript's own attempts, and a Logs tab still listing
+    runs whose conversation no longer exists is a dead end.
+    """
+    permission_required = 'chats.delete_chat'
+
+    def post(self, request, chat_id):
+        chat = self.chat
+        agent = chat.agent
+
+        memory_forget_chat(
+            memory_scope_for(chat.org_id, chat.agent_id, chat.created_by_id), chat.pk)
+        chat.runs.all().delete()
+        chat.messages.all().delete()
+
+        if htmx(request):
+            return render(request, f'{FRAGMENTS}chat_pane.html',
+                          _pane_ctx(request.org, agent, chat))
+        return redirect_to(request, _chat_url(agent, chat))
+
+
 class ChatDeleteView(ChatPermissionRequiredMixin, View):
     permission_required = 'chats.delete_chat'
 

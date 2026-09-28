@@ -4,7 +4,9 @@ Three columns (DECISIONS section 8). The flow editor itself lands in Phase 10;
 this is the list and the shell it lives in, which is what the sidebar's
 Routines destination needs to be real rather than a dead link.
 """
-from django.shortcuts import render
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
 
 from core.mixins import OrgMemberRequiredMixin, crumbs
@@ -47,3 +49,19 @@ class RoutineListView(OrgMemberRequiredMixin, View):
             'runs': list(selected.runs.all()[:10]) if selected else [],
             'schedule_rows': _schedule_rows(selected),
         })
+
+
+class RoutineCreateView(OrgMemberRequiredMixin, View):
+    """The New routine modal: a name, nothing else — schedule, trigger
+    channel and steps are all set up in the flow editor this redirects to,
+    not re-asked for here."""
+
+    def post(self, request):
+        team = TeamService.get_current_team(request.org, request.user)
+        if team is None:
+            raise Http404('You need to be on a team first')
+        name = (request.POST.get('name') or '').strip()
+        if not name:
+            return redirect('routines:list')
+        routine = RoutineService.create(request.org, team, request.user, name)
+        return redirect(f"{reverse('routines:list')}?routine={routine.slug}")

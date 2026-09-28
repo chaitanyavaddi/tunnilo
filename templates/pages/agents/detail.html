@@ -9,7 +9,7 @@
   </c-slot>
 
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
                        active="agents" active_agent_slug="{{ active_agent_slug }}"
                        :open_keys="open_keys" />
   </c-slot>
@@ -26,15 +26,24 @@
 
         <c-primitives.divider orientation="vertical" />
 
-        <span class="flex items-center gap-1.5 text-small text-muted">
-          <c-primitives.status-dot status="live" />{% if agent.is_live %}Saved{% else %}Draft saved{% endif %}
+        {% comment %}
+        Three states, not the one "Saved" this used to say regardless of
+        whether the agent was live: a draft that autosaves is fine to call
+        Saved, but a *published* agent whose config has since changed is
+        answering in Slack with an older version of itself, and the old copy
+        said "Saved" through that too (DECISIONS revisited — see item 8).
+        {% endcomment %}
+        <span id="agent-save-state">
+          {% include "partials/agents/_save_state.html" %}
         </span>
 
         {# The one filled button on this view (DECISIONS 11). #}
-        <form method="post" action="{% url 'agents:publish' agent.slug %}">
+        <form id="agent-publish-form" method="post" action="{% url 'agents:publish' agent.slug %}">
           {% csrf_token %}
-          <c-primitives.button type="submit" variant="primary" icon="globe">
-            {% if agent.is_live %}Unpublish{% else %}Publish{% endif %}
+          <c-primitives.button id="agent-publish-btn" type="submit" variant="primary" icon="globe">
+            {% if agent.is_live %}
+              {% if agent.needs_republish %}Publish changes{% else %}Unpublish{% endif %}
+            {% else %}Publish{% endif %}
           </c-primitives.button>
         </form>
 
@@ -52,12 +61,34 @@
     <div class="flex min-h-0 flex-1">
       <c-layouts.page-content>
         <c-features.agents.agent-header :agent="agent" :operation_count="operation_count" />
-        <c-features.agents.agent-stats :stats="stats" />
-        <c-features.agents.operations-card :agent="agent" :operations="operations" />
-        <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
+
+        <c-components.common.tabs label="Agent">
+          <c-components.common.tab label="Workspace" name="workspace" active="{{ tab }}"
+                                   onclick="location.search='?tab=workspace'" />
+          <c-components.common.tab label="Logs" name="logs" active="{{ tab }}"
+                                   onclick="location.search='?tab=logs'" />
+          <c-components.common.tab label="Configuration" name="config" active="{{ tab }}"
+                                   onclick="location.search='?tab=config'" />
+        </c-components.common.tabs>
+
+        {% if tab == 'config' %}
+          <div class="max-w-[640px]">
+            <c-features.agents.config-pane :agent="agent" :models="models" />
+          </div>
+        {% elif tab == 'logs' %}
+          <c-features.agents.session-list :agent="agent" :sessions="sessions" :selected="selected_session" />
+        {% else %}
+          <c-features.agents.agent-stats :stats="stats" />
+          <c-features.agents.operations-card :agent="agent" :operations="operations" />
+          <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
+        {% endif %}
       </c-layouts.page-content>
 
-      <c-features.agents.pane :agent="agent" :models="models" active="{{ pane }}" />
+      {% if tab == 'logs' and selected_session %}
+        <c-features.agents.session-detail-pane :session="selected_session" :agent="agent" />
+      {% else %}
+        <c-features.agents.test-chat-pane :agent="agent" />
+      {% endif %}
     </div>
   </c-slot>
 </c-layouts.app-shell>

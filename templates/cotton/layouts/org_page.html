@@ -1,0 +1,35 @@
+<c-vars active="" title="" :counts="None" :bare="False" />
+{% comment %}
+The org console's shell. Same rail, same topbar, org sidebar instead of the
+team one.
+
+`bare` turns off the scrolling content column for a page that manages its own
+layout — Integrations does, because its detail pane has to reach the full
+height beside a scrolling list rather than inside one.
+{% endcomment %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    :org_context="True" />
+  </c-slot>
+  <c-slot name="sidebar">
+    <c-layouts.org-sidebar :org="request.org" active="{{ active }}" :counts="counts" />
+  </c-slot>
+
+  <c-slot name="main">
+    <c-layouts.topbar>
+      <span class="flex items-center gap-2 text-small text-muted">
+        <a href="{% url 'org_overview' %}" class="text-muted no-underline hover:text-primary">{{ request.org.name }}</a>
+        <span aria-hidden="true" class="text-separator">›</span>
+        <span class="font-medium text-ink">{{ title }}</span>
+      </span>
+      <c-slot name="right">{{ actions }}</c-slot>
+    </c-layouts.topbar>
+
+    {% if bare %}
+      {{ slot }}
+    {% else %}
+      <c-layouts.page-content>{{ slot }}</c-layouts.page-content>
+    {% endif %}
+  </c-slot>
+</c-layouts.app-shell>

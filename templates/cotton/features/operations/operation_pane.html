@@ -1,19 +1,34 @@
-<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" tab="tools" />
+<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :toolkits="[]" tab="tools" />
 {% comment %}
-380px: Tools (with a count), Knowledge, Approvals. The Checks card sits at the
-bottom of the pane whichever tab is showing — it is about the operation, not
-about one tab.
+380px: Tools (with a count), Knowledge, Approvals. The Checks card sits
+sticky to the bottom of the pane whichever tab is showing — it is about the
+operation, not about one tab, and it used to just be the last thing in a
+scrolling column, which put it wherever the content happened to end instead
+of somewhere a person could count on finding it.
 {% endcomment %}
 <c-layouts.right-pane width="380" label="Operation resources">
   <c-slot name="tabs">
     <c-components.common.tabs label="Operation resources">
-      <c-components.common.tab label="Tools {{ tools|length }}" name="tools" active="{{ tab }}" />
-      <c-components.common.tab label="Knowledge" name="knowledge" active="{{ tab }}" />
-      <c-components.common.tab label="Approvals" name="approvals" active="{{ tab }}" />
+      <c-components.common.tab name="tools" active="{{ tab }}"
+                               onclick="location.search='?tab=tools'">
+        Tools
+        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ tools|length }}</span>
+      </c-components.common.tab>
+      <c-components.common.tab name="knowledge" active="{{ tab }}"
+                               onclick="location.search='?tab=knowledge'">
+        Knowledge
+        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ knowledge|length }}</span>
+      </c-components.common.tab>
+      <c-components.common.tab name="approvals" active="{{ tab }}"
+                               onclick="location.search='?tab=approvals'">
+        Approvals
+        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ approval_count }}</span>
+      </c-components.common.tab>
     </c-components.common.tabs>
   </c-slot>
 
-  <div class="flex flex-col gap-2.5 px-[18px] py-3.5">
+  <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+  <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[18px] pt-3.5 scroll-thin">
     {% if tab == 'knowledge' %}
       {% for link in knowledge %}
         <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
@@ -49,14 +64,12 @@ about one tab.
       {% endfor %}
 
     {% else %}
-      {% for link in tools %}
-        <c-features.operations.tool-card :link="link" :uses="link.uses" />
-      {% empty %}
-        <c-components.common.empty-state title="No tools yet" icon="tool"
-          note="A tool is something this operation can actually do. Without one it can only write." />
-      {% endfor %}
+      <c-features.operations.tools-tab :agent="operation.agent" :operation="operation" :tools="tools" :toolkits="toolkits" />
     {% endif %}
+  </div>
 
+  <div class="shrink-0 px-[18px] pb-3.5 pt-2.5">
     <c-features.operations.checks :checks="checks" />
+  </div>
   </div>
 </c-layouts.right-pane>

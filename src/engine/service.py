@@ -295,7 +295,8 @@ def _fold(agent, existing_summary, turns):
 
 # ── Execution ────────────────────────────────────────────────────
 
-def converse(agent, context=None, *, history=(), message='', extra_tools=None):
+def converse(agent, context=None, *, history=(), message='', extra_tools=None,
+             user=None):
     """One conversational turn.
 
     Pass a Context from build_context(), or `history`/`message` for the
@@ -330,7 +331,7 @@ def converse(agent, context=None, *, history=(), message='', extra_tools=None):
         prior, CONVERSE_INSTRUCTION, latest)
 
     crew_agent = adapter.build_agent(agent, streaming=True, allow_delegation=False,
-                                     extra_tools=extra_tools)
+                                     extra_tools=extra_tools, user=user)
     task = adapter.build_task(description, CONVERSE_EXPECTED, crew_agent)
     yield from adapter.run(crew_agent, task, verbose=agent.verbose)
     yield Frame(kind=FrameKind.AGENT_FINISHED, label=agent.name)

@@ -1,0 +1,23 @@
+{% comment %}
+Three states, not the one "Saved" this used to say regardless of whether the
+agent was live: a draft that autosaves is fine to call Saved, but a
+*published* agent whose config has since changed is answering in Slack with
+an older version of itself, and the old copy said "Saved" through that too.
+
+Shared by the page's first paint and _config_field.html's OOB swap after a
+field save, so the topbar updates the moment a change makes the live agent
+stale — not just after the next reload.
+{% endcomment %}
+{% if not agent.is_live %}
+  <span class="flex items-center gap-1.5 text-small text-muted">
+    <c-primitives.status-dot status="draft" />Draft saved
+  </span>
+{% elif agent.needs_republish %}
+  <span class="flex items-center gap-1.5 text-small text-amber">
+    <c-primitives.status-dot status="need-human" />Unpublished changes
+  </span>
+{% else %}
+  <span class="flex items-center gap-1.5 text-small text-success">
+    <c-primitives.status-dot status="done" />Published
+  </span>
+{% endif %}

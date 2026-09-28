@@ -7,21 +7,24 @@ section 7), and a 420px pane for whichever task is selected. Selection is
 The board (kanban) view is a secondary view with no detail pane and is built
 after the list.
 """
+import secrets
 from datetime import timedelta
 
-from django.http import Http404, StreamingHttpResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views import View
 
 from agents.models import Agent
+from agents.service import AgentService
 from chats.services import ChatService
 from core.mixins import OrgMemberRequiredMixin
 from engine.commands import missing_credential
 from events.commands import EventService
 from tasks.activity import ActivityFeed
 from tasks.approvals import ApprovalRequest, ApprovalService
-from tasks.models import TunnelTask
+from tasks.models import TaskAttachment, TunnelTask
 from tasks.service import TunnelTaskService
 from tasks.stream import TaskStream
 from teams.service import TeamService
@@ -81,15 +84,21 @@ class TaskBoardView(OrgMemberRequiredMixin, View):
         date_from = (timezone.now() - timedelta(days=RANGE_DAYS[period])
                      if period in RANGE_DAYS else None)
 
+        member_ids = _ids(request, 'member')
+        agent_ids = _ids(request, 'agent')
+
         raw = TunnelTaskService.get_board(
             request.org, team=team, date_from=date_from,
-            member_ids=_ids(request, 'member') or None,
-            agent_ids=_ids(request, 'agent') or None,
+            member_ids=member_ids or None,
+            agent_ids=agent_ids or None,
         )
         sections = [(status, label, items, EMPTY_COPY.get(status, 'Nothing here.'))
                     for status, label, items in raw]
         total = sum(len(items) for _, _, items in raw)
         task = _selected(request, raw)
+        team_agents = Agent.objects.assignable(org=request.org, team=team).order_by('name')
+        agent_folders, agent_loose, agent_others = AgentService.assignable_grouped(
+            request.org, request.user, team)
 
         return render(request, TEMPLATE_LIST, {
             'title': 'Tasks',
@@ -100,7 +109,15 @@ class TaskBoardView(OrgMemberRequiredMixin, View):
             'total': total,
             'period': period,
             'task': task,
-            'team_agents': Agent.objects.assignable(org=request.org, team=team).order_by('name'),
+            'agent_folders': agent_folders,
+            'agent_loose': agent_loose,
+            'agent_others': agent_others,
+            'new_task_draft_key': secrets.token_hex(16),
+            'team_agents': team_agents,
+            'members': TeamService.get_team_members(team) if team else [],
+            'agents': team_agents,
+            'selected_member_ids': member_ids,
+            'selected_agent_ids': agent_ids,
             **(_pane_ctx(request, task) if task else {}),
         })
 
@@ -174,7 +191,53 @@ class TaskCreateView(OrgMemberRequiredMixin, View):
             request.org, team, request.user, title,
             (request.POST.get('description') or '').strip(),
             agents=agents, notes=notes)
+
+        draft_key = (request.POST.get('draft_key') or '').strip()
+        if draft_key:
+            TaskAttachment.objects.filter(
+                org=request.org, draft_key=draft_key, task__isnull=True,
+                uploaded_by=request.user,
+            ).update(task=task)
+
         return redirect(f"{request.path.rstrip('new/')}?task={task.ref}")
+
+
+class TaskAttachmentUploadView(OrgMemberRequiredMixin, View):
+    """A file dropped on the create-task modal, before the task exists.
+
+    Filed under `draft_key` — a token the modal makes for itself when it
+    opens — rather than a task id, and TaskCreateView re-parents everything
+    under that key onto the row it just made.
+    """
+
+    def post(self, request):
+        f = request.FILES.get('file')
+        draft_key = (request.POST.get('draft_key') or '').strip()
+        if not f or not draft_key:
+            return JsonResponse({'error': 'No file'}, status=400)
+        if f.size > settings.TASK_ATTACHMENT_MAX_BYTES:
+            limit_mb = settings.TASK_ATTACHMENT_MAX_BYTES // (1024 * 1024)
+            return JsonResponse({'error': f'File is larger than {limit_mb} MB'}, status=400)
+
+        attachment = TaskAttachment.objects.create(
+            org=request.org, draft_key=draft_key, file=f,
+            original_name=f.name[:255], size=f.size, uploaded_by=request.user,
+        )
+        return JsonResponse({
+            'id': attachment.pk, 'name': attachment.original_name,
+            'size': attachment.size, 'url': attachment.file.url,
+        })
+
+
+class TaskAttachmentDeleteView(OrgMemberRequiredMixin, View):
+    def post(self, request, pk):
+        attachment = TaskAttachment.objects.filter(
+            pk=pk, org=request.org, uploaded_by=request.user).first()
+        if attachment is None:
+            raise Http404('No such attachment')
+        attachment.file.delete(save=False)
+        attachment.delete()
+        return JsonResponse({'deleted': True})
 
 
 class TaskDetailView(OrgMemberRequiredMixin, View):
@@ -193,6 +256,34 @@ class TaskStatusUpdateView(OrgMemberRequiredMixin, View):
         if status in dict(TunnelTask.Status.choices):
             TunnelTaskService.update_status(task, status, actor=request.user)
         return redirect(f"/tasks/?task={task.ref}")
+
+
+class TaskAgentsUpdateView(OrgMemberRequiredMixin, View):
+
+    def post(self, request, ref):
+        task = _task(request, ref)
+        team = TeamService.get_current_team(request.org, request.user)
+        picked = {int(v) for v in request.POST.getlist('agents') if v.isdigit()}
+        agents = list(Agent.objects.assignable(org=request.org, team=team).filter(pk__in=picked))
+        TunnelTaskService.assign(task, agents, actor=request.user)
+        return redirect(f"/tasks/?task={task.ref}")
+
+
+class TaskConvertToRoutineView(OrgMemberRequiredMixin, View):
+    """Turns a one-off task into a scheduled routine, with the same title,
+    description and agent(s) already on it as its first step(s) — the
+    starting point is what the task manager already knows how to do, not a
+    blank routine the requester has to redescribe from scratch."""
+
+    def post(self, request, ref):
+        from routines.service import RoutineService
+
+        task = _task(request, ref)
+        team = TeamService.get_current_team(request.org, request.user)
+        routine = RoutineService.create(
+            request.org, team, request.user, task.title,
+            description=task.raw_text, agents=task.assigned_agents)
+        return redirect(f"/routines/?routine={routine.slug}")
 
 
 class TaskDeleteView(OrgMemberRequiredMixin, View):
@@ -224,16 +315,59 @@ class ApprovalDecideView(OrgMemberRequiredMixin, View):
         return render(request, 'partials/approvals/_card.html', {'approval': approval})
 
 
+class TaskReplyView(OrgMemberRequiredMixin, View):
+    """A reply typed into the task pane's composer.
+
+    Writes the message and stops, rather than calling chats:send / ChatRunner:
+    a ticket's conversation can name several agents, and only the async flow
+    (orchestration.subscribers.ChatReplySubscriber, woken by the MESSAGE_ADDED
+    event the write publishes) knows how to advance it — a synchronous
+    single-agent run has no answer for "which of the two agents on this task
+    replies to this message". What actually appears on screen arrives over the
+    TaskStreamView connection the pane already holds open, so this view has
+    nothing to render back.
+
+    ChatService directly and not orchestration.intake.AppIntake, which is the
+    same two lines: `tasks` is an entity app and may not import a domain one
+    (import-linter). The event that drives the flow is published by
+    ChatService itself, so going the short way changes nothing at runtime.
+    """
+
+    def post(self, request, ref):
+        from chats.services import ChatService
+        from core.conversation import Origin
+
+        task = _task(request, ref)
+        text = (request.POST.get('message') or '').strip()
+        if text and task.chat_id is not None:
+            ChatService.add_user_message(
+                task.chat, text, user=request.user, origin=Origin.APP, task=task)
+        return HttpResponse(status=204)
+
+
 class TaskStreamView(OrgMemberRequiredMixin, View):
     """Server-sent events for one task, so a pane that is open while an agent
     works redraws itself instead of going stale."""
 
     def get(self, request, ref):
+        from django.urls import reverse
+
+        from chats.models import ChatMessage
+        from events.stream import EventStream
+
         task = _task(request, ref)
         after = int(request.GET.get('after') or 0)
+        pane = _pick(request.GET.get('pane'), PANES)
+        stream = EventStream.for_task(task, after_id=after)
+        task_stream = TaskStream(
+            task, pane=pane,
+            refresh_url=f"{reverse('tasks:board')}?task={task.ref}",
+            message_of=lambda mid: (
+                ChatMessage.objects.select_related('agent', 'user').filter(pk=mid).first()
+                if mid else None),
+        )
         return StreamingHttpResponse(
-            TaskStream(task, after=after).events(),
-            content_type='text/event-stream')
+            task_stream.frames(stream), content_type='text/event-stream')
 
 
 def _task(request, ref):

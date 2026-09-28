@@ -1,0 +1,72 @@
+{% comment %}
+The Connected tab: category chips, then one row per app. Selecting a row opens
+the detail pane — the row is a link, so the pane's state lives in the URL and a
+copied link opens on the same app.
+{% endcomment %}
+
+{% if chips %}
+  <div class="flex flex-wrap gap-1.5">
+    <a href="{% url 'org_integrations' %}?tab=connected"
+       class="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[14px] border px-2.5 text-small no-underline
+              {% if not active_chip %}border-accent-soft-border bg-accent-soft font-semibold text-primary{% else %}border-border bg-surface font-medium text-text hover:bg-surface-subtle{% endif %}">
+      All <span class="text-label {% if not active_chip %}text-primary{% else %}text-muted{% endif %}">{{ connected_count }}</span>
+    </a>
+    {% for chip in chips %}
+      <a href="{% url 'org_integrations' %}?tab=connected&category={{ chip.key|urlencode }}"
+         class="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[14px] border px-2.5 text-small no-underline
+                {% if chip.key == active_chip %}border-accent-soft-border bg-accent-soft font-semibold text-primary{% else %}border-border bg-surface font-medium text-text hover:bg-surface-subtle{% endif %}">
+        {{ chip.label }} <span class="text-label {% if chip.key == active_chip %}text-primary{% else %}text-muted{% endif %}">{{ chip.count }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<section class="overflow-hidden rounded-card border border-border">
+  <div class="grid h-[34px] grid-cols-[minmax(0,1.4fr)_132px_minmax(0,1fr)_100px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
+    <span>APP</span><span>TOOLS</span><span>AVAILABLE TO</span><span>STATUS</span>
+  </div>
+
+  {% for integration in integrations %}
+    {% with enabled=integration.enabled_tools total=integration.tools_count %}
+    <a href="{% url 'org_integrations' %}?tab=connected&app={{ integration.toolkit_slug }}"
+       class="grid h-13 grid-cols-[minmax(0,1.4fr)_132px_minmax(0,1fr)_100px] items-center gap-3.5 border-t border-border px-4 text-body no-underline
+              {% if selected and integration.pk == selected.pk %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}">
+
+      <span class="flex min-w-0 items-center gap-3">
+        <c-features.org.app-logo :integration="integration" size="32" />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate font-semibold text-ink">{{ integration.name }}</span>
+          <span class="truncate text-small text-muted">{{ integration.get_mode_display }}</span>
+        </span>
+      </span>
+
+      <span class="inline-flex items-center gap-2 whitespace-nowrap text-small text-text">
+        <span class="h-1 w-10 overflow-hidden rounded-[2px] bg-track">
+          <span class="block h-full bg-accent" style="width: {% widthratio enabled total 100 %}%"></span>
+        </span>
+        <b class="font-semibold text-ink">{{ enabled }}</b> of {{ total }}
+      </span>
+
+      <span class="truncate whitespace-nowrap text-small text-text">{{ integration.available_to_label }}</span>
+
+      <span>
+        {% if integration.status == 'connected' %}
+          <c-primitives.pill tone="success" dot="live">Connected</c-primitives.pill>
+        {% elif integration.status == 'reconnect' %}
+          <c-primitives.pill tone="amber" dot="waiting">Reconnect</c-primitives.pill>
+        {% else %}
+          <c-primitives.pill tone="neutral" dot="draft">Connecting</c-primitives.pill>
+        {% endif %}
+      </span>
+    </a>
+    {% endwith %}
+  {% empty %}
+    <div class="border-t border-border">
+      <c-components.common.empty-state title="No apps connected yet" icon="plug"
+        note="Connect Gmail, Slack, Notion or any of 1,500+ apps, then choose which of their tools your agents may use.">
+        <c-primitives.button variant="primary" size="sm" icon="plus"
+                             href="{% url 'org_integrations' %}?tab=browse">Browse apps</c-primitives.button>
+      </c-components.common.empty-state>
+    </div>
+  {% endfor %}
+</section>

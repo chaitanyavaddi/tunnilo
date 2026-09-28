@@ -16,6 +16,7 @@ from django.db.models import Count
 from django.utils.text import slugify
 
 from agents.models import Operation, OperationKnowledge, OperationTool
+from core.markdown import render_markdown
 from core.naming import AutoName
 from knowledge.models import KnowledgeSource
 from skills.models import Skill
@@ -147,13 +148,21 @@ class OperationService:
         skill = Skill.objects.create(
             org=agent.org, name=name[:64],
             slug=AutoName.unique_slug(f'{agent.slug}-{slug}', skills.values_list('slug', flat=True)),
-            description='', markdown_body=TEMPLATE_MARKDOWN, body_html='',
+            # `body_html` is what the instructions editor actually renders —
+            # leaving it blank here left every new operation opening on an
+            # empty page even though the questions to answer were sitting
+            # right there in markdown_body, unrendered.
+            description='', markdown_body=TEMPLATE_MARKDOWN,
+            body_html=render_markdown(TEMPLATE_MARKDOWN),
             status=Skill.Status.DRAFT, created_by=user,
         )
         order = (taken.count() or 0)
         return Operation.objects.create(
             org=agent.org, agent=agent, name=name, slug=slug,
             skill=skill, order=order,
+            # Off by default: a fresh operation is a page of unanswered
+            # questions, not something the agent should try running yet.
+            is_enabled=False,
         )
 
     @staticmethod

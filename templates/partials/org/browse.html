@@ -1,0 +1,31 @@
+{% comment %}
+The Browse tab: Composio's whole catalogue, a category rail on the left and a
+three-up grid of cards.
+
+The eleven categories are curated — the API publishes about eight hundred ids,
+many of them the same word at different casings, which is a scroll trap rather
+than a filter.
+{% endcomment %}
+<div class="flex min-h-0 gap-5">
+  <nav aria-label="Categories" class="flex w-47 shrink-0 flex-col gap-0.5">
+    <c-components.form.section-label class="px-2.5 pb-2">CATEGORIES</c-components.form.section-label>
+
+    <a href="{% url 'org_integrations' %}?tab=browse"
+       class="flex h-[30px] items-center justify-between rounded-field px-2.5 text-body no-underline
+              {% if not request.GET.category %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
+      <span>All apps</span><span class="text-label text-muted">{{ catalogue_total }}</span>
+    </a>
+
+    {% for key, label in categories %}
+      <a href="{% url 'org_integrations' %}?tab=browse&category={{ key }}"
+         class="flex h-[30px] items-center justify-between rounded-field px-2.5 text-body no-underline
+                {% if request.GET.category == key %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
+        <span>{{ label }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div id="catalogue" class="min-w-0 flex-1">
+    {% include "partials/org/catalogue.html" %}
+  </div>
+</div>

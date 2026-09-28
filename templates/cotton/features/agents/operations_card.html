@@ -7,8 +7,8 @@
     </form>
   </c-slot>
 
-  <c-components.table.table cols="minmax(0, 1fr) 90px 100px 32px">
-    <c-components.table.head :columns="[{'label':'Name'},{'label':'Tools'},{'label':'Knowledge'},{'label':''}]" />
+  <c-components.table.table cols="minmax(0, 1fr) 90px 100px 46px 32px">
+    <c-components.table.head :columns="[{'label':'Name'},{'label':'Tools'},{'label':'Knowledge'},{'label':'On'},{'label':''}]" />
     {% for operation in operations %}
       <c-features.agents.operation-row :operation="operation" :agent="agent" />
     {% empty %}

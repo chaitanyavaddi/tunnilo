@@ -31,11 +31,31 @@ class ChatService:
 
     @staticmethod
     def for_agent(org, agent, user, title='') -> Chat:
-        """The bench an agent is tested on."""
-        return Chat.objects.create(
-            org=org, kind=Chat.Kind.DIRECT, agent=agent,
-            created_by=user, title=title[:200],
-        )
+        """The bench an agent is tested on — one per person per agent.
+
+        `get_or_create`, not `create`: this runs on every render of the agent
+        page, so creating unconditionally handed back a brand-new empty chat
+        each time and the transcript looked like it had been wiped. There is
+        deliberately no history list to pick between — the bench is one
+        conversation you clear when you want a fresh one.
+        """
+        mine = Chat.objects.filter(
+            org=org, kind=Chat.Kind.DIRECT, agent=agent, created_by=user)
+
+        # The one with something in it wins, then the newest. Ordering by
+        # message count first is what keeps the real transcript when this
+        # runs against benches the old create-every-render behaviour left
+        # duplicated — picking "newest" alone would hand back the last empty
+        # shell instead.
+        keep = mine.annotate(turns=Count('messages')).order_by('-turns', '-updated_at').first()
+        if keep is None:
+            return Chat.objects.create(
+                org=org, kind=Chat.Kind.DIRECT, agent=agent,
+                created_by=user, title=title[:200],
+            )
+
+        mine.exclude(pk=keep.pk).filter(messages__isnull=True).delete()
+        return keep
 
     @staticmethod
     def direct_chats(agent):

@@ -11,7 +11,7 @@ place it reliably works.
 {% endcomment %}
 <button type="button" role="tab" aria-selected="{{ name|eq:active|yesno:'true,false' }}"
         {% if panel %}aria-controls="{{ panel }}" data-panel="{{ panel }}"{% endif %}
-        class="-mb-px h-12 shrink-0 border-0 border-b-2 bg-transparent px-0.5 text-body
+        class="-mb-px h-12 shrink-0 cursor-pointer border-0 border-b-2 bg-transparent px-0.5 text-body
                aria-selected:border-primary aria-selected:font-semibold aria-selected:text-ink
                [&:not([aria-selected=true])]:border-transparent [&:not([aria-selected=true])]:font-medium [&:not([aria-selected=true])]:text-muted"
         {{ attrs }}>{{ label }}{{ slot }}</button>

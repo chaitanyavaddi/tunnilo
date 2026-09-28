@@ -1,0 +1,48 @@
+{% comment %}
+One action: the checkbox, its name over its slug, a risk pill and the approval
+this organization sets as the floor.
+
+The slug is shown, not hidden behind the friendly name, because it is what
+appears in a run's tool calls and in the audit log — a person matching a log
+line to a setting needs the same string in both places.
+
+Both controls post to their own endpoint and swap this row back, so the row is
+the unit of truth and the header count above it stays honest.
+{% endcomment %}
+<div id="tool-{{ tool.pk }}"
+     class="grid min-h-12 grid-cols-[22px_minmax(0,1fr)_84px_118px] items-center gap-2.5 border-t border-border px-4">
+
+  <form method="post" action="{% url 'org_tool_toggle' tool.pk %}" class="flex"
+        hx-post="{% url 'org_tool_toggle' tool.pk %}" hx-target="#tool-{{ tool.pk }}" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="enabled" value="{% if tool.is_enabled %}false{% else %}true{% endif %}">
+    <input type="checkbox" aria-label="{{ tool.name }}" {% if tool.is_enabled %}checked{% endif %}
+           onchange="this.form.requestSubmit()"
+           class="size-4 shrink-0 cursor-pointer rounded-sm border-border text-primary">
+  </form>
+
+  <span class="flex min-w-0 flex-col">
+    <span class="truncate text-body {% if tool.is_enabled %}font-semibold text-ink{% else %}font-medium text-text{% endif %}">{{ tool.name }}</span>
+    <span class="truncate font-mono text-[10.5px] text-muted">{{ tool.slug }}</span>
+  </span>
+
+  <span>
+    {% if tool.risk == 'read' %}<c-primitives.pill tone="neutral">Read</c-primitives.pill>
+    {% elif tool.risk == 'write' %}<c-primitives.pill tone="brand">Write</c-primitives.pill>
+    {% elif tool.risk == 'external' %}<c-primitives.pill tone="amber">External</c-primitives.pill>
+    {% else %}<c-primitives.pill tone="danger">Irreversible</c-primitives.pill>{% endif %}
+  </span>
+
+  <form method="post" action="{% url 'org_tool_approval' tool.pk %}"
+        hx-post="{% url 'org_tool_approval' tool.pk %}" hx-target="#tool-{{ tool.pk }}" hx-swap="outerHTML">
+    {% csrf_token %}
+    <select name="approval" aria-label="Approval for {{ tool.name }}"
+            onchange="this.form.requestSubmit()"
+            class="h-7 w-[118px] cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small outline-0
+                   {% if tool.is_enabled %}text-ink{% else %}text-muted{% endif %}">
+      {% for value, label in approval_choices %}
+        <option value="{{ value }}" {% if tool.approval == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>

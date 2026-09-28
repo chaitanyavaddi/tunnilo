@@ -8,35 +8,42 @@
                     active_team_slug="{{ team.slug }}" />
   </c-slot>
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
                        active="tasks" :open_keys="open_keys" />
   </c-slot>
 
   <c-slot name="main">
-    <c-features.tasks.task-toolbar count="{{ total }}" period="{{ period }}" />
+    <c-features.tasks.task-toolbar count="{{ total }}" period="{{ period }}"
+                                  :members="members" :agents="agents"
+                                  :selected_member_ids="selected_member_ids" :selected_agent_ids="selected_agent_ids" />
 
     <div class="flex min-h-0 flex-1">
       <div class="flex min-w-0 flex-1 flex-col">
-        {% for status, label, items, empty_copy in sections %}
-          <c-features.tasks.task-section label="{{ label }}" status="{{ status|dashed }}"
-                                         count="{{ items|length }}">
-            {% for item in items %}
-              <c-features.tasks.task-row :task="item" selected_ref="{{ task.ref }}" />
-            {% empty %}
-              <p class="m-0 px-4 py-6 text-center text-small text-faint">{{ empty_copy }}</p>
-            {% endfor %}
-          </c-features.tasks.task-section>
-        {% endfor %}
+        <div class="flex min-h-0 flex-1 flex-col">
+          {% for status, label, items, empty_copy in sections %}
+            <c-features.tasks.task-section label="{{ label }}" status="{{ status|dashed }}"
+                                           count="{{ items|length }}">
+              {% for item in items %}
+                <c-features.tasks.task-row :task="item" selected_ref="{{ task.ref }}" />
+              {% empty %}
+                <p class="m-0 px-4 py-6 text-center text-small text-faint">{{ empty_copy }}</p>
+              {% endfor %}
+            </c-features.tasks.task-section>
+          {% endfor %}
+        </div>
+        <c-features.tasks.quick-composer />
       </div>
 
       {% if task %}
         <c-features.tasks.task-pane :task="task" tab="{{ pane }}" :messages="messages"
                                     :show_suggestion="show_suggestion"
-                                    :approvals="approvals" />
+                                    :approvals="approvals" :team_agents="team_agents"
+                                    :activity_rows="activity_rows" stream_after="{{ stream_after }}" />
       {% endif %}
     </div>
 
-    <c-features.tasks.create-modal :agents="team_agents" />
+    <c-features.tasks.create-modal :agent_folders="agent_folders" :agent_loose="agent_loose"
+                                   :agent_others="agent_others" draft_key="{{ new_task_draft_key }}" />
   </c-slot>
 </c-layouts.app-shell>
 {% endblock %}

@@ -1,26 +1,28 @@
 <c-vars :agents="[]" />
+{% load humanize %}
 <c-components.common.card title="Your agents" count="{{ agents|length }}">
   <c-slot name="actions">
     <a href="{% url 'agents:list' %}" class="text-body font-medium text-primary no-underline hover:underline">All agents →</a>
   </c-slot>
-  <div class="flex flex-col">
+  <c-components.table.table cols="minmax(0, 1fr) 70px 100px">
+    <c-components.table.head :columns="[{'label':'Agent'},{'label':'Tasks','align':'right'},{'label':'Last run','align':'right'}]" />
     {% for agent in agents %}
-      <a href="{% url 'agents:detail' agent.slug %}"
-         class="flex h-[--row-h] items-center gap-3 border-t border-border px-4 no-underline hover:bg-surface-subtle">
-        <c-primitives.agent-mark size="32" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate text-body font-medium text-ink">{{ agent.name }}</span>
-          <span class="truncate text-small text-muted">{{ agent.role|default:"No role set" }}</span>
+      <a href="{% url 'agents:detail' agent.slug %}" role="row"
+         class="grid h-(--row-h) shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 no-underline hover:bg-surface-subtle"
+         style="grid-template-columns: var(--cols)">
+        <span class="flex min-w-0 items-center gap-3">
+          <c-primitives.agent-mark size="32" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+          <span class="flex min-w-0 flex-col">
+            <span class="truncate text-body font-medium text-ink">{{ agent.name }}</span>
+            <span class="truncate text-small text-muted">{% if agent.owner %}Owned by {{ agent.owner.display_name }}{% else %}No owner set{% endif %}</span>
+          </span>
         </span>
-        {% if agent.is_live %}
-          <c-primitives.pill tone="success" dot="live">Live</c-primitives.pill>
-        {% else %}
-          <c-primitives.pill dot="draft">Draft</c-primitives.pill>
-        {% endif %}
+        <span class="text-right text-body text-text">{{ agent.task_count }}</span>
+        <span class="text-right text-small text-muted">{{ agent.last_run_at|naturaltime|default:"—" }}</span>
       </a>
     {% empty %}
       <c-components.common.empty-state title="No agents yet" icon="bot"
         note="Hire one, give it a role, and write down how a job is done." />
     {% endfor %}
-  </div>
+  </c-components.table.table>
 </c-components.common.card>

@@ -175,6 +175,20 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "").strip() or (BASE_DIR / "media")
 
+# The task composer's file attachments (tasks.models.TaskAttachment). What
+# happens with an attached file is a later phase's problem — this is only the
+# cap the upload endpoint enforces, kept as one settings line so it can be
+# turned down for a memory-constrained deploy without touching a view.
+TASK_ATTACHMENT_MAX_BYTES = int(os.environ.get("TASK_ATTACHMENT_MAX_BYTES", "") or 100 * 1024 * 1024)
+
+# Composio (tools.composio_service). The key lives in the environment, never
+# here — see .env.dev. The toolkit list is what's actually enabled in the
+# Composio dashboard for this project; a toolkit not in this list has no
+# catalogue entry to connect from, same shape as ToolService's BUILTIN
+# catalogue.
+COMPOSIO_API_KEY = os.environ.get("COMPOSIO_API_KEY", "").strip()
+COMPOSIO_TOOLKITS = ["gmail", "slack", "github"]
+
 AUTH_USER_MODEL = "users.User"
 LOGIN_URL = "/login/"
 

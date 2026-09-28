@@ -1,70 +1,91 @@
-<c-vars :agents="[]" />
+<c-vars :agent_folders="[]" :agent_loose="[]" :agent_others="[]" draft_key="" />
 {% comment %}
 Opens when you press Enter in the bottom bar, or from New task.
 
-"Who works on it" is Automatic or Choose agents, and choosing two or more
-reveals the coordination notes box — the per-task instructions that replaced
-agent groups (DECISIONS section 4). It is hidden until it is relevant because
-a box asking how to split work between one agent is a box that teaches people
-to ignore it.
+"Who works on it" is Automatic or Choose agents, each its own full-width
+card (TaskModal board) rather than the small pill pair an earlier pass drew —
+choosing two or more agents reveals the coordination notes box, the per-task
+instructions that replaced agent groups (DECISIONS section 4).
+
+Nothing here resets the form on Cancel or the X — a `<dialog>` does not clear
+its own contents on `.close()`, so a draft typed, closed and reopened in the
+same visit is simply still there. That is the whole of the "keep the draft"
+requirement this needs: nothing durable, just nothing that throws it away.
 {% endcomment %}
 <c-components.common.modal id="new-task" title="New task" width="560">
   <form method="post" action="{% url 'tasks:board_create' %}" class="flex flex-col gap-3"
-        data-multi="false">
+        data-multi="one" data-upload-url="{% url 'tasks:attachment_upload' %}"
+        hx-on:submit="const d=this.querySelector('[data-description-editor]'); this.querySelector('[name=description]').value = d.innerText;">
     {% csrf_token %}
+    <input type="hidden" name="draft_key" value="{{ draft_key }}">
+    <input type="hidden" name="description">
+
     <label class="flex flex-col gap-1.5">
       <span class="text-small font-medium text-ink">Title</span>
       <c-primitives.input name="title" placeholder="What needs doing?" soft="" />
     </label>
 
-    <label class="flex flex-col gap-1.5">
-      <span class="text-small font-medium text-ink">Description</span>
-      <c-primitives.textarea name="description" rows="4" soft=""
-                             placeholder="Anything the agent needs to know to start." />
-    </label>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-small font-medium text-ink">Description</span>
+        <span class="text-label text-faint">Optional</span>
+      </div>
+      <div class="flex flex-col overflow-hidden rounded-control border border-border bg-surface-subtle">
+        <div class="flex h-9 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
+          <button type="button" aria-label="Bold" class="flex h-6 min-w-6 items-center justify-center rounded-pill px-1 text-body font-bold text-text hover:bg-surface-muted"
+                  hx-on:click="document.execCommand('bold')">B</button>
+          <button type="button" aria-label="Italic" class="flex h-6 min-w-6 items-center justify-center rounded-pill px-1 text-body italic text-text hover:bg-surface-muted"
+                  hx-on:click="document.execCommand('italic')">I</button>
+          <button type="button" aria-label="Bulleted list" class="flex h-6 min-w-6 items-center justify-center rounded-pill px-1 text-text hover:bg-surface-muted"
+                  hx-on:click="document.execCommand('insertUnorderedList')">
+            <c-primitives.icon name="tasks" size="14" />
+          </button>
+          <c-primitives.divider orientation="vertical" class="mx-1 h-[16px]" />
+          <button type="button" aria-label="Attach a file" class="flex h-6 min-w-6 items-center justify-center rounded-pill px-1 text-text hover:bg-surface-muted"
+                  hx-on:click="this.closest('form').querySelector('[data-attachment-input]').click()">
+            <c-primitives.icon name="paperclip" size="14" />
+          </button>
+        </div>
+        <div data-description-editor contenteditable="true" role="textbox" aria-multiline="true"
+             aria-label="Description" data-placeholder="Add details, links or files the agents will need."
+             class="prose-instructions min-h-[84px] flex-1 px-3 py-2 text-body leading-5 text-ink outline-0"></div>
+        <input type="file" multiple hidden data-attachment-input
+               hx-on:change="window.tunnelAddAttachment(this.form, this.files); this.value = ''">
+        <div data-attachment-pills class="flex flex-wrap items-center gap-1.5 empty:hidden border-t border-border px-2.5 py-2"></div>
+      </div>
+    </div>
 
     <fieldset class="flex flex-col gap-1.5 border-0 p-0">
       <legend class="mb-1.5 text-small font-medium text-ink">Who works on it</legend>
-      <div class="flex gap-1.5">
-        <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body has-checked:border-accent has-checked:bg-accent-soft">
-          <input type="radio" name="mode" value="auto" class="sr-only" checked
-                 hx-on:change="this.closest('form').dataset.multi = 'false'">
-          Automatic
+      <div class="flex flex-col gap-1.5">
+        <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+          <span class="flex items-center gap-2">
+            <input type="radio" name="mode" value="auto" class="sr-only" checked
+                   hx-on:change="this.closest('form').dataset.multi = 'one'">
+            <span class="text-body font-medium text-ink">Automatic</span>
+          </span>
+          <span class="text-small text-muted">The task manager picks the best agent</span>
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-3 text-body has-checked:border-accent has-checked:bg-accent-soft">
-          <input type="radio" name="mode" value="choose" class="sr-only"
-                 hx-on:change="this.closest('form').dataset.multi = 'choose'">
-          Choose agents
+        <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+          <span class="flex items-center gap-2">
+            <input type="radio" name="mode" value="choose" class="sr-only"
+                   hx-on:change="window.tunnelSyncAgentChips(this.closest('form'))">
+            <span class="text-body font-medium text-ink">Choose agents</span>
+          </span>
+          <span class="text-small text-muted">Pick one or more yourself</span>
         </label>
       </div>
-      <p class="m-0 text-small text-muted">
-        Automatic hands it to the task manager, which picks from the agents on this team.
-      </p>
-    </fieldset>
 
-    <div class="flex flex-col gap-1.5 [form[data-multi=false]_&]:hidden">
-      <span class="text-small font-medium text-ink">Agents</span>
-      <div class="flex flex-wrap gap-1.5">
-        {% for agent in agents %}
-          <label class="flex h-8 cursor-pointer items-center gap-2 rounded-control border border-border px-2.5 text-body has-checked:border-accent has-checked:bg-accent-soft">
-            <input type="checkbox" name="agents" value="{{ agent.pk }}" class="sr-only"
-                   hx-on:change="const f = this.closest('form'); f.dataset.multi = f.querySelectorAll('[name=agents]:checked').length > 1 ? 'many' : 'choose'">
-            <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
-            {{ agent.name }}
-          </label>
-        {% endfor %}
+      <div class="hidden flex-wrap items-center gap-1.5 [form:has(input[value=choose]:checked)_&]:flex">
+        <div data-agent-chips class="flex flex-wrap items-center gap-1.5"></div>
+        <c-features.tasks.agent-picker :folder_rows="agent_folders" :loose="agent_loose" :others="agent_others" />
       </div>
-    </div>
+    </fieldset>
 
     <c-features.tasks.coordination-notes />
   </form>
 
   <c-slot name="footer">
-    <c-components.common.dropdown label="Repeat" value="Does not repeat" icon="repeat" align="left">
-      <c-components.common.menu-item>Does not repeat</c-components.common.menu-item>
-      <c-components.common.menu-item>Daily</c-components.common.menu-item>
-      <c-components.common.menu-item>Weekly</c-components.common.menu-item>
-    </c-components.common.dropdown>
     <span class="flex-1"></span>
     <c-primitives.button hx-on:click="document.getElementById('new-task').close()">Cancel</c-primitives.button>
     <c-primitives.button variant="primary" type="submit"

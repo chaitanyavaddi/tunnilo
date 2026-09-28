@@ -1,0 +1,17 @@
+<c-vars label="" value="0" limit="0" />
+{% comment %}
+One row of Plan and usage: a label, "8 of 10", and a 6px bar.
+
+The percentage is worked out here rather than passed in, because every caller
+would otherwise compute the same division and one of them would divide by zero
+on a plan with no limit.
+{% endcomment %}
+<div class="flex flex-col gap-1.5 px-4 py-2.5">
+  <div class="flex justify-between text-small">
+    <span class="text-text">{{ label }}</span>
+    <span class="text-muted"><b class="font-semibold text-ink">{{ value }}</b> of {{ limit }}</span>
+  </div>
+  <div class="h-1.5 overflow-hidden rounded-[3px] bg-track">
+    <div class="h-full bg-accent" style="width: {% widthratio value limit 100 %}%"></div>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+{% comment %}
+One Activity-tab row, from a tasks.activity.Row. Shared by the pane's first
+paint and the live stream (tasks/stream.py ACTIVITY_ROW) — an engine group
+that grows arrives here again with the same id and a swapped `outerHTML`, so
+it updates its own count in place instead of appending a second line.
+{% endcomment %}
+<div id="{{ row.anchor }}" class="flex items-start gap-2.5 border-b border-border bg-surface px-4 py-2.5">
+  <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted">
+    <c-primitives.icon name="{{ row.event.icon }}" size="12" />
+  </span>
+  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+    <span class="text-body text-ink">
+      {{ row.event.summary }}{% if row.is_collapsed %} <span class="text-muted">&times; {{ row.count }}</span>{% endif %}
+    </span>
+    <span class="text-label text-faint">{{ row.event.actor_label }} &middot; {{ row.created_at|date:"g:i A" }}</span>
+  </div>
+</div>

@@ -8,7 +8,7 @@
                     active_team_slug="{{ team.slug }}" />
   </c-slot>
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="team" :folders="sidebar_folders" :loose_agents="sidebar_loose"
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
                        active="home" :open_keys="open_keys" />
   </c-slot>
 
@@ -16,7 +16,7 @@
     <c-layouts.topbar>
       <c-components.common.breadcrumb :crumbs="crumbs" />
       <c-slot name="right">
-        <c-components.common.search-field placeholder="Search tasks, agents" width="240" />
+        <c-components.common.search-field placeholder="Search tasks, agents" width="240" shortcut="⌘K" />
         <c-primitives.divider orientation="vertical" />
         <c-primitives.button variant="primary" icon="plus" href="{% url 'tasks:board' %}">New task</c-primitives.button>
       </c-slot>

@@ -614,6 +614,53 @@ wheels = [
 ]
 
 [[package]]
+name = "composio"
+version = "0.24.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "composio-client" },
+    { name = "json-schema-to-pydantic" },
+    { name = "jsonschema" },
+    { name = "openai" },
+    { name = "pydantic" },
+    { name = "pysher" },
+    { name = "requests" },
+    { name = "typing-extensions" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/0d/05/1e2416159f5870314cb31681b9b2053cd8de89e1151db9c6227d69ad3d53/composio-0.24.0.tar.gz", hash = "sha256:d08f39a5c97d702414360e9b370e9654e16fb165a481d7175842fab20d712012", size = 404982, upload-time = "2026-09-24T12:22:30.547Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a2/31/3fcf03478537d3ccb9e18ba18d5a706e0aae695a5574aff8c8929cd8d24a/composio-0.24.0-py3-none-any.whl", hash = "sha256:73e4cea6eeb833c8c42350b1b355f1142fc766a1bad4b7d92a8fb4d0870933f3", size = 228987, upload-time = "2026-09-24T12:22:16.246Z" },
+]
+
+[[package]]
+name = "composio-client"
+version = "2.0.0rc8"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b1/76/35ce3aa815d18f611fbc402c443df73fb9d66035a013fe512d64620cce11/composio_client-2.0.0rc8.tar.gz", hash = "sha256:cd03a2a02d42c15dbb363c1dddaece1c2889aa8e10e36cd1ee62022e871aebb4", size = 593419, upload-time = "2026-09-21T21:50:44.236Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/84/b1/07e0972086a5d8c3859d2d340308333dd13eac669e6987b6a0f89a9011fe/composio_client-2.0.0rc8-py3-none-any.whl", hash = "sha256:759f856aa132b10c1bb3ed503ab3d73c44d71fd48bfd62547b1a663be7d99543", size = 432943, upload-time = "2026-09-21T21:50:42.389Z" },
+]
+
+[[package]]
+name = "composio-crewai"
+version = "0.24.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "composio" },
+    { name = "crewai" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ba/d6/2fcf4ca7a0a51fd8c5452e7a127636103df36bd2991911a5a9c0090a1102/composio_crewai-0.24.0.tar.gz", hash = "sha256:ceef4ee3d147a60b7bca0dd6f8d655058734b65b84747151e63c42154cc30e48", size = 3643, upload-time = "2026-09-24T12:22:34.02Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e1/69/61ff09cfb83c7be1a9318fbde9c4200caa7e90a00f8819cc7eb66388d232/composio_crewai-0.24.0-py3-none-any.whl", hash = "sha256:f9db9621fd1110d008611aebce35a41d3a5cac1b7adb852e7c954cd1c8c27f6b", size = 3850, upload-time = "2026-09-24T12:22:20.522Z" },
+]
+
+[[package]]
 name = "crewai"
 version = "1.15.18"
 source = { registry = "https://pypi.org/simple" }
@@ -1531,6 +1578,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/5e/a6/d69888cb4ffde30e80db1e6c32caaadd2f984a80067d5ea72c2cb3f61c3f/json_repair-0.60.1.tar.gz", hash = "sha256:841661cdd2df507c9a4e189097f38ca6bc372e06d4b4e36d72e590f68176c290", size = 49451, upload-time = "2026-06-03T17:28:44.451Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/32/1f/2a2b5eea8ef5762a86ad3f8fddddaaba2c0d76dd44e644b9158900868bec/json_repair-0.60.1-py3-none-any.whl", hash = "sha256:ba6ff974f2a8bef2f7768144a7f03f870a816443f03da27a49cdd0ec31a78049", size = 48045, upload-time = "2026-06-03T17:28:43.038Z" },
+]
+
+[[package]]
+name = "json-schema-to-pydantic"
+version = "0.4.11"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/60/d8/423895b918706c80db1cee679c13fbe810200b9a9d9a9442c7a58d35c3f2/json_schema_to_pydantic-0.4.11.tar.gz", hash = "sha256:35448ed711a28dd33396b095c8492939b4925aa30eb31942e9b8e08d04279465", size = 56597, upload-time = "2026-03-09T20:53:55.692Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f3/64/7cfeb8c6d2a5e73e0f8d732032aa62be9a7724c04beb461d677de0b4beb3/json_schema_to_pydantic-0.4.11-py3-none-any.whl", hash = "sha256:da2ccc39d070ee03dbcf0517d16720e3e33f7aa8d61257ace09af8c51bd46348", size = 17842, upload-time = "2026-03-09T20:53:54.576Z" },
 ]
 
 [[package]]
@@ -3159,6 +3218,16 @@ wheels = [
 ]
 
 [[package]]
+name = "pysher"
+version = "1.0.8"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+    { name = "websocket-client" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/12/a0/d0638470df605ce266991fb04f74c69ab1bed3b90ac3838e9c3c8b69b66a/Pysher-1.0.8.tar.gz", hash = "sha256:7849c56032b208e49df67d7bd8d49029a69042ab0bb45b2ed59fa08f11ac5988", size = 9071, upload-time = "2022-10-10T13:41:09.936Z" }
+
+[[package]]
 name = "python-dateutil"
 version = "2.9.0.post0"
 source = { registry = "https://pypi.org/simple" }
@@ -3827,6 +3896,8 @@ name = "tunnel"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "composio" },
+    { name = "composio-crewai" },
     { name = "crewai", extra = ["google-genai"] },
     { name = "crewai-tools" },
     { name = "croniter" },
@@ -3855,6 +3926,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "composio", specifier = ">=0.24.0" },
+    { name = "composio-crewai", specifier = ">=0.24.0" },
     { name = "crewai", extras = ["google-genai"], specifier = ">=1.15.18" },
     { name = "crewai-tools", specifier = ">=1.15.18" },
     { name = "croniter", specifier = ">=3.0.0" },

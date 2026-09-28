@@ -53,6 +53,8 @@ def overview(request):
     clause disappears rather than showing a zero when nothing has been
     estimated (see dashboard.brief).
     """
+    from django.db.models import Count, Max
+
     from agents.models import Agent
     from core.mixins import crumbs
     from dashboard import brief as brief_service
@@ -66,11 +68,16 @@ def overview(request):
         'title': 'Home',
         'active': 'home',
         'team': team,
-        'crumbs': crumbs(team, 'Home'),
+        'crumbs': crumbs(team, 'Home', home_icon=True),
         'brief': brief_service.build(request.org, request.user, team, period),
         'waiting': _waiting_items(request, team),
-        'agents': list(Agent.objects.visible_to(request.user)
-                       .filter(org=request.org, team=team).order_by('name')[:6]),
+        'agents': list(
+            Agent.objects.visible_to(request.user)
+            .filter(org=request.org, team=team)
+            .select_related('owner')
+            .annotate(task_count=Count('task_assignments', distinct=True),
+                      last_run_at=Max('runs__started_at'))
+            .order_by('name')[:6]),
         'events': EventService.recent(request.org)[:8],
     })
 

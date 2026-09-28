@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% comment %}
+The org admin's front page: who is here, what is running, and what is waiting
+on them. Board: docs/design/pb/All teams · org overview-html.
+
+Two columns, 1.55 / 1 — the left is what you read, the right is what you check.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="overview" title="Overview" :counts="counts">
+  <c-slot name="actions">
+    <c-components.common.search-field placeholder="Search teams, people, apps" width="260" />
+  </c-slot>
+
+  <div class="flex flex-col gap-4">
+
+    <div class="flex items-center gap-3.5">
+      <span class="flex size-11 items-center justify-center rounded-mark bg-primary text-[18px] font-bold text-white">
+        {{ request.org.name|initials|slice:":1" }}
+      </span>
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">{{ request.org.name }}</h1>
+          <c-primitives.pill tone="brand">{{ counts.teams }} team{{ counts.teams|pluralize }}</c-primitives.pill>
+        </div>
+        <div class="text-small text-muted">
+          {{ request.get_host }} · you're an org admin
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <c-features.org.stat label="Teams" value="{{ counts.teams }}" note="{{ agent_count }} agent{{ agent_count|pluralize }}" />
+      <c-features.org.stat label="Members" value="{{ member_count }}" note="" />
+      <c-features.org.stat label="Live agents" value="{{ live_agent_count }}" note="of {{ agent_count }}" />
+      <c-features.org.stat label="Runs" value="{{ run_count }}" note="all time" />
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start gap-4">
+      <div class="flex flex-col gap-4">
+
+        <section class="overflow-hidden rounded-card border border-border">
+          <div class="flex h-12 shrink-0 items-center justify-between pl-4 pr-3">
+            <span class="flex items-center gap-2 text-heading font-semibold text-ink">
+              Teams <c-primitives.count-chip>{{ counts.teams }}</c-primitives.count-chip>
+            </span>
+            <c-primitives.button variant="secondary" size="sm" icon="plus" href="{% url 'teams:create' %}">New team</c-primitives.button>
+          </div>
+
+          <div class="grid h-[34px] grid-cols-[minmax(0,1.5fr)_110px_110px_120px_28px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
+            <span>TEAM</span><span>MEMBERS</span><span>LIVE AGENTS</span><span>RUNS</span><span></span>
+          </div>
+
+          {% for team in teams %}
+            <div class="grid h-13 grid-cols-[minmax(0,1.5fr)_110px_110px_120px_28px] items-center gap-3.5 border-t border-border px-4 text-body">
+              <span class="flex min-w-0 items-center gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-cta border border-accent-soft-border bg-accent-soft text-label font-bold text-primary">{{ team.initials }}</span>
+                <span class="flex min-w-0 flex-col">
+                  <a href="{% url 'teams:detail' team.slug %}" class="truncate font-semibold text-ink no-underline hover:text-primary">{{ team.name }}</a>
+                  <span class="truncate text-small text-muted">Admin: {{ team.admin_name }}</span>
+                </span>
+              </span>
+              <span class="flex items-center gap-2">
+                <span class="inline-flex">
+                  {% for person in team.avatars %}
+                    <span class="{% if not forloop.first %}-ml-1.5{% endif %}">
+                      <c-primitives.avatar name="{{ person.display_name }}" size="sm" class="ring-2 ring-white" />
+                    </span>
+                  {% endfor %}
+                </span>
+                <span class="text-small text-muted">{{ team.member_count }}</span>
+              </span>
+              <span class="text-body text-text">{{ team.live_count }} of {{ team.agent_count }}</span>
+              <span class="text-body text-text">{{ team.run_count }}</span>
+              <c-components.common.menu label="More actions">
+                <c-components.common.menu-item icon="users" href="{% url 'teams:detail' team.slug %}">Open team</c-components.common.menu-item>
+                <c-components.common.menu-item icon="pencil" href="{% url 'teams:edit' team.slug %}">Edit team</c-components.common.menu-item>
+              </c-components.common.menu>
+            </div>
+          {% empty %}
+            <div class="border-t border-border">
+              <c-components.common.empty-state title="No teams yet" icon="squares"
+                note="A team is where agents and the work they do live." />
+            </div>
+          {% endfor %}
+        </section>
+
+        <section class="overflow-hidden rounded-card border border-border">
+          <div class="flex h-12 shrink-0 items-center pl-4 pr-3">
+            <span class="flex items-center gap-2 text-heading font-semibold text-ink">
+              Needs your attention <c-primitives.count-chip>{{ attention|length }}</c-primitives.count-chip>
+            </span>
+          </div>
+          {% for row in attention %}
+            <div class="flex items-center gap-3 border-t border-border px-4 py-3">
+              <span class="flex size-[30px] shrink-0 items-center justify-center rounded-control
+                           {% if row.tone == 'amber' %}bg-amber-soft text-amber{% elif row.tone == 'ivory' %}border border-ivory-border bg-ivory text-primary{% else %}bg-surface-muted text-muted{% endif %}">
+                <c-primitives.icon name="{{ row.icon }}" size="15" />
+              </span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="text-body font-semibold text-ink">{{ row.title }}</span>
+                <span class="truncate text-small text-muted">{{ row.note }}</span>
+              </span>
+              <c-primitives.button variant="secondary" size="sm" href="{{ row.href }}">{{ row.action }}</c-primitives.button>
+            </div>
+          {% empty %}
+            <div class="border-t border-border">
+              <c-components.common.empty-state title="Nothing waiting" icon="check"
+                note="Reconnections and access requests show up here." />
+            </div>
+          {% endfor %}
+        </section>
+      </div>
+
+      <div class="flex flex-col gap-4">
+        <section class="overflow-hidden rounded-card border border-border">
+          <div class="flex h-12 shrink-0 items-center justify-between pl-4 pr-3">
+            <span class="text-heading font-semibold text-ink">Plan and usage</span>
+            <c-primitives.pill tone="brand">Team plan</c-primitives.pill>
+          </div>
+          <c-features.org.meter label="Seats" value="{{ member_count }}" limit="10" />
+          <c-features.org.meter label="Agent runs" value="{{ run_count }}" limit="2000" />
+          <c-features.org.meter label="Connected apps" value="{{ integrations|length }}" limit="20" />
+          <div class="flex items-center justify-between border-t border-border px-4 py-3 text-small text-muted">
+            <span>Billing is not switched on yet</span>
+            <a href="{% url 'org_billing' %}" class="font-semibold">Billing →</a>
+          </div>
+        </section>
+
+        <section class="overflow-hidden rounded-card border border-border">
+          <div class="flex h-12 shrink-0 items-center justify-between pl-4 pr-3">
+            <span class="flex items-center gap-2 text-heading font-semibold text-ink">
+              Integrations <c-primitives.count-chip>{{ integrations|length }}</c-primitives.count-chip>
+            </span>
+            <a href="{% url 'org_integrations' %}" class="text-small font-semibold">Manage →</a>
+          </div>
+          {% if integrations %}
+            <div class="flex flex-wrap gap-2 px-4 pb-4 pt-1">
+              {% for integration in integrations %}
+                <a href="{% url 'org_integrations' %}?app={{ integration.toolkit_slug }}"
+                   title="{{ integration.name }}" class="no-underline">
+                  <c-features.org.app-logo :integration="integration" size="30" />
+                </a>
+              {% endfor %}
+            </div>
+            <div class="px-4 pb-3.5 text-small text-muted">
+              {{ enabled_tools }} tool{{ enabled_tools|pluralize }} enabled across teams{% if counts.attention %} · {{ counts.attention }} needs attention{% endif %}
+            </div>
+          {% else %}
+            <div class="border-t border-border">
+              <c-components.common.empty-state title="No apps connected" icon="plug"
+                note="Connect Gmail, Slack or any of 1,500+ apps for your agents to use.">
+                <c-primitives.button variant="primary" size="sm" icon="plus" href="{% url 'org_integrations' %}?tab=browse">Connect an app</c-primitives.button>
+              </c-components.common.empty-state>
+            </div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+  </div>
+</c-layouts.org-page>
+{% endblock %}

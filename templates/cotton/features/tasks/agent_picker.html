@@ -1,0 +1,66 @@
+<c-vars :folder_rows="[]" :loose="[]" :others="[]" />
+{% comment %}
+The "+ Add agent" popover. Folder-organised, because that is how the person
+picking already sees their own agents in the sidebar — the same shelves, not
+a second scheme invented for this dialog. Folders are per-owner, so "everyone
+else's" agents on the team have no shared shelf to sit on and are listed flat
+under their own heading instead of pretending to one.
+
+Stays open across several picks: `data-open` only clears on Escape or on
+focus actually leaving the popover (the same pattern as every other dropdown
+in this app), not on each checkbox click — a task with three agents would
+otherwise take three separate opens.
+
+Each checkbox both is the value TaskCreateView reads (`name="agents"`) and
+drives the visible chip list, via the `tunnelSyncAgentChips` call on change —
+one source of truth rather than a hidden list and a visible one that could
+drift apart.
+{% endcomment %}
+<div class="relative shrink-0" data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+  <button type="button" aria-haspopup="listbox" aria-expanded="false"
+          class="flex h-8 items-center gap-1.5 rounded-control border border-dashed border-border bg-surface px-2.5 text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+          hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
+    <c-primitives.icon name="plus" size="14" />Add agent
+  </button>
+  <div role="listbox" aria-label="Add agent"
+       class="absolute left-0 top-full z-50 mt-1 hidden max-h-[280px] w-[240px] overflow-y-auto rounded-control border border-border bg-surface py-1.5 shadow-lg scroll-thin [[data-open=true]>&]:block">
+    {% for name, agents in folder_rows %}
+      <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">{{ name }}</p>
+      {% for agent in agents %}
+        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
+          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                 onchange="window.tunnelSyncAgentChips(this.form)"
+                 class="size-3.5 shrink-0 rounded-sm border-border text-primary">
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endfor %}
+    {% if loose %}
+      {% if folder_rows %}<p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Other agents</p>{% endif %}
+      {% for agent in loose %}
+        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
+          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                 onchange="window.tunnelSyncAgentChips(this.form)"
+                 class="size-3.5 shrink-0 rounded-sm border-border text-primary">
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endif %}
+    {% if others %}
+      <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Everyone else's</p>
+      {% for agent in others %}
+        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
+          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                 onchange="window.tunnelSyncAgentChips(this.form)"
+                 class="size-3.5 shrink-0 rounded-sm border-border text-primary">
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endif %}
+    {% if not folder_rows and not loose and not others %}
+      <p class="m-0 px-3 py-2 text-small text-muted">No agents on this team yet.</p>
+    {% endif %}
+  </div>
+</div>

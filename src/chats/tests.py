@@ -120,7 +120,7 @@ class Sending(ChatFixture):
         with patch('chats.services.runner.converse',
                    return_value=iter([Frame(kind=FrameKind.DONE, text='Found it.')])):
             response = self.client.post(
-                f'/chats/{self.chat.pk}/send/', {'content': 'Find X'},
+                f'/chats/{self.chat.pk}/send/', {'message': 'Find X'},
                 headers={'host': 'acme.lvh.me:8000'})
             body = b''.join(response.streaming_content).decode()
 
@@ -133,7 +133,7 @@ class Sending(ChatFixture):
         OrgMember.objects.create(org=self.org, user=stranger, role=OrgMember.Role.VIEWER)
         self.client.force_login(stranger)
 
-        response = self.client.post(f'/chats/{self.chat.pk}/send/', {'content': 'hi'},
+        response = self.client.post(f'/chats/{self.chat.pk}/send/', {'message': 'hi'},
                                     headers={'host': 'acme.lvh.me:8000'})
         self.assertEqual(response.status_code, 403)
         self.assertFalse(self.chat.messages.exists())

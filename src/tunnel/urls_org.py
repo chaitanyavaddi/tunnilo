@@ -20,6 +20,9 @@ urlpatterns = [
     # so it can't shadow the auth routes underneath it.
     path("", RedirectView.as_view(pattern_name="dashboard_index", permanent=False), name="org_root"),
     path("dashboard/", include("dashboard.urls")),
+    # The organization console — a peer of the team screens, not a page under
+    # them. See dashboard.org_urls.
+    path("org/", include("dashboard.org_urls")),
     path("teams/", include("teams.urls")),
     path("library/", include("knowledge.urls")),
     path("agents/", include("agents.urls")),
@@ -29,6 +32,7 @@ urlpatterns = [
     # resolve, and it has to resolve under the same name.
     path("channels/", include("channels.webhook_urls")),
     path("tasks/", include("tasks.urls")),
+    path("tools/", include("tools.urls")),
     # `flows` keeps the task lifecycle runtime (TaskFlow, FlowClaim, CrewRun)
     # and has no urlconf of its own — Pipeline's screens were replaced by
     # routines, which are a different shape entirely (see routines.models).

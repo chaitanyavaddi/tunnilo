@@ -1,27 +1,38 @@
-<c-vars :task="None" tab="chat" :show_suggestion="False" :approvals="[]" />
+<c-vars :task="None" tab="chat" :show_suggestion="False" :approvals="[]" :team_agents="[]" stream_after="0" />
 {% comment %}
 420px (DECISIONS section 11): key, title, properties, Chat / Activity, then a
 reply composer.
 
 An unroutable task gets its ivory suggestion above the tabs. The chat canvas
-below stays grey — ivory is never used for a large area.
+below matches the sidebar — ivory is never used for a large area.
 {% endcomment %}
 <c-layouts.right-pane width="420" label="Task detail">
   <div class="flex shrink-0 flex-col gap-3 border-b border-border px-[18px] pb-3 pt-4">
-    <div class="flex h-6 items-center justify-between">
-      <span class="font-mono text-small text-muted">{{ task.ref }}</span>
-      <div class="flex gap-1">
-        <c-primitives.icon-button name="link" label="Copy link" size="sm" />
-        <c-components.common.menu label="More">
-          <c-components.common.menu-item icon="check">Mark done</c-components.common.menu-item>
-          <c-components.common.menu-item icon="repeat">Set a repeat</c-components.common.menu-item>
-          <c-components.common.menu-item icon="trash" tone="danger">Delete task</c-components.common.menu-item>
-        </c-components.common.menu>
+    <div class="flex flex-col gap-1">
+      <div class="flex h-6 items-center justify-between">
+        <span class="flex items-baseline gap-1.5">
+          <span class="font-mono text-small text-muted">{{ task.ref }}</span>
+          <span class="text-label text-faint">· {{ task.created_at|date:"M j, g:i A" }}</span>
+        </span>
+        <div class="flex gap-1">
+          <c-primitives.icon-button name="link" label="Copy link" size="sm" />
+          <c-components.common.menu label="More">
+            <c-components.common.menu-item icon="check">Mark done</c-components.common.menu-item>
+            <form method="post" action="{% url 'tasks:convert_to_routine' task.ref %}">
+              {% csrf_token %}
+              <c-components.common.menu-item icon="routines" type="submit">Convert to routine</c-components.common.menu-item>
+            </form>
+            <form method="post" action="{% url 'tasks:delete' task.ref %}">
+              {% csrf_token %}
+              <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete task</c-components.common.menu-item>
+            </form>
+          </c-components.common.menu>
+        </div>
       </div>
-    </div>
 
-    <h2 class="m-0 text-[16px] font-semibold leading-[22px] text-ink">{{ task.title }}</h2>
-    <c-features.tasks.task-properties :task="task" />
+      <h2 class="m-0 text-[16px] font-semibold leading-[22px] text-ink">{{ task.title }}</h2>
+    </div>
+    <c-features.tasks.task-properties :task="task" :team_agents="team_agents" />
   </div>
 
   {% if show_suggestion %}
@@ -32,30 +43,50 @@ below stays grey — ivory is never used for a large area.
   {% endif %}
 
   <c-components.common.tabs label="Task detail" class="px-[18px]">
-    <c-components.common.tab label="Chat" name="chat" active="{{ tab }}" />
-    <c-components.common.tab label="Activity" name="activity" active="{{ tab }}" />
+    <c-components.common.tab label="Chat" name="chat" active="{{ tab }}"
+                             onclick="location.search='?task={{ task.ref }}&pane=chat'" />
+    <c-components.common.tab label="Activity" name="activity" active="{{ tab }}"
+                             onclick="location.search='?task={{ task.ref }}&pane=activity'" />
   </c-components.common.tabs>
 
-  <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-page scroll-thin">
-    {% for message in messages %}
-      <c-components.chat.message author="{{ message.speaker }}" time="{{ message.created_at|date:'g:i A' }}"
-                                 :is_agent="message.agent_id" :is_error="message.is_error">
-        {{ message.content|markdown }}
-      </c-components.chat.message>
-    {% empty %}
-      <c-components.common.empty-state title="Nothing said yet" icon="message"
-        note="Replies here go back to the Slack thread this came from." />
-    {% endfor %}
+  {% if tab == 'activity' %}
+    <div class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-subtle scroll-thin">
+      {% for row in activity_rows %}
+        {% include "partials/tasks/activity_row.html" %}
+      {% empty %}
+        <div id="task-activity-empty">
+          <c-components.common.empty-state title="Nothing yet" icon="clock"
+            note="Steps this task takes show up here as they happen." />
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div id="chat-log" class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-subtle scroll-thin">
+      {% for message in messages %}
+        {% include "partials/chat/task_chat_message.html" %}
+      {% empty %}
+        <c-components.common.empty-state title="Nothing said yet" icon="message"
+          note="Replies here go back to the Slack thread this came from." />
+      {% endfor %}
 
-    {% comment %}
-    Approvals render at the end of the transcript rather than interleaved by
-    time. A pending decision is the thing to do next, and burying it three
-    messages up is how one sits unanswered.
-    {% endcomment %}
-    {% for approval in approvals %}
-      {% include "partials/approvals/_card.html" %}
-    {% endfor %}
-  </div>
+      {% comment %}
+      Approvals render at the end of the transcript rather than interleaved by
+      time. A pending decision is the thing to do next, and burying it three
+      messages up is how one sits unanswered.
+      {% endcomment %}
+      {% for approval in approvals %}
+        {% include "partials/approvals/_card.html" %}
+      {% endfor %}
+    </div>
 
-  <c-components.chat.composer placeholder="Reply to {{ task.ref }}" />
+    {% if task.chat %}
+      <div id="chat-composer">
+        <c-components.chat.composer placeholder="Reply to {{ task.ref }}"
+                                    action="{% url 'tasks:reply' task.ref %}" />
+      </div>
+    {% endif %}
+  {% endif %}
+
+  {% include "partials/tasks/task_stream.html" with pane=tab %}
+  <div id="task-refresh"></div>
 </c-layouts.right-pane>

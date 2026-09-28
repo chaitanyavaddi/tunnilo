@@ -1,0 +1,34 @@
+<c-vars :task="None" />
+{% comment %}
+The Status property row, as a real dropdown rather than the decorative pill
+`<c-features.tasks.property>` draws for a read-only fact — posting straight to
+TaskStatusUpdateView, the same endpoint the section header's own controls use.
+{% endcomment %}
+<div class="grid h-[34px] items-center" style="grid-template-columns: 116px minmax(0, 1fr)">
+  <span class="flex items-center gap-2 text-small text-muted">
+    <c-primitives.icon name="circle-dot" size="14" />Status
+  </span>
+  <div class="relative min-w-0" data-open="false"
+       hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+       hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+    <button type="button" aria-haspopup="listbox" aria-expanded="false"
+            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted"
+            hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
+      <span class="flex min-w-0 items-center gap-2 truncate">
+        <c-primitives.status-dot status="{{ task.status|dashed }}" size="7" />{{ task.get_status_display }}
+      </span>
+      <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
+    </button>
+    <div role="listbox" aria-label="Status"
+         class="absolute left-0 top-full z-50 mt-1 hidden w-[200px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+      {% for value, display in task.Status.choices %}
+        <form method="post" action="{% url 'tasks:update_status' task.ref %}">
+          {% csrf_token %}<input type="hidden" name="status" value="{{ value }}">
+          <c-components.common.menu-item icon="{% if value == task.status %}check{% endif %}" type="submit">
+            <c-primitives.status-dot status="{{ value|dashed }}" size="7" class="mr-1.5" />{{ display }}
+          </c-components.common.menu-item>
+        </form>
+      {% endfor %}
+    </div>
+  </div>
+</div>

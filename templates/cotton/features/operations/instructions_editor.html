@@ -36,6 +36,7 @@ that says "Read repository" does not tell the engine which tool that is.
   <div contenteditable="true" role="textbox" aria-multiline="true" aria-label="Instructions"
        data-editable data-placeholder="Write down how this job is done."
        data-references="{{ references|operation_refs_json }}"
+       data-save-url="{{ save_url }}"
        class="prose-instructions min-h-0 flex-1 overflow-y-auto rounded-card border border-border bg-surface px-4 py-3 text-body leading-6 text-text outline-0 scroll-thin">{{ operation.skill.body_html|safe }}</div>
 
   <p class="m-0 flex gap-4 text-small text-faint">

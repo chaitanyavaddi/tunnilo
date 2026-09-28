@@ -18,7 +18,7 @@ instead; see pages/agents/detail.html.
                     active_team_slug="{{ current_team_obj.slug }}" />
   </c-slot>
   <c-slot name="sidebar">
-    <c-layouts.sidebar :team="current_team_obj" :folders="sidebar_folders"
+    <c-layouts.sidebar :team="current_team_obj" :teams="user_teams" :folders="sidebar_folders"
                        :loose_agents="sidebar_loose" active="{{ active }}"
                        active_agent_slug="{{ active_agent_slug }}" :open_keys="open_keys" />
   </c-slot>

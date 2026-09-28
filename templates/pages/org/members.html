@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% comment %}
+Everyone in the organization, and what they can do here. Org role is the only
+thing settable from this page — which teams someone is on is the team's
+business, and is set there.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="members" title="Members" :counts="counts">
+  <c-slot name="actions">
+    <c-primitives.button variant="primary" size="md" icon="plus">Invite people</c-primitives.button>
+  </c-slot>
+
+  <div class="flex flex-col gap-4">
+    <div>
+      <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Members</h1>
+      <p class="m-0 text-small text-muted">People in {{ request.org.name }} and what they can do.</p>
+    </div>
+
+    <section class="overflow-hidden rounded-card border border-border">
+      <div class="grid h-[34px] grid-cols-[minmax(0,1.6fr)_140px_110px_120px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
+        <span>PERSON</span><span>ROLE IN ORG</span><span>TEAMS</span><span>JOINED</span>
+      </div>
+      {% for member in members %}
+        <div class="grid min-h-13 grid-cols-[minmax(0,1.6fr)_140px_110px_120px] items-center gap-3.5 border-t border-border px-4 text-body">
+          <span class="flex min-w-0 items-center gap-2.5">
+            <c-primitives.avatar name="{{ member.user.display_name }}" size="md" />
+            <span class="flex min-w-0 flex-col">
+              <span class="truncate font-semibold text-ink">
+                {{ member.user.display_name }}{% if member.user_id == request.user.pk %} <span class="font-normal text-muted">(you)</span>{% endif %}
+              </span>
+              <span class="truncate text-small text-muted">{{ member.user.email }}</span>
+            </span>
+          </span>
+          <span class="text-small text-text">{{ member.get_role_display }}</span>
+          <span class="text-small text-text">{{ member.team_count }}</span>
+          <span class="text-small text-muted">{{ member.created_at|date:"M j, Y" }}</span>
+        </div>
+      {% endfor %}
+    </section>
+
+    <c-components.common.card class="bg-surface-subtle">
+      <p class="m-0 text-small text-text">
+        <b class="font-semibold">Owners and editors</b> can open this console and change
+        integrations, approvals and billing. <b class="font-semibold">Viewers</b> use agents
+        and hand them work. Who is on which team is set on the team itself.
+      </p>
+    </c-components.common.card>
+  </div>
+</c-layouts.org-page>
+{% endblock %}

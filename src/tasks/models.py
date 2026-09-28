@@ -192,6 +192,33 @@ class TunnelTask(BaseModel):
         )
 
 
+class TaskAttachment(BaseModel):
+    """A file dropped onto the create-task modal.
+
+    `task` is nullable and `draft_key` is how an upload survives that: the
+    modal has no task to attach to until Create is pressed, so a file picked
+    while typing is filed under the browser's own draft key first and the
+    create view re-parents every attachment carrying that key onto the row it
+    just made. What an agent later does with the file is deliberately not
+    this model's concern.
+    """
+    org           = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='task_attachments')
+    task          = models.ForeignKey(TunnelTask, on_delete=models.CASCADE, null=True, blank=True, related_name='attachments')
+    draft_key     = models.CharField(max_length=40, blank=True, default='')
+    file          = models.FileField(upload_to='task_attachments/%Y/%m/')
+    original_name = models.CharField(max_length=255, blank=True, default='')
+    size          = models.PositiveIntegerField(default=0)
+    uploaded_by   = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['draft_key'], name='attachment_draft_key_idx'),
+        ]
+
+    def __str__(self):
+        return self.original_name or self.file.name
+
+
 class TaskAgent(models.Model):
     """One agent on one task.
 

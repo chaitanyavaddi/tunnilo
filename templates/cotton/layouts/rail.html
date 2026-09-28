@@ -1,4 +1,5 @@
-<c-vars :teams="[]" :workspace="None" :user="None" :unread="0" active_team_slug="" />
+<c-vars :teams="[]" :workspace="None" :user="None" :unread="0" active_team_slug=""
+        :org_context="False" />
 {% comment %}
 App-wide, and the same on every screen: the workspace, one tile per team, a
 dashed tile to add one, then the app-level controls at the bottom.
@@ -11,12 +12,53 @@ destination two different "you are here" states.
 <nav aria-label="Teams and app"
      class="flex w-(--rail-w) shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
 
+  {% comment %}
+  The organization tile, and the org switcher hanging off it. It carries the
+  same lit treatment a team tile does — white fill, plum letter — because
+  "which of these am I inside" is one question, and the org is one of the
+  answers, not a separate kind of thing above them.
+  {% endcomment %}
   {% if workspace %}
-  <a href="/" aria-label="{{ workspace.name }}"
-     class="flex size-[34px] items-center justify-center rounded-card bg-accent text-heading font-bold text-white no-underline">
-    {{ workspace.name|initials|slice:":1" }}
-  </a>
-  <span aria-hidden="true" class="my-1 h-px w-[26px] bg-white/15"></span>
+  <div class="relative" data-open="false"
+       hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+       hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+    <button type="button" aria-haspopup="menu" title="{{ workspace.name }} · Organization"
+            aria-label="{{ workspace.name }} · Organization"
+            {% if org_context %}aria-current="true"{% endif %}
+            class="flex size-10 cursor-pointer items-center justify-center rounded-card text-heading font-bold
+                   {% if org_context %}border-2 border-white bg-white text-primary{% else %}border-0 bg-accent text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]{% endif %}"
+            hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+      {{ workspace.name|initials|slice:":1" }}
+    </button>
+    <div role="menu" aria-label="Your organizations"
+         class="absolute left-13 top-0 z-50 hidden w-85 rounded-tile border border-border bg-surface p-1.5 shadow-lg [[data-open=true]>&]:block">
+      <c-components.form.section-label class="px-2.5 pb-1 pt-2">YOUR ORGANIZATIONS</c-components.form.section-label>
+      {% for membership in user_orgs %}
+        <div role="menuitemradio" aria-checked="{% if membership.org.pk == workspace.pk %}true{% else %}false{% endif %}"
+             class="flex min-h-12 items-center gap-2.5 rounded-control px-2 py-1.5 {% if membership.org.pk == workspace.pk %}bg-accent-soft{% else %}hover:bg-surface-muted{% endif %}">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-control bg-primary text-small font-bold text-white">
+            {{ membership.org.name|initials|slice:":1" }}
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="flex items-center gap-1.5 text-body font-semibold text-ink">
+              <span class="truncate">{{ membership.org.name }}</span>
+              {% if membership.org.pk == workspace.pk %}<c-primitives.icon name="check" size="14" class="text-primary" />{% endif %}
+            </span>
+            <span class="text-small text-muted">{{ membership.get_role_display }} · {{ membership.team_count }} team{{ membership.team_count|pluralize }}</span>
+          </span>
+          {% if membership.is_admin %}
+            <a href="{{ membership.org.absolute_url }}org/" title="Open dashboard"
+               class="inline-flex h-6.5 items-center gap-1.5 rounded-pill border border-border bg-surface px-2 text-small font-medium text-ink no-underline hover:bg-surface-subtle">
+              <c-primitives.icon name="squares" size="12" class="text-muted" />Dashboard
+            </a>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <c-primitives.divider class="mx-1 my-1.5" />
+      <c-components.common.menu-item icon="plus" href="{{ console_url }}">Create organization</c-components.common.menu-item>
+    </div>
+  </div>
+  <span aria-hidden="true" class="my-1 h-px w-6.5 bg-white/15"></span>
   {% endif %}
 
   {% for team in teams %}
@@ -34,10 +76,10 @@ destination two different "you are here" states.
     {% endif %}
   {% endfor %}
 
-  <button type="button" aria-label="Add a team"
-          class="flex size-10 items-center justify-center rounded-tile border-[1.5px] border-dashed border-white/30 bg-transparent text-on-frame hover:border-white/50">
+  <a href="{% url 'teams:create' %}" aria-label="Add a team"
+     class="flex size-10 items-center justify-center rounded-tile border-[1.5px] border-dashed border-white/30 bg-transparent text-on-frame no-underline hover:border-white/50">
     <c-primitives.icon name="plus" size="16" />
-  </button>
+  </a>
 
   <span class="flex-1"></span>
 
@@ -47,7 +89,8 @@ destination two different "you are here" states.
   </span>
 
   <span class="relative">
-    <c-primitives.icon-button name="bell" label="Notifications" variant="on-frame" size="lg" />
+    <c-primitives.icon-button name="bell" label="Notifications" variant="on-frame" size="lg"
+                              href="{% url 'dashboard_notifications' %}" />
     {% if unread %}
       <span class="pointer-events-none absolute right-0.5 top-[3px] flex h-4 min-w-4 items-center justify-center rounded-lg border-2 border-frame bg-accent px-1 text-[9px] font-bold text-white">{{ unread }}</span>
     {% endif %}

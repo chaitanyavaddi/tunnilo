@@ -115,19 +115,24 @@ def build_llm(agent, streaming=False):
     return LLM(**kwargs)
 
 
-def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None):
+def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None,
+                user=None):
     """Construct the CrewAI Agent for one of our Agent rows.
 
     Mapped today: role / goal / backstory / model / behaviour flags,
     Operations as inline SKILL.md, and the Tools those operations name.
 
-    Tools come from engine.crewai_tools, which only builds rows whose `kind` is
-    builtin and whose slug it recognises. Rows it can't execute are dropped
-    rather than passed through as bare names — an agent told it has a tool it
-    cannot call will announce that it used the tool and invent the result.
-    `extra_tools` are appended alongside those — built CrewAI tool instances
-    from the caller, for capabilities that aren't a catalogue Tool row (e.g.
-    tasks.tools.CloseTaskTool, scoped to one specific Task).
+    Tools come from engine.crewai_tools: catalogue rows whose slug it
+    recognises, plus the Composio actions this agent's team is allowed. Rows it
+    can't execute are dropped rather than passed through as bare names — an
+    agent told it has a tool it cannot call will announce that it used the tool
+    and invent the result. `extra_tools` are appended alongside those — built
+    CrewAI tool instances from the caller, for capabilities that aren't a
+    catalogue Tool row (e.g. tasks.tools.CloseTaskTool, scoped to one Task).
+
+    `user` is who the run is for. It only matters for Composio apps connected
+    in personal mode, where the agent acts with that person's own account and
+    has nothing to act with if they have never connected.
 
     Not mapped yet, on purpose:
       * Knowledge — needs an embedder and a vector store configured first.
@@ -175,7 +180,8 @@ def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None)
         kwargs['skills'] = skills
 
     from engine.crewai_tools import build_tools
-    tools = build_tools(OperationService.tools_for(agent)) + list(extra_tools or [])
+    tools = build_tools(OperationService.tools_for(agent), agent=agent, user=user)
+    tools += list(extra_tools or [])
     if tools:
         kwargs['tools'] = tools
 

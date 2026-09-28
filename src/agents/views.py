@@ -18,10 +18,13 @@ from django.views import View
 from agents.mixins import AgentPermissionRequiredMixin
 from agents.models import Agent, AgentFolder
 from agents.operations import OperationChecks, OperationPicker, OperationService
+from agents.schemas import AgentCreateSchema
+from utils.view_helper import safe_path
 from agents.service import AgentService
 from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
 from teams.service import TeamService
+from tools.models import Tool
 
 PARTIAL_CONFIG_FIELD = 'partials/agents/_config_field.html'
 
@@ -60,6 +63,10 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
         agent = self.agent
         team = agent.team
         operations = list(OperationService.rows(agent))
+        tab = request.GET.get('tab', 'workspace')
+        if tab not in ('workspace', 'config', 'logs'):
+            tab = 'workspace'
+        selected_session = _selected_session(request, agent) if tab == 'logs' else None
         return render(request, 'pages/agents/detail.html', {
             'title': agent.name,
             'active': 'agents',
@@ -74,6 +81,7 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'team_label': team.name if team else 'No team',
             'agent': agent,
             'crumbs': _breadcrumbs(team, agent),
+            'tab': tab,
             'stats': AgentService.stats(agent),
             'operations': operations,
             'operation_count': len(operations),
@@ -84,11 +92,13 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'visibility_options': _choices(Agent.Visibility),
             'approval_options': _choices(Agent.Approvals),
             'on_off': [{'value': 'true', 'label': 'On'}, {'value': 'false', 'label': 'Off'}],
-            # The Test chat tab needs somewhere to send to. Only opened when
-            # that tab is actually showing, so merely looking at an agent's
-            # config does not create a conversation nobody had.
-            **(_test_chat(request, agent) if request.GET.get('pane') == 'test' else {}),
-            'pane': request.GET.get('pane', 'config'),
+            'sessions': _sessions(agent) if tab == 'logs' else [],
+            'selected_session': selected_session,
+            # The right pane is the test bench, always — visiting a session
+            # from Logs is the one time it is swapped for that session's own
+            # detail instead (AgentActivity board), so this still has to
+            # exist even when nothing will render it.
+            **_test_chat(request, agent),
         })
 
 
@@ -133,22 +143,72 @@ def _open_keys(request, agent):
     return keys | set(AgentService.ancestor_keys(request.org, agent.slug))
 
 
+# Who the bench pretends you are. A role rather than a named person: what an
+# agent answers depends on what the asker may see, and that is the thing
+# worth trying before publishing (item 3 feedback).
+TEST_AS_ROLES = [
+    {'value': 'you',          'label': 'You'},
+    {'value': 'team_member',  'label': 'Team Member'},
+    {'value': 'team_admin',   'label': 'Team Admin'},
+    {'value': 'org_admin',    'label': 'Org Admin'},
+]
+
+
 def _test_chat(request, agent) -> dict:
     """The agent's own bench. One per person per agent, reused — a new
     conversation on every visit would make the history useless, which is the
     one thing a test bench is for."""
     from chats.services import ChatService
     chat = ChatService.for_agent(request.org, agent, request.user)
-    return {'chat': chat, 'chat_messages': ChatService.messages(chat)}
+    test_as = request.GET.get('test_as', 'you')
+    labels = {role['value']: role['label'] for role in TEST_AS_ROLES}
+    return {
+        'chat': chat,
+        'chat_messages': ChatService.messages(chat),
+        'test_as': test_as if test_as in labels else 'you',
+        'test_as_label': labels.get(test_as, 'You'),
+        'test_as_roles': TEST_AS_ROLES,
+    }
 
 
 def _recent_runs(agent, limit=6):
     """The Recent runs card. Empty is the normal state for a draft, and the
-    card says so rather than showing an empty table."""
+    card says so rather than showing an empty table.
+
+    Test-chat runs are excluded: trying something on the bench is not work
+    the agent did for anybody, and listing it here beside real tickets made
+    the card read as busier than the agent actually was (item 4 feedback).
+    The Logs tab still shows them, which is where looking at your own
+    experiments belongs.
+    """
+    from chats.models import ChatRun
+    return (ChatRun.objects.filter(agent=agent)
+            .exclude(source=ChatRun.Source.TEST)
+            .select_related('chat', 'operation', 'started_by')
+            .order_by('-started_at')[:limit])
+
+
+def _sessions(agent, limit=100):
+    """The Logs tab's own list — every run, not just the header card's
+    recent six (AgentActivity board)."""
     from chats.models import ChatRun
     return (ChatRun.objects.filter(agent=agent)
             .select_related('chat', 'operation', 'started_by')
             .order_by('-started_at')[:limit])
+
+
+def _selected_session(request, agent):
+    """Whichever row `?session=` names. Falls back to nothing rather than
+    the first row — Logs opens on the list, not with a row pre-picked, so a
+    stale `?session=` from a different agent can't leak a run in here."""
+    session_id = request.GET.get('session', '')
+    if not session_id.isdigit():
+        return None
+    from chats.models import ChatRun
+    return (ChatRun.objects.filter(pk=session_id, agent=agent)
+            .select_related('chat', 'operation', 'started_by')
+            .prefetch_related('events')
+            .first())
 
 
 class OperationEditorView(AgentPermissionRequiredMixin, View):
@@ -171,12 +231,17 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
         index = next((i for i, op in enumerate(siblings) if op.pk == operation.pk), 0)
         uses = OperationChecks.tool_uses(operation)
 
+        from tools.composio_service import ComposioService
+
         tools = list(operation.operation_tools.select_related('tool', 'approver'))
         for link in tools:
             # Annotated rather than queried per card: the count comes from
             # parsing the body once, and a template that asked per row would
             # parse it once per tool.
             link.uses = uses.get(link.tool.slug, 0)
+            if link.tool.kind == Tool.Kind.COMPOSIO:
+                link.actions = ComposioService.list_actions(link.tool.config.get('toolkit_slug', ''))
+                link.enabled_actions = ComposioService.enabled_actions(link.tool)
 
         return render(request, 'pages/operations/editor.html', {
             'title': operation.name or 'Operation',
@@ -199,8 +264,11 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
                  'url': reverse('agents:detail', kwargs={'agent_slug': agent.slug})},
             ],
             'tools': tools,
+            'toolkits': [t for t in ComposioService.available_toolkits(request.org)
+                        if f"composio-{t['slug']}" not in {link.tool.slug for link in tools}],
             'knowledge': list(operation.operation_knowledge_links.select_related('source')),
             'checks': OperationChecks.of(operation),
+            'approval_count': sum(1 for link in tools if link.needs_approval),
             'references': OperationPicker.resources(operation),
             'tab': request.GET.get('tab', 'tools'),
         })
@@ -217,8 +285,11 @@ class OperationAutosaveView(AgentPermissionRequiredMixin, View):
             raise Http404('No such operation')
         # Whichever control posted. Its `name` is the field, the same way the
         # agent config pane works — no separate "field" parameter to keep in
-        # step with the markup.
-        saved = [f for f in ('name', 'description', 'body_html') if f in request.POST]
+        # step with the markup. `markdown` was missing here even though
+        # OperationService.autosave has taken it from the start — the
+        # instructions editor had nothing posting it, so a save could only
+        # ever arrive as body_html.
+        saved = [f for f in ('name', 'description', 'markdown', 'body_html') if f in request.POST]
         if saved:
             OperationService.autosave(operation, **{f: request.POST[f] for f in saved})
         return render(request, PARTIAL_CONFIG_FIELD,
@@ -252,12 +323,19 @@ class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):
 class AgentPublishView(AgentPermissionRequiredMixin, View):
     """The one primary action on the page. Publishing makes the agent
     available in its Slack channels; unpublishing returns it to draft. The
-    test chat works in both states (DECISIONS section 5)."""
+    test chat works in both states (DECISIONS section 5).
+
+    A live agent with unpublished changes has to hit this same button and
+    stay live — "Publish changes" re-affirms live and clears
+    `needs_republish`, it does not toggle to draft. Only a live agent with
+    nothing pending unpublishes; the button already says which one it is
+    about to do (see pages/agents/detail.html), this just has to agree.
+    """
     permission_required = 'agents.edit_agent'
 
     def post(self, request, agent_slug):
         agent = self.agent
-        if agent.is_live:
+        if agent.is_live and not agent.needs_republish:
             agent.unpublish()
         else:
             agent.publish()
@@ -285,6 +363,23 @@ class AgentDraftCreateView(OrgMemberRequiredMixin, View):
         return redirect('agents:detail', agent_slug=agent.slug)
 
 
+class AgentCreateView(OrgMemberRequiredMixin, View):
+    """The New agent modal: name, role and goal up front rather than a
+    nameless draft — AgentCreateSchema's own docstring already called this
+    "basic-info modal only", it just had nothing rendering it yet."""
+
+    def post(self, request):
+        team = TeamService.get_current_team(request.org, request.user)
+        if team is None:
+            raise Http404('You need to be on a team first')
+        data = AgentCreateSchema.from_post(request)
+        if not data.is_valid():
+            return redirect(_back(request))
+        agent = AgentService.create_agent(request.org, team, request.user, data,
+                                          folder=_folder_from(request, team))
+        return redirect('agents:detail', agent_slug=agent.slug)
+
+
 def _folder_from(request, team):
     folder_id = request.POST.get('folder')
     if not folder_id:
@@ -309,20 +404,28 @@ class AgentFolderCreateView(OrgMemberRequiredMixin, View):
         if team is None:
             raise Http404('You need to be on a team first')
         AgentService.create_folder(request.org, team, request.user)
-        return redirect('agents:list')
+        return redirect(_back(request))
 
 
 class AgentFolderRenameView(OrgMemberRequiredMixin, View):
     def post(self, request, folder_id):
         folder = _own_folder(request, folder_id)
         AgentService.rename_folder(folder, request.POST.get('name', ''))
-        return redirect('agents:list')
+        return redirect(_back(request))
 
 
 class AgentFolderDeleteView(OrgMemberRequiredMixin, View):
     def post(self, request, folder_id):
         AgentService.delete_folder(_own_folder(request, folder_id))
-        return redirect('agents:list')
+        return redirect(_back(request))
+
+
+def _back(request):
+    """Wherever the sidebar's folder controls were used from — every page
+    carries them (DECISIONS: the sidebar is inside a team, not just the
+    Agents page), so a bare `agents:list` here used to bounce a rename typed
+    from the Tasks page over to Agents instead of back to Tasks."""
+    return safe_path(request.POST.get('back', '')) or reverse('agents:list')
 
 
 def _own_folder(request, folder_id):
@@ -336,6 +439,26 @@ def _own_folder(request, folder_id):
 
 
 # ── Operations ───────────────────────────────────────────────────────
+
+class OperationToolAttachView(AgentPermissionRequiredMixin, View):
+    """Puts an already-connected Composio toolkit onto this operation — the
+    "Add" branch of the Tools tab's picker, for a toolkit the org authorized
+    once but hasn't used from this particular operation yet. Connecting a
+    fresh toolkit goes through tools:connect instead; this is the fast path
+    once that's already been done."""
+    permission_required = 'agents.edit_agent'
+
+    def post(self, request, agent_slug, operation_slug):
+        operation = OperationService.open(self.agent, operation_slug)
+        if operation is None:
+            raise Http404('No such operation')
+        toolkit_slug = request.POST.get('toolkit', '')
+        tool = Tool.objects.filter(org=request.org, slug=f'composio-{toolkit_slug}', kind=Tool.Kind.COMPOSIO).first()
+        if tool is None:
+            raise Http404('That toolkit is not connected yet')
+        OperationService.toggle(operation, 'tool', tool.pk)
+        return redirect('agents:operation', agent_slug=agent_slug, operation_slug=operation_slug)
+
 
 class OperationCreateView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.edit_agent'

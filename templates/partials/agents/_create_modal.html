@@ -1,0 +1,38 @@
+<c-vars folder_id="" />
+{% comment %}
+Name, Role and Goal up front — everything else (backstory, model, Slack
+settings, operations) is configured on the agent's own page right after
+(AgentCreateSchema's own docstring already called this the "basic-info modal
+only", it just had no view or template wired to it until now).
+
+`folder_id` lets the sidebar's own folder rows open this pre-aimed at their
+shelf — see sidebar.html's "+" menu.
+{% endcomment %}
+<c-components.common.modal id="new-agent" title="New agent" width="440">
+  <form method="post" action="{% url 'agents:create' %}" class="flex flex-col gap-3">
+    {% csrf_token %}
+    <input type="hidden" name="visibility" value="private">
+    <input type="hidden" name="folder" value="{{ folder_id }}" data-new-agent-folder>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Name</span>
+      <c-primitives.input name="name" placeholder="What should it be called?" soft="" autofocus="" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Role</span>
+      <c-primitives.input name="role" placeholder="e.g. Engineering helper" soft="" />
+    </label>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Goal</span>
+      <c-primitives.textarea name="goal" rows="3" soft=""
+                             placeholder="What is this agent responsible for getting done?" />
+    </label>
+  </form>
+
+  <c-slot name="footer">
+    <span class="flex-1"></span>
+    <c-primitives.button hx-on:click="document.getElementById('new-agent').close()">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.querySelector('#new-agent form').requestSubmit()">Create agent</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>

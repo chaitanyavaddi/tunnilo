@@ -141,6 +141,13 @@ class Agent(BaseModel):
     status      = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     visibility  = models.CharField(max_length=20, choices=Visibility.choices, default=Visibility.PRIVATE)
     approvals   = models.CharField(max_length=20, choices=Approvals.choices, default=Approvals.SENSITIVE)
+
+    # Set the moment a live agent's config changes and cleared by publish() —
+    # the fact the topbar needs to tell "published, and this is what's live"
+    # apart from "published, but not what's live any more" (DECISIONS
+    # revisited: explicit save state instead of a silent autosave nobody can
+    # read the status of).
+    needs_republish = models.BooleanField(default=False)
     is_favorite = models.BooleanField(default=False)
 
     # ── Where it answers ─────────────────────────────────────────────
@@ -185,11 +192,13 @@ class Agent(BaseModel):
         """Makes the agent available in its Slack channels. The test chat
         works either side of this."""
         self.status = Agent.Status.LIVE
-        self.save(update_fields=['status', 'updated_at'])
+        self.needs_republish = False
+        self.save(update_fields=['status', 'needs_republish', 'updated_at'])
 
     def unpublish(self):
         self.status = Agent.Status.DRAFT
-        self.save(update_fields=['status', 'updated_at'])
+        self.needs_republish = False
+        self.save(update_fields=['status', 'needs_republish', 'updated_at'])
 
 
 class OperationQuerySet(models.QuerySet):

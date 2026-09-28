@@ -1,4 +1,4 @@
-<c-vars count="0" period="7" />
+<c-vars count="0" period="7" :members="[]" :agents="[]" :selected_member_ids="[]" :selected_agent_ids="[]" />
 {% comment %}
 Title with count, period control, member and agent filters, search, and the
 one primary action.
@@ -15,10 +15,32 @@ as tasks arrive.
   </div>
 
   <div class="flex items-center gap-2">
-    <c-components.common.segmented label="Period" value="{{ period }}"
+    <c-components.common.segmented label="Period" value="{{ period }}" name="period"
       :options="[{'value':'7','label':'7 days'},{'value':'30','label':'30 days'},{'value':'all','label':'All time'}]" />
-    <c-components.common.dropdown label="Member" value="All members" icon="user">{{ members }}</c-components.common.dropdown>
-    <c-components.common.dropdown label="Agent" value="All agents" icon="bot">{{ agents }}</c-components.common.dropdown>
+
+    <c-components.common.dropdown label="Member" value="All members" icon="users">
+      {% for member in members %}
+        <a href="{% qs_toggle 'member' member.user.pk %}" role="menuitem"
+           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+          <c-primitives.icon name="{% if member.user.pk in selected_member_ids %}check{% endif %}" size="14" class="text-muted" />
+          {{ member.user.display_name }}
+        </a>
+      {% empty %}
+        <p class="m-0 px-3 py-2 text-small text-muted">No members yet.</p>
+      {% endfor %}
+    </c-components.common.dropdown>
+
+    <c-components.common.dropdown label="Agent" value="All agents" icon="bot">
+      {% for agent in agents %}
+        <a href="{% qs_toggle 'agent' agent.pk %}" role="menuitem"
+           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+          <c-primitives.icon name="{% if agent.pk in selected_agent_ids %}check{% endif %}" size="14" class="text-muted" />
+          {{ agent.name }}
+        </a>
+      {% empty %}
+        <p class="m-0 px-3 py-2 text-small text-muted">No agents yet.</p>
+      {% endfor %}
+    </c-components.common.dropdown>
   </div>
 
   <div class="flex items-center justify-end gap-2">

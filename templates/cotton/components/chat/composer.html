@@ -4,7 +4,10 @@ The reply box. `chips` are the test chat's "Try an operation" suggestions —
 they fill the field rather than sending, so the user still chooses to send.
 {% endcomment %}
 <form class="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 py-3"
-      {% if action %}hx-post="{{ action }}" hx-swap="beforeend"{% endif %} {{ attrs }}>
+      {% if action %}
+        hx-post="{{ action }}" hx-swap="beforeend"
+        hx-on:submit="setTimeout(() => { this.reset(); window.tunnelStickChatToBottom(this); }, 0)"
+      {% endif %} {{ attrs }}>
   {% if chips %}
     <div class="flex flex-wrap gap-1.5">
       {% for chip in chips %}
@@ -17,6 +20,12 @@ they fill the field rather than sending, so the user still chooses to send.
   <div class="flex items-end gap-2 rounded-control border border-border bg-surface px-2.5 py-2 focus-within:border-accent">
     <textarea name="{{ name }}" rows="1" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}"
               {% if disabled %}disabled{% endif %}
+              {% comment %}
+              Enter sends, Shift+Enter is a newline — the convention every
+              chat composer already trains people to expect, and without it
+              Enter only ever added a line nobody could send.
+              {% endcomment %}
+              hx-on:keydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.form.requestSubmit(); }"
               class="max-h-[120px] min-h-5 w-full resize-none border-0 bg-transparent font-sans text-body leading-5 text-ink outline-0 placeholder:text-faint"></textarea>
     <c-primitives.icon-button name="paperclip" label="Attach file" variant="ghost" size="sm" />
     <c-primitives.icon-button name="send" label="Send" type="submit" variant="ghost" size="sm" class="text-primary" />

@@ -1,0 +1,10 @@
+{% comment %}
+A structural change (status, assignment, blocked) redraws the whole board
+rather than being patched piecemeal — see tasks/stream.py STRUCTURAL_EVENTS.
+`hx-select` pulls just the body out of the page tasks:board already renders,
+so this stays a normal GET through the normal view instead of a second
+partial-rendering path that could drift from what a reload shows.
+{% endcomment %}
+<div id="task-refresh"
+     hx-get="{{ refresh_url }}" hx-trigger="load"
+     hx-select="body" hx-target="body" hx-swap="innerHTML"></div>

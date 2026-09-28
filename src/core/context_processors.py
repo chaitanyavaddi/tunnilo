@@ -74,10 +74,49 @@ def current_team(request):
         from teams.service import TeamService
         result['user_teams']       = TeamService.teams_for_user(org, user)
         result['current_team_obj'] = TeamService.get_current_team(org, user)
+        if result['current_team_obj'] is not None:
+            from tasks.models import TunnelTask
+            result['current_team_obj'].open_task_count = TunnelTask.objects.filter(
+                org=org, team=result['current_team_obj'],
+                status__in=[TunnelTask.Status.IN_QUEUE, TunnelTask.Status.IN_PROGRESS],
+            ).count()
+        result['user_orgs'] = _org_memberships(user)
+        # The workspace picker lives on the bare domain, not on an org's
+        # subdomain, so it cannot be reversed from inside this urlconf.
+        scheme = 'http' if settings.DEBUG else 'https'
+        result['console_url'] = f'{scheme}://{settings.MAIN_DOMAIN}/console/'
     else:
         result['user_teams']       = []
         result['current_team_obj'] = None
+        result['user_orgs']        = []
     return result
+
+
+def _org_memberships(user):
+    """Every organization this person belongs to, for the rail's switcher.
+
+    Annotated rather than computed in the template: the menu shows "Owner · 3
+    teams" per row, and a template counting teams per org would be one query
+    per row on a menu that renders on every page.
+    """
+    from django.db.models import Count
+    from orgs.models import OrgMember
+
+    rows = list(
+        OrgMember.objects
+        .filter(user=user, org__is_active=True)
+        .select_related('org')
+        .order_by('org__name')
+    )
+    counts = dict(
+        OrgMember.objects.filter(user=user)
+        .values_list('org_id')
+        .annotate(n=Count('org__teams', distinct=True))
+    )
+    for row in rows:
+        row.team_count = counts.get(row.org_id, 0)
+        row.is_admin = row.role in (OrgMember.Role.OWNER, OrgMember.Role.EDITOR)
+    return rows
 
 
 def sidebar(request):

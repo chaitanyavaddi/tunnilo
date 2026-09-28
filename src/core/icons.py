@@ -107,6 +107,21 @@ ICONS = {
     'alert':       '<circle cx="10" cy="10" r="7"/><path d="M10 6v4.5M10 13.5h.01"/>',
     'link':        '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.8-2.8a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.5 8.5a3 3 0 0 0-4.2 0l-2.8 2.8a3 3 0 0 0 4.2 4.2l1-1"/>',
     'eye':         '<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.5"/>',
+
+    # The org console, from docs/design/pb/*.dc.html. 'plug' is Integrations
+    # and is the same glyph on the rail, the sidebar and the page header, so
+    # the three read as one place.
+    'plug':        '<path d="M7 3v4M13 3v4M5 7h10v3a5 5 0 0 1-10 0zM10 15v2"/>',
+    'shield':      '<path d="M10 3l6 2v5c0 4-3 6.5-6 7-3-.5-6-3-6-7V5z"/>',
+    'log':         '<path d="M5 4h10M5 8h10M5 12h6M5 16h6"/>',
+    'card':        '<rect x="3" y="5" width="14" height="10" rx="2"/><path d="M3 9h14"/>',
+    'building':    '<rect x="4" y="3" width="12" height="14" rx="1.5"/><path d="M8 7h1M11 7h1M8 10h1M11 10h1M9 17v-3h2v3"/>',
+    'squares':     '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
+    'warning':     '<path d="M10 3l8 14H2z"/><path d="M10 8v4M10 14.5v.01"/>',
+    'mail':        '<rect x="3" y="5" width="14" height="10" rx="2"/><path d="M3 7l7 5 7-5"/>',
+    'sign-out':    '<path d="M12 6V4H4v12h8v-2M9 10h8M14 7l3 3-3 3"/>',
+    'book':        '<path d="M4 4h5a2 2 0 0 1 2 2v10a1.5 1.5 0 0 0-1.5-1.5H4zM16 4h-3a2 2 0 0 0-2 2v10a1.5 1.5 0 0 1 1.5-1.5H16z"/>',
+    'sliders':     '<path d="M3 6h9M15 6h2M3 14h2M8 14h9"/><circle cx="13.5" cy="6" r="1.8"/><circle cx="6.5" cy="14" r="1.8"/>',
 }
 
 

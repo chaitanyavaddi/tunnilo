@@ -1,0 +1,12 @@
+{% comment %}
+The task pane's live connection. One element, re-issued by its own last
+frame (TaskStream._anchor) with an advanced `after`, so a stream that hits its
+time budget (events.stream.EventStream MAX_SECONDS) reconnects itself from
+where it left off — `hx-trigger="load"` fires the moment this replaces itself
+into the DOM, and hx-sse (loaded in base.html) recognises the
+text/event-stream response and routes each `<hx-partial>` frame to its own
+target instead of doing a normal swap here, which is why `hx-swap` is "none".
+{% endcomment %}
+<div id="task-stream"
+     hx-get="{% url 'tasks:stream' task.ref %}?after={{ stream_after }}&pane={{ pane }}"
+     hx-trigger="load" hx-target="this" hx-swap="none" hx-sse:connect="true"></div>

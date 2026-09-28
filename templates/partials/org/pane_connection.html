@@ -1,0 +1,46 @@
+{% comment %}
+How the app is authorized. Shared is one org account; personal is one per
+person, and then the list of who has actually done it — because "Run as
+requester" silently does nothing for anyone missing from it.
+{% endcomment %}
+<div class="flex flex-col gap-4 px-5 py-4">
+
+  <div class="flex flex-col gap-2">
+    <c-components.form.section-label>ACCOUNT</c-components.form.section-label>
+    <p class="m-0 text-small text-text">
+      {% if selected.mode == 'personal' %}
+        Each person connects their own {{ selected.name }}. An agent running as
+        the requester acts with that person's access, and asks them to connect
+        if they have not.
+      {% else %}
+        One {{ selected.name }} account for the whole organization. Every agent
+        that uses it acts as that account, whoever asked.
+      {% endif %}
+    </p>
+    {% if selected.connected_by %}
+      <p class="m-0 text-small text-muted">
+        Connected by {{ selected.connected_by.display_name }}{% if selected.connected_at %} · {{ selected.connected_at|date:"M j, Y" }}{% endif %}
+      </p>
+    {% endif %}
+  </div>
+
+  {% if selected.mode == 'personal' %}
+    <div class="flex flex-col gap-2">
+      <c-components.form.section-label>CONNECTED · {{ personal.connected }} OF {{ personal.total }}</c-components.form.section-label>
+      {% for connection in selected.personal_connections.all %}
+        <div class="flex items-center gap-2.5 rounded-control border border-border px-3 py-2">
+          <c-primitives.avatar name="{{ connection.user.display_name }}" size="sm" />
+          <span class="min-w-0 flex-1 truncate text-small text-ink">{{ connection.user.display_name }}</span>
+          <span class="text-small text-muted">{{ connection.connected_at|date:"M j" }}</span>
+        </div>
+      {% empty %}
+        <p class="m-0 text-small text-muted">Nobody has connected their account yet.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="flex flex-col gap-2">
+    <c-components.form.section-label>SCOPE</c-components.form.section-label>
+    <p class="m-0 text-small text-text">{{ selected.available_to_label }}</p>
+  </div>
+</div>

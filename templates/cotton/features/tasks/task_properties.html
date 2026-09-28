@@ -1,34 +1,22 @@
-<c-vars :task="None" />
+<c-vars :task="None" :team_agents="[]" />
 {% comment %}
-Status, Agents and Repeats are editable; Requested by, Created and Thread are
+Status, Agents and Repeats are editable; Requested by and Thread are
 read-only facts about how the task came to exist (DECISIONS section 7).
+Created moved inline next to the task id in the pane header, so it is not
+repeated here.
 
 116px label column here, not the 164px of the agent config pane — the pane is
 420px rather than 440px and these labels are shorter.
 {% endcomment %}
 <div class="flex flex-col">
-  <c-features.tasks.property label="Status" icon="circle-dot">
-    <c-primitives.status-dot status="{{ task.status|dashed }}" size="7" />{{ task.get_status_display }}
-  </c-features.tasks.property>
-
-  <c-features.tasks.property label="Agents" icon="bot">
-    {% for agent in task.assigned_agents %}
-      {{ agent.name }}{% if not forloop.last %}, {% endif %}
-    {% empty %}
-      <span class="text-muted">{{ task.assignee_label }}</span>
-    {% endfor %}
-  </c-features.tasks.property>
-
-  <c-features.tasks.property label="Repeats" icon="repeat">
-    {{ task.schedule_label|default:"Does not repeat" }}
-  </c-features.tasks.property>
+  <c-features.tasks.status-property :task="task" />
+  <c-features.tasks.agents-property :task="task" :team_agents="team_agents" />
 
   <c-features.tasks.property label="Requested by" icon="user" :editable="False">
-    {{ task.requester.display_name|default:task.requester_email|default:"Unknown" }}
-  </c-features.tasks.property>
-
-  <c-features.tasks.property label="Created" icon="calendar" :editable="False">
-    {{ task.created_at|date:"M j, Y" }}
+    <span class="flex min-w-0 items-center gap-1.5">
+      <c-primitives.avatar name="{{ task.requester.display_name|default:task.requester_email }}" size="xs" />
+      <span class="truncate">{{ task.requester.display_name|default:task.requester_email|default:"Unknown" }}</span>
+    </span>
   </c-features.tasks.property>
 
   <c-features.tasks.property label="Thread" icon="hash" :editable="False">

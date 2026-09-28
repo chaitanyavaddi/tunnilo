@@ -12,6 +12,10 @@ dropped — which is exactly how the selected row lost its highlight once.
 {% endcomment %}
 {% with active=node.slug|is_current:active_slug %}
 <a href="{{ node.url }}" {% if active %}aria-current="page"{% endif %}
+   {% if node.draggable %}
+     draggable="true"
+     hx-on:dragstart="event.dataTransfer.setData('text/agent-slug', '{{ node.slug }}'); event.dataTransfer.effectAllowed = 'move'"
+   {% endif %}
    class="flex items-center gap-2 rounded-field text-body no-underline
           {% if nested %}h-7 py-0 pl-[35px] pr-2.5{% else %}h-(--nav-row-h) gap-2.5 px-2.5{% endif %}
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">

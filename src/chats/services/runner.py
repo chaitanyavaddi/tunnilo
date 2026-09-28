@@ -74,7 +74,8 @@ class ChatRunner:
 
         run = _Run(ChatRunService.start_run(chat, user, prompt_message))
         try:
-            yield from ChatRunner._relay(chat, agent, command.text, run, prompt_message)
+            yield from ChatRunner._relay(chat, agent, command.text, run,
+                                         prompt_message, user=user)
         finally:
             if not run.settled:
                 ChatRunService.finish_run(run.row, ChatRun.Status.CANCELLED)
@@ -97,13 +98,14 @@ class ChatRunner:
         run = _Run(ChatRunService.start_run(chat, user, prompt_message))
         try:
             yield from ChatRunner._relay(chat, agent, prompt_message.content, run,
-                                         prompt_message, echo_prompt=False)
+                                         prompt_message, echo_prompt=False, user=user)
         finally:
             if not run.settled:
                 ChatRunService.finish_run(run.row, ChatRun.Status.CANCELLED)
 
     @staticmethod
-    def _relay(chat, agent, user_text, run, prompt_message, echo_prompt=True):
+    def _relay(chat, agent, user_text, run, prompt_message, echo_prompt=True,
+               user=None):
         task = _task_of(chat)
 
         # `start` is ours, not the engine's: it carries the persisted user
@@ -147,7 +149,10 @@ class ChatRunner:
 
         parts = []
         seq = 0
-        for frame in converse(agent, context, extra_tools=TurnToolRegistry.build(chat, agent)):
+        # `user` reaches the engine for one reason: a Composio app connected in
+        # personal mode runs as the requester's own account.
+        for frame in converse(agent, context, user=user,
+                              extra_tools=TurnToolRegistry.build(chat, agent)):
             if frame.kind == FrameKind.TOOL:
                 seq += 1
                 ChatRunService.record_event(

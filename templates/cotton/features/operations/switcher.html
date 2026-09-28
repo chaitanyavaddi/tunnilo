@@ -8,7 +8,7 @@ would make it a second toolbar.
      hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
   <button type="button" aria-haspopup="menu" aria-label="Switch operation"
-          class="-ml-2 flex h-7 items-center gap-1.5 rounded-field bg-surface-muted pl-2 pr-1.5 text-body font-medium text-ink hover:bg-border"
+          class="flex h-7 cursor-pointer items-center gap-1.5 rounded-field bg-surface-muted pl-2 pr-1.5 text-body font-medium text-ink hover:bg-border"
           hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
     {{ operation.name|default:"Untitled" }}
     <c-primitives.icon name="chevron-down" size="13" class="text-muted" />

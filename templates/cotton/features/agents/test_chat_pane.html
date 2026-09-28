@@ -1,7 +1,9 @@
 <c-vars :agent="None" />
 {% comment %}
 The private chat with the agent, before and after publishing (DECISIONS
-section 5). Nothing said here reaches Slack.
+section 5). Nothing said here reaches Slack. Permanently in the right pane
+now (item 8 — no more Config/Test chat/Activity tabs there); the Logs tab is
+the one place that borrows this space, for one session's own detail.
 
 The pane itself is partials/chat/chat_pane.html, because the same markup has
 to serve three callers: this tab on first render, an htmx swap when you
@@ -9,4 +11,33 @@ switch conversation, and the SSE stream appending to #chat-log. Three
 templates would be three ways for a reply to look different depending on how
 it arrived.
 {% endcomment %}
-{% include "partials/chat/chat_pane.html" %}
+<c-layouts.right-pane width="440" label="Test your agent">
+  <c-slot name="tabs">
+    <div class="flex h-12 shrink-0 items-center justify-between border-b border-border px-[18px]">
+      <h2 class="m-0 text-heading font-semibold text-ink">Test your agent</h2>
+      {% comment %}
+      No history list: the bench is one conversation (item 2 feedback), so
+      the only controls are who you are testing as and clearing it.
+
+      "Test as" is a role, not a person — what an agent answers depends on
+      what the asker is allowed to see, and that is the thing worth trying
+      out before publishing.
+      {% endcomment %}
+      <div class="flex items-center gap-1">
+        <c-components.common.dropdown label="Test as" value="{{ test_as_label|default:'You' }}" align="right" class="h-7">
+          {% for role in test_as_roles %}
+            <c-components.common.menu-item icon="{% if role.value == test_as %}check{% endif %}"
+                                           href="?tab=workspace&test_as={{ role.value }}">
+              {{ role.label }}
+            </c-components.common.menu-item>
+          {% endfor %}
+        </c-components.common.dropdown>
+        <form method="post" action="{% url 'chats:clear' chat.pk %}">
+          {% csrf_token %}
+          <c-primitives.icon-button name="trash" label="Clear chat" variant="ghost" size="sm" type="submit" />
+        </form>
+      </div>
+    </div>
+  </c-slot>
+  {% include "partials/chat/chat_pane.html" %}
+</c-layouts.right-pane>

@@ -75,6 +75,35 @@ class AgentService:
             prefix=PREFIX)
 
     @staticmethod
+    def assignable_grouped(org, user, team=None):
+        """(folder_rows, loose, others) for a picker that assigns work rather
+        than navigates — the task create modal, a routine step. Shaped around
+        real Agent rows rather than core.foldering.Node, because a picker
+        posts an agent's pk and Node never carries one (it is built for
+        sidebar links, which need a slug and a url, not an id to submit).
+
+        Folders are per-owner (AgentFolder.owner), so "folder organised"
+        here means *this person's* shelves — there is no team-wide folder to
+        organise everyone else's agents by, which is why `others` is flat.
+        """
+        mine = list(AgentService.get_agents(org, user=user).filter(owner=user, team=team)
+                    if team is not None else
+                    AgentService.get_agents(org, user=user).filter(owner=user))
+        folders = AgentService.folders(org, user, team)
+        shelved_ids = set()
+        folder_rows = []
+        for folder in folders:
+            agents = [a for a in mine if a.folder_id == folder.pk]
+            if agents:
+                shelved_ids.update(a.pk for a in agents)
+                folder_rows.append((folder.name, agents))
+        loose = [a for a in mine if a.pk not in shelved_ids]
+
+        others_qs = AgentService.get_agents(org, user=user).exclude(owner=user)
+        others = list(others_qs.filter(team=team) if team is not None else others_qs)
+        return folder_rows, loose, others
+
+    @staticmethod
     def others(org, user, team=None, query=''):
         """Everyone else on the team, flat, each opening onto their own
         folders and agents. Visibility still decides what is in there — a
@@ -203,13 +232,16 @@ class AgentService:
         return Agent.objects.filter(org=org, slug=slugify(name)).exists()
 
     @staticmethod
-    def create_agent(org, team, user, data):
+    def create_agent(org, team, user, data, folder=None):
+        slug = AutoName.unique_slug(
+            slugify(data.name), Agent.objects.filter(org=org).values_list('slug', flat=True))
         return Agent.objects.create(
             org=org,
             team=team,
             owner=user,
+            folder=folder,
             name=data.name,
-            slug=slugify(data.name),
+            slug=slug,
             role=data.role,
             goal=data.goal,
             visibility=data.visibility,
@@ -280,7 +312,11 @@ class AgentService:
         else:
             return agent
 
-        agent.save(update_fields=[field, 'updated_at'])
+        update_fields = [field, 'updated_at']
+        if agent.is_live and not agent.needs_republish:
+            agent.needs_republish = True
+            update_fields.append('needs_republish')
+        agent.save(update_fields=update_fields)
         return agent
 
     @staticmethod

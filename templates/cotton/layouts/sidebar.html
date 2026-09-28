@@ -1,4 +1,5 @@
-<c-vars :team="None" :folders="[]" :loose_agents="[]" active="" active_agent_slug="" :open_keys="None" />
+<c-vars :team="None" :teams="[]" :folders="[]" :loose_agents="[]"
+        active="" active_agent_slug="" :open_keys="None" />
 {% comment %}
 Inside a team: the team switcher, the four destinations, then AGENTS.
 
@@ -7,30 +8,72 @@ section 4 removed the concept outright, not just its page.
 {% endcomment %}
 <aside class="flex w-(--sidebar-w) shrink-0 flex-col gap-px border-r border-border bg-surface-subtle px-2 py-2.5">
 
+  {% comment %}
+  The switcher. Every team you are on, then the way to make another —
+  "New team" last, because it is the rare one.
+  {% endcomment %}
   <div class="mb-2.5 flex h-8 items-center justify-between px-2.5">
-    <button type="button"
-            class="flex min-w-0 items-center gap-1.5 border-0 bg-transparent p-0 text-heading font-semibold text-ink">
-      <span class="truncate">{{ team.name|default:"No team" }}</span>
-      <c-primitives.icon name="chevron-down" size="14" class="text-muted" />
-    </button>
+    <div class="relative min-w-0" data-open="false"
+         hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+         hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+      <button type="button" aria-haspopup="menu" aria-label="Switch team"
+              class="flex min-w-0 items-center gap-1.5 rounded-field border-0 bg-transparent px-0 text-heading font-semibold text-ink hover:text-primary"
+              hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+        <span class="truncate">{{ team.name|default:"No team" }}</span>
+        <c-primitives.icon name="chevron-down" size="14" class="text-muted" />
+      </button>
+
+      <div role="menu" aria-label="Teams"
+           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+        {% for option in teams %}
+          <form method="post" action="{% url 'teams:set_current' option.slug %}">
+            {% csrf_token %}
+            <c-components.common.menu-item type="submit"
+                                           icon="{% if team and option.slug == team.slug %}check{% else %}users{% endif %}">
+              {{ option.name }}
+            </c-components.common.menu-item>
+          </form>
+        {% endfor %}
+        <c-primitives.divider class="my-1" />
+        <c-components.common.menu-item icon="plus" href="{% url 'teams:create' %}">New team</c-components.common.menu-item>
+        <c-components.common.menu-item icon="users" href="{% url 'teams:list' %}">Manage teams</c-components.common.menu-item>
+      </div>
+    </div>
+
     <c-primitives.icon-button name="panel-left" label="Collapse sidebar" variant="ghost" size="sm" />
   </div>
 
-  <c-layouts.sidebar-nav-item href="{% url 'dashboard_index' %}" icon="home" label="Home" :active="active == 'home'" />
-  <c-layouts.sidebar-nav-item href="{% url 'tasks:board' %}" icon="tasks" label="Tasks" :active="active == 'tasks'" count="{{ team.open_task_count|default:'' }}" />
-  <c-layouts.sidebar-nav-item href="{% url 'routines:list' %}" icon="routines" label="Routines" :active="active == 'routines'" />
-  <c-layouts.sidebar-nav-item href="{% url 'knowledge:list' %}" icon="library" label="Library" :active="active == 'library'" />
+  <c-layouts.sidebar-nav-item href="{% url 'dashboard_index' %}" icon="home" label="Home" key="home" current="{{ active }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'tasks:board' %}" icon="tasks" label="Tasks" key="tasks" current="{{ active }}" count="{{ team.open_task_count|default:'' }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'routines:list' %}" icon="routines" label="Routines" key="routines" current="{{ active }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'knowledge:list' %}" icon="library" label="Library" key="library" current="{{ active }}" />
 
   <c-components.form.section-label class="mt-[18px] flex h-7 items-center justify-between px-2.5">
     AGENTS
     <c-slot name="action">
-      <c-primitives.icon-button name="plus" label="Add an agent" variant="ghost" size="sm" />
+      {% comment %}
+      An agent is made in one click and opened where it will be written — a
+      nameless draft, the same way an operation is. The dialog that would ask
+      for a name first is the dialog you fill in before you know the answer.
+      {% endcomment %}
+      <c-components.common.menu label="Add an agent or folder" name="plus" align="right">
+        <c-components.common.menu-item icon="bot"
+          hx-on:click="document.querySelector('#new-agent [data-new-agent-folder]').value = ''; document.getElementById('new-agent').showModal()">New agent</c-components.common.menu-item>
+        <form method="post" action="{% url 'agents:folder_create' %}">
+          {% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}">
+          <c-components.common.menu-item icon="folder" type="submit">New folder</c-components.common.menu-item>
+        </form>
+      </c-components.common.menu>
     </c-slot>
   </c-components.form.section-label>
 
-  <div class="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto scroll-thin">
+  {% url 'agents:move' 'PLACEHOLDER' as agent_move_url_tpl %}
+  <div class="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto scroll-thin"
+       hx-on:dragover="event.preventDefault()"
+       hx-on:drop="event.preventDefault(); window.tunnelDragMove('{{ agent_move_url_tpl }}'.replace('PLACEHOLDER', event.dataTransfer.getData('text/agent-slug')), 'folder=')">
     {% for folder in folders %}
-      <c-layouts.sidebar-folder :node="folder" :open_keys="open_keys" />
+      <c-layouts.sidebar-folder :node="folder" :open_keys="open_keys" rename_key="{{ rename_key }}"
+                                :move_url_tpl="agent_move_url_tpl" />
       {% if folder.key|in_set:open_keys %}
         {% for node in folder.children %}
           <c-layouts.sidebar-agent :node="node" :nested="True"
@@ -44,8 +87,38 @@ section 4 removed the concept outright, not just its page.
     {% endfor %}
   </div>
 
-  <button type="button"
-          class="mx-1 mb-1 flex h-[38px] shrink-0 items-center justify-center gap-2 rounded-cta border-0 bg-primary text-body font-semibold text-white hover:bg-primary-hover">
-    <c-primitives.icon name="plus" size="15" />Create new
-  </button>
+  {% comment %}
+  The one filled button in the sidebar (DECISIONS section 11). It opens
+  upwards — it is the last thing in the column, and a menu that dropped down
+  from here would be off the screen.
+  {% endcomment %}
+  <div class="relative mx-1 mb-1 shrink-0" data-open="false"
+       hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+       hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+    <button type="button" aria-haspopup="menu"
+            class="flex h-[38px] w-full items-center justify-center gap-2 rounded-cta border-0 bg-primary text-body font-semibold text-white hover:bg-primary-hover"
+            hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+      <c-primitives.icon name="plus" size="15" />Create new
+    </button>
+    <div role="menu" aria-label="Create"
+         class="absolute bottom-full left-0 z-50 mb-1 hidden w-full rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+      <c-components.common.menu-item icon="bot"
+        hx-on:click="document.querySelector('#new-agent [data-new-agent-folder]').value = ''; document.getElementById('new-agent').showModal()">New agent</c-components.common.menu-item>
+      <c-components.common.menu-item icon="tasks"
+        hx-on:click="window.tunnelOpenNewTask('')">New task</c-components.common.menu-item>
+      <c-components.common.menu-item icon="routines"
+        hx-on:click="document.getElementById('new-routine').showModal()">New routine</c-components.common.menu-item>
+      <c-components.common.menu-item icon="library" href="{% url 'knowledge:create' %}">New document</c-components.common.menu-item>
+    </div>
+  </div>
 </aside>
+
+{% comment %}
+Plain includes rather than <c-features...> tags: these two triggers live in
+the sidebar, which every page renders, so the modals they open have to be
+present everywhere the sidebar is — a layout pulling in a feature component
+would run the dependency direction backwards (FRONTEND.md rule 1), but a
+plain partial reusing the same cotton primitives underneath does not.
+{% endcomment %}
+{% include "partials/agents/_create_modal.html" %}
+{% include "partials/routines/_create_modal.html" %}

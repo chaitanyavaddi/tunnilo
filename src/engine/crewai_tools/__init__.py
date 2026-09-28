@@ -94,15 +94,28 @@ def build_one(tool_row):
     return instance
 
 
-def build_tools(tool_rows):
-    """Executable tools for the given (already-filtered) Tool rows."""
+def build_tools(tool_rows, agent=None, user=None):
+    """Executable tools for the given (already-filtered) Tool rows.
+
+    `agent` is what makes Composio rows resolvable: which of an app's actions
+    this agent may call is a question about its team, not about the row. Left
+    out, Composio rows are skipped — which is what happens on the paths that
+    have not been threaded through yet, and is safe.
+    """
     from tools.models import Tool
 
-    built = []
-    for row in tool_rows:
+    rows = list(tool_rows)
+    built, builtins = [], 0
+
+    if agent is not None:
+        from engine.crewai_tools.composio_provider import build_composio_tools
+        built.extend(build_composio_tools(
+            [r for r in rows if r.kind == Tool.Kind.COMPOSIO], agent, user))
+
+    for row in rows:
         if row.kind != Tool.Kind.BUILTIN:
             # custom / api / mcp have no executor yet. Deliberately silent —
-            # the normal state for most rows today.
+            # the normal state for most rows today. Composio is handled above.
             continue
 
         instance = build_one(row)
@@ -117,8 +130,13 @@ def build_tools(tool_rows):
             logger.warning('Could not apply cache/answer flags to %r', row.slug, exc_info=True)
 
         built.append(instance)
-        if len(built) >= MAX_TOOLS_PER_AGENT:
-            logger.info('More than %s tools requested; using the first %s',
+        builtins += 1
+        # Counted over builtins alone, not over everything built: Composio
+        # applies its own, larger cap upstream, and letting twenty Gmail
+        # actions consume this budget would silently drop the catalogue tools
+        # the operation also asked for.
+        if builtins >= MAX_TOOLS_PER_AGENT:
+            logger.info('More than %s built-in tools requested; using the first %s',
                         MAX_TOOLS_PER_AGENT, MAX_TOOLS_PER_AGENT)
             break
 

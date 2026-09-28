@@ -1,0 +1,38 @@
+<c-vars :task="None" :team_agents="[]" />
+{% comment %}
+The Agents property row. A checkbox list rather than a radio, because a task
+can go to one or more agents (DECISIONS section 7) — each toggle submits the
+whole set to TaskAgentsUpdateView, which replaces the roster in one call.
+{% endcomment %}
+<div class="grid h-[34px] items-center" style="grid-template-columns: 116px minmax(0, 1fr)">
+  <span class="flex items-center gap-2 text-small text-muted">
+    <c-primitives.icon name="bot" size="14" />Agents
+  </span>
+  <div class="relative min-w-0" data-open="false"
+       hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+       hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+    <button type="button" aria-haspopup="listbox" aria-expanded="false"
+            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted"
+            hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
+      <span class="min-w-0 truncate">
+        {% for agent in task.assigned_agents %}{{ agent.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ task.assignee_label }}{% endfor %}
+      </span>
+      <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
+    </button>
+    <form method="post" action="{% url 'tasks:update_agents' task.ref %}"
+          class="absolute left-0 top-full z-50 mt-1 hidden w-[220px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+      {% csrf_token %}
+      {% for agent in team_agents %}
+        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
+          <input type="checkbox" name="agents" value="{{ agent.pk }}"
+                 {% if agent in task.assigned_agents %}checked{% endif %}
+                 onchange="this.form.requestSubmit()"
+                 class="size-3.5 shrink-0 rounded-sm border-border text-primary">
+          <span class="truncate">{{ agent.name }}</span>
+        </label>
+      {% empty %}
+        <p class="m-0 px-3 py-2 text-small text-muted">No agents on this team yet.</p>
+      {% endfor %}
+    </form>
+  </div>
+</div>

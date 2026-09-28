@@ -9,6 +9,7 @@ app_name = 'agents'
 urlpatterns = [
     path('',           views.AgentWorkspaceView.as_view(),   name='list'),
     path('new-draft/', views.AgentDraftCreateView.as_view(), name='create_draft'),
+    path('new/',       views.AgentCreateView.as_view(),      name='create'),
 
     path('folders/new/',                    views.AgentFolderCreateView.as_view(), name='folder_create'),
     path('folders/<int:folder_id>/rename/', views.AgentFolderRenameView.as_view(), name='folder_rename'),
@@ -22,6 +23,8 @@ urlpatterns = [
 
     path('<slug:agent_slug>/operations/new/',    views.OperationCreateView.as_view(), name='operation_create'),
     path('<slug:agent_slug>/operations/toggle/', views.OperationToggleView.as_view(), name='operation_toggle'),
+    path('<slug:agent_slug>/operations/<slug:operation_slug>/tools/attach/',
+         views.OperationToolAttachView.as_view(), name='operation_tool_attach'),
     path('<slug:agent_slug>/operations/delete/', views.OperationDeleteView.as_view(), name='operation_delete'),
 
     # The operation editor is its own page, reached by clicking a row.

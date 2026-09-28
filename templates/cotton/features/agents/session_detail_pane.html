@@ -1,0 +1,47 @@
+<c-vars :session="None" :agent="None" />
+{% comment %}
+What a Logs row opens onto (AgentActivity board): the session's own facts,
+then its step timeline. Borrows the test chat's spot in the right pane rather
+than adding a fifth pane width to the app.
+{% endcomment %}
+<c-layouts.right-pane width="440" label="Session details">
+  <c-slot name="tabs">
+    <div class="flex h-12 shrink-0 items-center justify-between border-b border-border px-[18px]">
+      <h2 class="m-0 text-heading font-semibold text-ink">Session details</h2>
+      <c-primitives.button size="sm" icon="message-square" href="?tab=workspace&pane=test">Open in test chat</c-primitives.button>
+    </div>
+  </c-slot>
+
+  <div class="flex flex-col gap-3.5 px-[18px] py-3.5">
+    <c-components.form.prop-row label="Source" icon="hash" :editable="False">{{ session.get_source_display }}</c-components.form.prop-row>
+    <c-components.form.prop-row label="Started by" icon="user" :editable="False">{{ session.started_by.display_name|default:"System" }}</c-components.form.prop-row>
+    <c-components.form.prop-row label="When" icon="calendar" :editable="False">{{ session.started_at|date:"M j, g:i A" }}</c-components.form.prop-row>
+    <c-components.form.prop-row label="Operation" icon="operations" :editable="False">{{ session.operation.name|default:"None used" }}</c-components.form.prop-row>
+    <c-components.form.prop-row label="Status" icon="circle-dot" :editable="False">
+      <c-primitives.pill tone="{% if session.status == 'succeeded' %}success{% elif session.status == 'failed' %}danger{% else %}neutral{% endif %}">
+        {{ session.get_status_display }}
+      </c-primitives.pill>
+    </c-components.form.prop-row>
+
+    <c-primitives.divider class="my-1" />
+    <c-components.form.section-label>TIMELINE</c-components.form.section-label>
+
+    <div class="flex flex-col gap-3">
+      {% for event in session.events.all %}
+        <div class="flex flex-col gap-0.5">
+          <div class="flex items-baseline justify-between gap-2">
+            <span class="text-body font-medium text-ink">{{ event.label|default:event.get_kind_display }}</span>
+            <span class="shrink-0 text-label text-faint">{{ event.created_at|date:"g:i A" }}</span>
+          </div>
+          {% if event.text %}<p class="m-0 text-small text-muted">{{ event.text }}</p>{% endif %}
+        </div>
+      {% empty %}
+        <span class="text-small text-faint">Nothing recorded for this session.</span>
+      {% endfor %}
+    </div>
+
+    <p class="m-0 rounded-card border border-border bg-surface-subtle px-3 py-2.5 text-small text-muted">
+      Tool calls, knowledge lookups and approvals appear in this timeline, step by step, with their inputs and outputs.
+    </p>
+  </div>
+</c-layouts.right-pane>

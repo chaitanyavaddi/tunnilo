@@ -48,14 +48,26 @@
    One ring, everywhere, and only for keyboard users. Set once here rather
    than as a utility on every interactive element, because the one thing
    worse than an ugly focus ring is a missing one on the element somebody
-   forgot. */
-:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+   forgot.
+
+   A text field gets its own, quieter treatment: a 2px offset outline reads
+   as a keyboard-navigation ring, which is right for a button or a link but
+   is not this brand's character sitting on every box someone is about to
+   type into — see docs/design/DECISIONS.md's minimal aesthetic. A field
+   only ever has one focused element at a time, so a border-colour change is
+   plenty to say "you are typing here". */
+:where(a, button, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
   border-radius: var(--radius-chip);
 }
-:where(a, button, input, textarea, select, [tabindex]):focus:not(:focus-visible) {
+:where(a, button, [tabindex]):focus:not(:focus-visible) {
   outline: none;
+}
+:where(input, textarea, select, [contenteditable]):focus,
+:where(input, textarea, select, [contenteditable]):focus-visible {
+  outline: none;
+  border-color: var(--color-accent);
 }
 
 /* ── <details> ────────────────────────────────────────────────────────
