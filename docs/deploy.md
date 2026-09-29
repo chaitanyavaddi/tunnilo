@@ -39,7 +39,21 @@ After the first deploy:
 # In the web container.
 python manage.py createsuperuser
 python manage.py seed_platform     # Task Manager, team managers, default crews
+# Or Meridian Social Media demo (password = email):
+python manage.py seed_demo
+# Login: demo1@gmail.com / demo1@gmail.com → http://meridian.<host>/
 ```
+
+Locally after a migration wipe:
+
+```bash
+rm -f db.sqlite3
+uv run python manage.py migrate
+uv run python manage.py seed_demo
+uv run python manage.py runserver
+```
+
+`seed_demo --flush-org` rebuilds only Meridian. Idempotent — safe to re-run.
 
 `seed_platform` needs each org to have at least one team, so sign up and
 create a team first; it is idempotent, so run it again afterwards.
