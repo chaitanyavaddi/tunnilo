@@ -104,8 +104,32 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
     op_hint = _best_operation(agent_id, slug)
 
     # Already on an enabled operation for this agent → nothing to request.
+    # null action_slugs = whole app (search); a list = explicit pins.
     # Use __isnull (not `= None`) — Django JSONField exact-None emits a
     # deprecation warning whose kwargs crash under CrewAI's warnings filter.
+    whole_app = OperationTool.objects.filter(
+        operation__agent_id=agent_id, operation__is_enabled=True,
+        tool__kind=Tool.Kind.COMPOSIO, is_enabled=True,
+        action_slugs__isnull=True,
+    ).select_related('operation', 'tool')
+    for link in whole_app:
+        toolkit = (link.tool.config or {}).get('toolkit_slug') or ''
+        if not toolkit and link.tool.slug.startswith('composio-'):
+            toolkit = link.tool.slug[len('composio-'):]
+        if toolkit and slug.upper().startswith(toolkit.upper() + '_'):
+            return AccessDraft(
+                tool_slug=slug, reason=reason, approver='agent editor',
+                can_request=False,
+                message=f'`{slug}` is already available via {toolkit} on this agent.',
+                speak=f'`{slug}` is already available — I should use it directly.',
+                next_step='No action needed; retry the original request.',
+                tool_name=_tool_label(slug),
+                org_id=org_id, team_id=getattr(team, 'pk', None),
+                agent_id=agent_id,
+                operation_name=link.operation.name if link.operation_id else '',
+                operation_public_id=str(link.operation.public_id) if link.operation_id else '',
+            )
+
     on_operation = OperationTool.objects.filter(
         operation__agent_id=agent_id, operation__is_enabled=True,
         tool__kind=Tool.Kind.COMPOSIO, is_enabled=True,

@@ -2,43 +2,41 @@
 
 Docs: https://docs.composio.dev/docs/providers/crewai
       https://docs.composio.dev/docs/configuring-sessions.md
+      https://docs.composio.dev/docs/toolkits
 
-Four things here are easy to get wrong:
+Two session shapes (permission grain = apps; slugs are optional pins):
 
-1. Default `session.tools()` returns **meta** tools — COMPOSIO_SEARCH_TOOLS
-   and friends — not GMAIL_SEND_EMAIL. We use `SESSION_PRESET_DIRECT_TOOLS`
-   so the allowlisted actions are preloaded into CrewAI's tool list.
+1. **Whole app** — operation attached the toolkit stub with `action_slugs=None`
+   (or no pin list). Session enables the toolkit only; `session.tools()` is
+   Composio meta tools (search → execute). The model discovers current action
+   slugs at runtime — no 20-tool preload, no stale-slug wipe.
 
-2. That preset also disables search. We re-enable search only
-   (`session.update(search={"enable": True})`) so the model can ask Composio
-   for playbooks when unsure — without bringing back multi-execute or
-   in-chat connection management. Execution still cannot leave the
-   `tools={…: {enable: […]}}` allowlist.
+2. **Pins** — operation listed explicit action slugs. Session uses
+   `SESSION_PRESET_DIRECT_TOOLS` for those slugs, then re-enables search so
+   the agent can still ask for playbooks / missing tools. Stale pins are
+   stripped and the session retried (never zero the toolkit for one rename).
 
-3. The account to execute with is not a per-call argument in session mode. It
-   is pinned at session creation with `connected_accounts`. Left unpinned,
-   Composio picks the *most recently connected* account for the toolkit.
-
-4. One session, not one per toolkit. A session is a remote object; making
-   three of them to build three tools is three round trips before the agent
-   has said anything.
+Connected accounts are pinned at session create. One session per connection
+owner (personal vs shared) — mixing account owners in one session 400s.
 """
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
-# Composio's own guidance for a preloaded set. Well past this an agent starts
-# choosing badly, and the payload stops being free.
+# Preload ceiling for *pinned* direct tools only. Whole-app sessions do not
+# preload actions, so this cap does not apply to them.
 MAX_COMPOSIO_TOOLS = 20
+
+# Sentinel in the allowed map: toolkit is open (search), not a pin list.
+OPEN_TOOLKIT = None
 
 
 def build_composio_tools(rows, agent, user=None):
-    """CrewAI tools for the Composio Tool rows this agent's operations name.
+    """CrewAI tools for the Composio toolkit stubs this agent's operations name.
 
-    `rows` are Tool rows with kind=composio; `agent` supplies the org and the
-    team, which is what makes the answer a permission decision rather than a
-    lookup. Returns [] rather than raising — an agent with one fewer tool is a
-    worse agent, an agent whose construction threw is no agent at all.
+    `rows` are Tool rows with kind=composio; `agent` supplies org/team for the
+    permission intersection. Returns [] rather than raising.
     """
     from tools.models import Integration
 
@@ -62,36 +60,47 @@ def build_composio_tools(rows, agent, user=None):
     for integration in integrations:
         account, lane = _account_for(integration, user)
         if account is None:
-            # Neither personal nor shared credentials available for this run.
             logger.info('%s has no usable account for %s; skipping',
                         integration.name, getattr(user, 'email', 'this user'))
             continue
 
-        slugs = _allowed_slugs(integration, agent, lane=lane)
-        if not slugs:
+        mode, slugs = _toolkit_access(integration, agent, lane=lane)
+        if mode == 'none':
             continue
-        allowed[integration.toolkit_slug] = slugs
+        if mode == 'open':
+            allowed[integration.toolkit_slug] = OPEN_TOOLKIT
+        else:
+            allowed[integration.toolkit_slug] = list(slugs)
         accounts[integration.toolkit_slug] = [account]
         lanes[integration.toolkit_slug] = lane
 
     if not allowed:
         return []
 
-    total = sum(len(s) for s in allowed.values())
-    if total > MAX_COMPOSIO_TOOLS:
-        allowed = _trim(allowed, MAX_COMPOSIO_TOOLS)
-        accounts = {k: accounts[k] for k in allowed}
-        lanes = {k: lanes[k] for k in allowed}
-        logger.info('Agent %r may use %s Composio tools; passing the first %s',
-                    agent.slug, total, MAX_COMPOSIO_TOOLS)
+    pinned = {k: v for k, v in allowed.items() if v is not OPEN_TOOLKIT}
+    total_pins = sum(len(s) for s in pinned.values())
+    if total_pins > MAX_COMPOSIO_TOOLS:
+        trimmed = _trim(pinned, MAX_COMPOSIO_TOOLS)
+        for toolkit in list(allowed):
+            if allowed[toolkit] is OPEN_TOOLKIT:
+                continue
+            if toolkit in trimmed:
+                allowed[toolkit] = trimmed[toolkit]
+            else:
+                del allowed[toolkit]
+                accounts.pop(toolkit, None)
+                lanes.pop(toolkit, None)
+        logger.info(
+            'Agent %r has %s pinned Composio tools; passing the first %s',
+            agent.slug, total_pins, MAX_COMPOSIO_TOOLS,
+        )
 
     return _session_tools(agent, allowed, accounts, user=user, lanes=lanes)
 
 
 def _toolkits_for(rows):
     """Tool rows carry the toolkit under `config`, and their slug is
-    `composio-<toolkit>` — read the config first and fall back to the slug, so
-    a row written before the config existed still resolves."""
+    `composio-<toolkit>` — read the config first and fall back to the slug."""
     found = set()
     for row in rows:
         slug = (row.config or {}).get('toolkit_slug')
@@ -102,14 +111,13 @@ def _toolkits_for(rows):
     return found
 
 
-def _allowed_slugs(integration, agent, lane='personal'):
-    """The three-layer answer, as action slugs for one connection lane.
+def _toolkit_access(integration, agent, lane='personal'):
+    """How this agent may use one toolkit on one connection lane.
 
-    Organization decides which tools exist on that lane, the team may turn
-    some of them off again, and each operation names which of those this
-    agent actually gets. The union across enabled operations is what is
-    handed to CrewAI — an operation that never picked Gmail never widens
-    the agent's Gmail surface.
+    Returns:
+      ('open', None)   — whole app via search (action_slugs is null)
+      ('pinned', list) — only these action slugs
+      ('none', None)   — no operation / team grant
     """
     from agents.models import OperationTool
     from integrations.service import IntegrationService
@@ -124,38 +132,40 @@ def _allowed_slugs(integration, agent, lane='personal'):
         if grant.allowed:
             team_slugs.append(tool.slug)
     if not team_slugs:
-        return []
+        return 'none', None
 
     stub = Tool.objects.filter(
         org=agent.org, slug=f'composio-{integration.toolkit_slug}',
         kind=Tool.Kind.COMPOSIO, is_active=True,
     ).first()
     if stub is None:
-        return []
+        return 'none', None
 
     links = list(OperationTool.objects.filter(
         operation__agent=agent, operation__is_enabled=True,
         tool=stub, is_enabled=True,
     ))
     if not links:
-        return []
+        return 'none', None
 
-    # Keep the operation author's order — `_trim` takes from the front, so
-    # "list users" only survives the 20-tool cap if it was picked early.
+    # Any null action_slugs → whole-app search for this toolkit.
+    if any(link.action_slugs is None for link in links):
+        return 'open', None
+
     team_set = set(team_slugs)
     ordered, seen = [], set()
     for link in links:
-        if link.action_slugs is None:
-            return team_slugs
-        for slug in link.action_slugs:
+        for slug in (link.action_slugs or []):
             if slug in team_set and slug not in seen:
                 ordered.append(slug)
                 seen.add(slug)
-    return ordered
+    if not ordered:
+        return 'none', None
+    return 'pinned', ordered
 
 
 def _account_for(integration, user):
-    """Which connected account this run executes as, and which option it is.
+    """Which connected account this run executes as, and which lane.
 
     Prefer the requester's personal account when personal is on; fall back to
     the org shared account when shared is on. Returns (account_id, lane) or
@@ -175,8 +185,7 @@ def _account_for(integration, user):
 
 
 def _trim(allowed, limit):
-    """Keep the cap fair across toolkits rather than letting the first one with
-    874 actions crowd out the rest."""
+    """Fair preload cap across pinned toolkits only."""
     trimmed, budget = {}, limit
     per_toolkit = max(1, limit // max(1, len(allowed)))
     for toolkit, slugs in allowed.items():
@@ -188,18 +197,13 @@ def _trim(allowed, limit):
 
 
 def _session_tools(agent, allowed, accounts, *, user=None, lanes=None):
-    """Build CrewAI tools via one Composio session per connection owner.
-
-    Personal accounts are authorized as `user-<pk>`; shared as `org-<subdomain>`.
-    Mixing both in a single session 400s — Composio requires the connected
-    account IDs to belong to the session's `user_id`.
-    """
+    """Build CrewAI tools via one Composio session per connection owner."""
     from django.conf import settings
     from core.composio import org_user_id, person_user_id
     from tools.models import IntegrationTool
 
     try:
-        from composio import SESSION_PRESET_DIRECT_TOOLS, Composio
+        from composio import Composio
         from composio_crewai import CrewAIProvider
     except ImportError:
         logger.warning('composio / composio_crewai is not installed; '
@@ -211,7 +215,6 @@ def _session_tools(agent, allowed, accounts, *, user=None, lanes=None):
                 if lanes.get(k) == IntegrationTool.Lane.PERSONAL}
     shared = {k: v for k, v in allowed.items()
               if lanes.get(k) == IntegrationTool.Lane.SHARED}
-    # Legacy / unknown lane — treat as shared (old org-scoped accounts).
     leftover = {k: v for k, v in allowed.items()
                 if k not in personal and k not in shared}
     shared.update(leftover)
@@ -243,12 +246,47 @@ def _session_tools(agent, allowed, accounts, *, user=None, lanes=None):
 
 
 def _create_session(client, user_id, allowed, accounts, *, agent_slug):
-    """Build CrewAI tools for one session owner.
+    """Create a Composio session for open and/or pinned toolkits."""
+    open_kits = [k for k, v in allowed.items() if v is OPEN_TOOLKIT]
+    pinned = {k: list(v) for k, v in allowed.items()
+              if v is not OPEN_TOOLKIT and v}
 
-    Composio renames/drops action slugs over time. Our DB can still list a
-    stale one; `sessions.create` then 400s the *whole* allowlist. Strip the
-    invalid slugs and retry so one dead name never zeroes the toolkit.
-    """
+    tools = []
+    if open_kits:
+        tools.extend(_create_open_session(
+            client, user_id, open_kits, accounts, agent_slug=agent_slug,
+        ))
+    if pinned:
+        tools.extend(_create_pinned_session(
+            client, user_id, pinned, accounts, agent_slug=agent_slug,
+        ))
+    return tools
+
+
+def _create_open_session(client, user_id, toolkits, accounts, *, agent_slug):
+    """Toolkit-scoped session: meta tools + search; no action preload."""
+    kits = [k for k in toolkits if k in accounts]
+    if not kits:
+        return []
+    try:
+        session = client.sessions.create(
+            user_id=user_id,
+            toolkits={'enable': kits},
+            connected_accounts={k: accounts[k] for k in kits},
+            manage_connections=False,
+        )
+    except Exception:
+        logger.exception(
+            'Building open Composio session for agent %r (user_id=%s, '
+            'toolkits=%s) failed',
+            agent_slug, user_id, kits,
+        )
+        return []
+    return list(session.tools())
+
+
+def _create_pinned_session(client, user_id, allowed, accounts, *, agent_slug):
+    """Direct-tools session for explicit pins; search re-enabled; stale retry."""
     from composio import SESSION_PRESET_DIRECT_TOOLS
 
     pending = {toolkit: list(slugs) for toolkit, slugs in allowed.items() if slugs}
@@ -263,16 +301,13 @@ def _create_session(client, user_id, allowed, accounts, *, agent_slug):
                 tools={k: {'enable': v} for k, v in pending.items()},
                 connected_accounts={k: accounts[k] for k in pending},
                 session_preset=SESSION_PRESET_DIRECT_TOOLS,
-                # Our own screens do the connecting. Composio's in-chat prompts
-                # are for an agent driving its own onboarding, and we never
-                # want a test chat asking someone to authorize Gmail.
                 manage_connections=False,
             )
         except Exception as exc:
             bad = _invalid_slugs_from_error(exc)
             if not bad or not _drop_slugs(pending, bad):
                 logger.exception(
-                    'Building Composio tools for agent %r (user_id=%s, '
+                    'Building pinned Composio tools for agent %r (user_id=%s, '
                     'toolkits=%s) failed',
                     agent_slug, user_id, sorted(pending),
                 )
@@ -284,15 +319,12 @@ def _create_session(client, user_id, allowed, accounts, *, agent_slug):
             )
             continue
 
-        # DIRECT_TOOLS turns search off. Bring COMPOSIO_SEARCH_TOOLS back so
-        # the agent can fetch playbooks at runtime when unsure; keep
-        # multi-execute off (still the preset default).
         try:
             session.update(search={'enable': True})
         except Exception:
             logger.warning(
                 'Could not re-enable Composio search for agent %r; '
-                'running with allowlisted tools only',
+                'running with pinned tools only',
                 agent_slug,
                 exc_info=True,
             )
@@ -303,8 +335,6 @@ def _create_session(client, user_id, allowed, accounts, *, agent_slug):
 
 def _invalid_slugs_from_error(exc):
     """Slugs Composio named in an 'Invalid tool slugs…' 400, if any."""
-    import re
-
     text = str(exc) or ''
     match = re.search(
         r'Invalid tool slugs in config\.tools:\s*([^.]+)',

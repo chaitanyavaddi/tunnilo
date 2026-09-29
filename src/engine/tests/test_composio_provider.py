@@ -1,14 +1,39 @@
-"""Composio session wiring — allowlist + search re-enable (mocked SDK)."""
+"""Composio session wiring — open (search) vs pinned (direct) paths."""
 from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase
 
 from engine.crewai_tools.composio_provider import (
-    _create_session, _drop_slugs, _invalid_slugs_from_error,
+    OPEN_TOOLKIT, _create_session, _drop_slugs, _invalid_slugs_from_error,
 )
 
 
 class CreateSessionTests(SimpleTestCase):
+    def test_open_toolkit_uses_search_session_not_direct_tools(self):
+        session = MagicMock()
+        session.tools.return_value = [
+            MagicMock(name='COMPOSIO_SEARCH_TOOLS'),
+            MagicMock(name='COMPOSIO_MULTI_EXECUTE_TOOL'),
+        ]
+        client = MagicMock()
+        client.sessions.create.return_value = session
+
+        tools = _create_session(
+            client,
+            'user-2',
+            {'slack': OPEN_TOOLKIT},
+            {'slack': ['ca_123']},
+            agent_slug='bot',
+        )
+
+        kwargs = client.sessions.create.call_args.kwargs
+        self.assertEqual(kwargs['toolkits'], {'enable': ['slack']})
+        self.assertNotIn('session_preset', kwargs)
+        self.assertNotIn('tools', kwargs)
+        self.assertFalse(kwargs['manage_connections'])
+        session.update.assert_not_called()
+        self.assertEqual(len(tools), 2)
+
     @patch('composio.SESSION_PRESET_DIRECT_TOOLS', 'direct_tools', create=True)
     def test_re_enables_search_after_direct_tools_preset(self):
         session = MagicMock()

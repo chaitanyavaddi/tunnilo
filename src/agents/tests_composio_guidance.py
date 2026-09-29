@@ -30,11 +30,22 @@ class GuidanceBlockTests(TestCase):
         self.assertIn(SEARCH_TOOL, block)
         self.assertIn('Request tool access', block)
         self.assertIn('provider internals', block)
-        self.assertIn('missing tool, not a reason to quiz the user', block)
+        self.assertIn('missing tool or app', block)
         self.assertNotIn('channel ID', block)
         self.assertNotIn('Slack', block)
         self.assertIn('`SLACK_SEND_MESSAGE`', block)
         self.assertIn('`slack`', block)
+        self.assertIn('Pinned actions', block)
+
+    def test_render_block_whole_apps(self):
+        block = render_block(
+            toolkits=['slack'],
+            whole_apps=['slack'],
+        )
+        self.assertIn('available in full', block)
+        self.assertIn('`slack`', block)
+        self.assertIn(SEARCH_TOOL, block)
+        self.assertNotIn('Pinned actions', block)
 
     def test_strip_removes_baked_note_from_editor_skill(self):
         org = Organization.objects.create(name='Acme', subdomain='acme-g')
@@ -197,6 +208,27 @@ class AccessDraftTests(TestCase):
         self.assertFalse(draft.can_enable)
         self.assertEqual(draft.operation_public_id, '')
         self.assertIn('Ask the agent owner', draft.speak)
+
+    def test_whole_app_already_covers_slug(self):
+        from skills.models import Skill
+        skill = Skill.objects.create(
+            org=self.org, name='support-wa', slug='support-wa',
+            markdown_body='Help.\n', body_html='<p>Help</p>')
+        op = Operation.objects.create(
+            org=self.org, agent=self.agent, name='General Support',
+            slug='general-support-wa', skill=skill, is_enabled=True)
+        stub = Tool.objects.create(
+            org=self.org, name='Slack', slug='composio-slack',
+            kind=Tool.Kind.COMPOSIO, config={'toolkit_slug': 'slack'})
+        OperationTool.objects.create(
+            operation=op, tool=stub, action_slugs=None)
+        draft = draft_access_request(
+            org_id=self.org.pk, team_id=self.team.pk, agent_id=self.agent.pk,
+            user_id=self.user.pk, tool_slug='SLACK_UPDATES_A_SLACK_MESSAGE',
+            reason='edit')
+        self.assertFalse(draft.can_request)
+        self.assertIn('already available', draft.message)
+
     def test_request_tool_access_tool_run_succeeds(self):
         """Regression: JSONField `= None` + CrewAI warnings filter used to crash."""
         from agents.access_tools import RequestToolAccessTool

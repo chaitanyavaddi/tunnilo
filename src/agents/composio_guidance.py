@@ -93,39 +93,13 @@ def refresh(operation) -> bool:
     return strip_from_skill(operation)
 
 
-def append_to_body(operation, body: str) -> str:
-    """Assemble tagged skill body: author instructions + tool guidance.
-
-    Guidance is always attached (missing-tool policy). Search / enabled-action
-    lists are added only when this operation has integration toolkits.
-    """
-    cleaned = GUIDANCE_RE.sub('', body or '')
-    cleaned = INSTRUCTIONS_RE.sub(r'\1', cleaned).strip()
-
-    parts = []
-    if cleaned:
-        parts.append(
-            f'{INSTRUCTIONS_START}\n{cleaned}\n{INSTRUCTIONS_END}'
-        )
-
-    toolkits, enabled = _operation_tools(operation)
-    parts.append(
-        render_block(
-            enabled_slugs=enabled,
-            toolkits=toolkits,
-            include_search=bool(toolkits),
-        ).rstrip()
-    )
-
-    return '\n\n'.join(parts) + '\n'
-
-
 def render_block(results=None, *, enabled_slugs=None, toolkits=None,
-                 include_search: bool = True) -> str:
+                 include_search: bool = True, whole_apps=None) -> str:
     """Tagged tool-guidance block for the assembled skill."""
     del results
     enabled = sorted(enabled_slugs or ())
     apps = sorted(toolkits or ())
+    open_apps = sorted(whole_apps or ())
     lines = [
         GUIDANCE_START,
         'The user states intent only. You own the steps: look up whatever',
@@ -133,9 +107,8 @@ def render_block(results=None, *, enabled_slugs=None, toolkits=None,
         'user for provider internals (ids, timestamps, raw keys, API fields).',
         '',
         'Use the tools you have to discover what you need before concluding',
-        'you cannot help. A list/find tool is not a substitute for a read or',
-        'history tool — if the job needs one you do not have, that is a',
-        'missing tool, not a reason to quiz the user.',
+        'you cannot help. If the job needs a capability you cannot find,',
+        'that is a missing tool or app — not a reason to quiz the user.',
         '',
         'If you lack a tool the job needs, do **not** stop or invent a',
         'workaround that dumps internals on the user. Call `' + TOOL_NAME + '`',
@@ -146,18 +119,27 @@ def render_block(results=None, *, enabled_slugs=None, toolkits=None,
     ]
     if include_search and apps:
         lines += [
-            'When you need help with args, call order, or which tool_slug fits,',
-            'call `' + SEARCH_TOOL + '` with short English use-case phrases',
-            '(for example: "edit the last message I sent someone"). Follow',
-            'the plan with tools you already have. If search lists a tool as',
+            'Discover the right actions with `' + SEARCH_TOOL + '` using short',
+            'English use-case phrases (for example: "edit the last message I',
+            'sent someone"). Prefer search over guessing tool names. Follow',
+            'the plan with tools you can execute. If search lists a tool as',
             'restricted or missing, call `' + TOOL_NAME + '` with that',
-            'tool_slug — the session already blocks executing it.',
+            'tool_slug.',
             '',
             'Apps on this operation: ' + ', '.join(f'`{a}`' for a in apps),
             '',
         ]
+    if open_apps:
+        lines += [
+            'These apps are available in full — search to find current',
+            'actions (do not assume a fixed action list): '
+            + ', '.join(f'`{a}`' for a in open_apps),
+            '',
+        ]
     if enabled:
-        lines += ['Enabled actions:']
+        lines += [
+            'Pinned actions (use these when they fit; otherwise search):',
+        ]
         for slug in enabled:
             lines.append(f'- `{slug}`')
         lines.append('')
@@ -165,11 +147,39 @@ def render_block(results=None, *, enabled_slugs=None, toolkits=None,
     return '\n'.join(lines).rstrip() + '\n'
 
 
+def append_to_body(operation, body: str) -> str:
+    """Assemble tagged skill body: author instructions + tool guidance.
+
+    Guidance is always attached (missing-tool policy). Search / app lists
+    are added when this operation has integration toolkits.
+    """
+    cleaned = GUIDANCE_RE.sub('', body or '')
+    cleaned = INSTRUCTIONS_RE.sub(r'\1', cleaned).strip()
+
+    parts = []
+    if cleaned:
+        parts.append(
+            f'{INSTRUCTIONS_START}\n{cleaned}\n{INSTRUCTIONS_END}'
+        )
+
+    toolkits, enabled, whole = _operation_tools(operation)
+    parts.append(
+        render_block(
+            enabled_slugs=enabled,
+            toolkits=toolkits,
+            whole_apps=whole,
+            include_search=bool(toolkits),
+        ).rstrip()
+    )
+
+    return '\n\n'.join(parts) + '\n'
+
+
 def _operation_tools(operation):
-    """Toolkit slugs + enabled action slugs for integration-backed tools."""
+    """Toolkit slugs, pinned action slugs, and whole-app toolkit slugs."""
     from tools.models import Tool
 
-    toolkits, enabled = [], set()
+    toolkits, enabled, whole = [], set(), []
     for link in operation.operation_tools.select_related('tool'):
         tool = link.tool
         if tool.kind != Tool.Kind.COMPOSIO:
@@ -179,6 +189,9 @@ def _operation_tools(operation):
             slug = tool.slug[len('composio-'):]
         if slug and slug not in toolkits:
             toolkits.append(slug)
-        if link.action_slugs:
+        if link.action_slugs is None:
+            if slug and slug not in whole:
+                whole.append(slug)
+        elif link.action_slugs:
             enabled.update(link.action_slugs)
-    return toolkits, enabled
+    return toolkits, enabled, whole

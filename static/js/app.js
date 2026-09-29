@@ -518,7 +518,7 @@
       if (box.checked !== (box.dataset.was === '1')) changed = true;
     });
     var label = root.querySelector('[data-tools-count]');
-    if (label) label.textContent = selected + ' of ' + total + ' added';
+    if (label) label.textContent = selected + ' of ' + total + ' pinned';
     var add = root.querySelector('[data-tools-add]');
     if (add) {
       if (changed) {

@@ -479,11 +479,10 @@ def _own_folder(request, folder_id):
 # ── Operations ───────────────────────────────────────────────────────
 
 class OperationToolAttachView(OperationPermissionRequiredMixin, View):
-    """Adds team-approved Composio actions to this operation.
+    """Attach apps (default) or optional action pins to this operation.
 
-    The Add-tools dropdown posts one or more IntegrationTool ids. Grouped by
-    toolkit and stored as `action_slugs` on the operation's toolkit link, so
-    an operation never inherits every team-enabled action by default.
+    Per-platform: `mode=app` attaches the whole toolkit (search). Otherwise
+    posted IntegrationTool ids become pinned `action_slugs`. Empty pins detach.
     """
     permission_required = 'agents.edit_agent'
 
@@ -491,10 +490,10 @@ class OperationToolAttachView(OperationPermissionRequiredMixin, View):
         operation = self.operation
         action_ids = request.POST.getlist('action')
         toolkit_slug = (request.POST.get('toolkit') or '').strip()
+        mode = (request.POST.get('mode') or '').strip()
         if toolkit_slug:
-            # Per-platform dropdown: sync only this app's selected actions.
             OperationService.sync_platform_actions(
-                operation, toolkit_slug, action_ids)
+                operation, toolkit_slug, action_ids, mode=mode)
         elif action_ids:
             OperationService.sync_actions(operation, action_ids)
         return redirect(

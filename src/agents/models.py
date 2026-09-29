@@ -319,10 +319,9 @@ class OperationTool(models.Model):
     tool       = models.ForeignKey('tools.Tool', on_delete=models.CASCADE, related_name='tool_operations')
 
     is_enabled = models.BooleanField(default=True)
-    # For Composio toolkit stubs: which action slugs this operation may call.
-    # null = every team-enabled action on the app (legacy / "whole app").
-    # A list = only those actions — so an operation never inherits more tools
-    # than the author picked, even when the team has the whole catalogue on.
+    # For Composio toolkit stubs: permission grain is the *app*.
+    # null = whole app (runtime search discovers current actions).
+    # A list = optional pins (preload those slugs; search still available).
     action_slugs = models.JSONField(null=True, blank=True)
     run_as     = models.CharField(max_length=20, choices=RunAs.choices, default=RunAs.REQUESTER)
     approval   = models.CharField(max_length=20, choices=Approval.choices, default=Approval.NONE)

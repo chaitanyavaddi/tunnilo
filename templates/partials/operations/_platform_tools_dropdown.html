@@ -1,7 +1,7 @@
 {% comment %}
-Per-platform tool picker. Scoped to one integration; Apply syncs only that app.
+Per-platform pin picker. Default attach is whole-app; this narrows to pins.
 {% endcomment %}
-<div role="listbox" aria-label="Add {{ row.integration.name }} tools"
+<div role="listbox" aria-label="Pin {{ row.integration.name }} tools"
      class="hidden border-t border-border bg-surface [[data-open=true]>&]:block">
   <form method="post" action="{% url 'agents:operation_tool_attach' operation.public_id %}"
         class="flex flex-col" data-tools-form>
@@ -16,10 +16,16 @@ Per-platform tool picker. Scoped to one integration; Apply syncs only that app.
                hx-on:input="window.tunnelFilterPlatformTools(this.closest('[data-add-tools]'))"
                hx-on:keydown="if (event.key === 'Enter') event.preventDefault()">
         <c-primitives.button type="submit" size="sm" variant="primary" data-tools-add disabled="">
-          Apply
+          Apply pins
         </c-primitives.button>
       </div>
-      <span class="text-label text-muted" data-tools-count>0 of 0 added</span>
+      <span class="text-label text-muted" data-tools-count>0 of 0 pinned</span>
+      {% if not row.whole_app %}
+        <button type="submit" name="mode" value="app"
+                class="self-start border-0 bg-transparent p-0 text-label font-medium text-primary hover:underline">
+          Use entire app instead
+        </button>
+      {% endif %}
     </div>
 
     <div class="max-h-[220px] overflow-y-auto scroll-thin py-1" data-tools-list>
@@ -29,7 +35,7 @@ Per-platform tool picker. Scoped to one integration; Apply syncs only that app.
              data-platform-toggle>
           <input type="checkbox" tabindex="-1"
                  class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary"
-                 {% if row.selected_count and row.selected_count == row.enabled_tools %}checked{% endif %}>
+                 {% if row.selected_count and not row.whole_app and row.selected_count == row.enabled_tools %}checked{% endif %}>
           <span class="min-w-0 flex-1 truncate text-small font-medium text-ink">Select all</span>
         </div>
         {% for action in row.actions %}

@@ -363,8 +363,33 @@ class OperationService:
         OperationService.refresh_composio_guidance(operation)
 
     @staticmethod
-    def sync_platform_actions(operation, toolkit_slug: str, action_ids: list) -> None:
-        """Replace selected actions for one toolkit only; leave other apps alone."""
+    def attach_platform(operation, toolkit_slug: str):
+        """Attach a toolkit stub as whole-app (search discovers actions)."""
+        slug = (toolkit_slug or '').strip()
+        if not slug:
+            return None
+        stub = Tool.objects.filter(
+            org=operation.org, slug=f'composio-{slug}',
+            kind=Tool.Kind.COMPOSIO, is_active=True,
+        ).first()
+        if stub is None:
+            return None
+        link, _ = OperationTool.objects.get_or_create(
+            operation=operation, tool=stub)
+        if link.action_slugs is not None:
+            link.action_slugs = None
+            link.save(update_fields=['action_slugs'])
+        OperationService.refresh_composio_guidance(operation)
+        return link
+
+    @staticmethod
+    def sync_platform_actions(operation, toolkit_slug: str, action_ids: list,
+                              *, mode: str = '') -> None:
+        """Sync one toolkit on this operation; leave other apps alone.
+
+        mode='app'  — whole app (action_slugs=None); search discovers actions.
+        otherwise   — pin exactly the posted IntegrationTool ids; empty = detach.
+        """
         from tools.models import IntegrationTool
 
         slug = (toolkit_slug or '').strip()
@@ -376,6 +401,14 @@ class OperationService:
             kind=Tool.Kind.COMPOSIO, is_active=True,
         ).first()
         if stub is None:
+            return
+
+        if (mode or '').strip().lower() in ('app', 'whole', 'whole_app'):
+            link, _ = OperationTool.objects.get_or_create(
+                operation=operation, tool=stub)
+            link.action_slugs = None
+            link.save(update_fields=['action_slugs'])
+            OperationService.refresh_composio_guidance(operation)
             return
 
         ids = [int(raw) for raw in (action_ids or []) if str(raw).isdigit()]
@@ -500,11 +533,13 @@ class OperationPicker:
                 integration, agent.team, show='enabled')
             picked = picked_by_tool.get(tool.pk, set())
             whole = tool.pk in whole_app_ids
+            # Whole-app: do not mark every action "selected" in the pin picker —
+            # that would turn Apply into a full pin list. Pins only when listed.
             action_rows = [
                 {
                     'tool': action.tool,
                     'grant': action.grant,
-                    'selected': whole or action.tool.slug in picked,
+                    'selected': (not whole) and action.tool.slug in picked,
                 }
                 for action in actions
             ]
@@ -520,8 +555,9 @@ class OperationPicker:
                 'integration': integration,
                 'tool': tool,
                 'attached': tool.pk in attached_ids,
+                'whole_app': whole,
                 'enabled_tools': len(action_rows),
-                'selected_count': len(on_operation),
+                'selected_count': len(action_rows) if whole else len(on_operation),
                 'uses': uses.get(tool.slug, 0),
                 'actions': action_rows,
                 'actions_by_risk': [
