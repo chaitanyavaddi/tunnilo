@@ -46,10 +46,25 @@ class TeamCreateSchema:
                 ok = False
         return ok
 
+    def is_valid_has_admin(self) -> bool:
+        """Empty rows are fine — TeamService always makes the creator an admin.
+
+        When rows are supplied (the create modal), at least one must be Team
+        admin so a tampered submit cannot leave the team with only members.
+        """
+        from teams.models import TeamMember
+        if not self.member_rows:
+            return True
+        if any(row.role == TeamMember.Role.ADMIN for row in self.member_rows):
+            return True
+        messages.error(self._request, 'A team needs at least one team admin')
+        return False
+
     def is_valid(self) -> bool:
         results = [
             self.is_valid_name(),
             self.is_valid_member_rows(),
+            self.is_valid_has_admin(),
         ]
         return all(results)  # Run ALL validators, not short-circuit
 
@@ -89,3 +104,21 @@ class TeamMemberAddSchema:
             self.is_valid_role(),
         ]
         return all(results)
+
+
+@dataclass
+class TeamMemberRoleSchema:
+    role: str
+
+    @classmethod
+    def from_post(cls, request) -> 'TeamMemberRoleSchema':
+        obj = cls(role=request.POST.get('role', 'member').strip())
+        obj._request = request
+        return obj
+
+    def is_valid(self) -> bool:
+        from teams.models import TeamMember
+        if self.role not in TeamMember.Role.values:
+            messages.error(self._request, 'Invalid role')
+            return False
+        return True

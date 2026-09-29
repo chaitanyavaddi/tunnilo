@@ -12,18 +12,20 @@
                        active="agents" :open_keys="open_keys" />
   </c-slot>
   <c-slot name="main">
-    <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="crumbs" />
-    </c-layouts.topbar>
-    <c-layouts.page-content class="items-center justify-center">
-      <c-components.common.empty-state title="No agents on this team yet" icon="bot"
-        note="An agent is somebody you hire: give it a role, write down how a job is done, and hand it work in Slack.">
-        <form method="post" action="{% url 'agents:create_draft' %}" class="mt-3">
-          {% csrf_token %}
-          <c-primitives.button type="submit" variant="primary" icon="plus">Create an agent</c-primitives.button>
-        </form>
-      </c-components.common.empty-state>
-    </c-layouts.page-content>
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        <c-components.common.breadcrumb :crumbs="crumbs" />
+      </c-layouts.topbar>
+      <c-layouts.page-content class="items-center justify-center">
+        <c-components.common.empty-state title="No agents on this team yet" icon="bot"
+          note="An agent is somebody you hire: give it a role, write down how a job is done, and hand it work in Slack.">
+          <form method="post" action="{% url 'agents:create_draft' %}" class="mt-3">
+            {% csrf_token %}
+            <c-primitives.button type="submit" variant="primary" icon="plus">Create an agent</c-primitives.button>
+          </form>
+        </c-components.common.empty-state>
+      </c-layouts.page-content>
+    </div>
   </c-slot>
 </c-layouts.app-shell>
 {% endblock %}

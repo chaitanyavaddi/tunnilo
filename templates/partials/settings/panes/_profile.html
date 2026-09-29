@@ -1,0 +1,52 @@
+<form method="post"
+      action="{% url 'users:profile_update' %}"
+      class="flex max-w-md flex-col gap-4"
+      hx-post="{% url 'users:profile_update' %}"
+      hx-target="#settings-pane"
+      hx-swap="innerHTML"
+      enctype="multipart/form-data">
+  {% csrf_token %}
+  <input type="hidden" name="settings_section" value="profile" />
+
+  <div class="flex items-center gap-4">
+    <c-primitives.avatar name="{{ profile_user.display_name }}"
+                         src="{{ profile_user.avatar_url }}" size="lg" class="!size-14 text-heading" />
+    <div class="flex flex-col gap-1.5">
+      <label class="text-small font-medium text-ink">
+        Photo
+        <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif"
+               class="mt-1 block w-full text-small text-muted file:mr-2 file:rounded-control file:border-0 file:bg-surface-subtle file:px-2.5 file:py-1.5 file:text-small file:font-medium file:text-ink"
+               hx-post="{% url 'users:avatar_upload' %}"
+               hx-target="#settings-pane"
+               hx-swap="innerHTML"
+               hx-encoding="multipart/form-data"
+               hx-include="[name=csrfmiddlewaretoken]" />
+      </label>
+      {% if profile_user.avatar_url %}
+        <button type="button"
+                class="cursor-pointer border-0 bg-transparent p-0 text-left text-small font-semibold text-primary"
+                hx-post="{% url 'users:avatar_clear' %}"
+                hx-target="#settings-pane"
+                hx-swap="innerHTML"
+                hx-include="[name=csrfmiddlewaretoken]">
+          Remove photo
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Name</span>
+    <c-primitives.input name="name" value="{{ profile_user.name }}" soft="" />
+  </label>
+
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Bio</span>
+    <c-primitives.textarea name="bio" rows="3" soft="" value="{{ profile_user.bio }}"
+      placeholder="A short line about you." />
+  </label>
+
+  <div>
+    <c-primitives.button variant="primary" type="submit" size="sm">Save</c-primitives.button>
+  </div>
+</form>

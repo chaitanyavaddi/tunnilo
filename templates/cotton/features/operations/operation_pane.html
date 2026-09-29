@@ -1,4 +1,4 @@
-<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :toolkits="[]" tab="tools" />
+<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :team_apps="[]" tab="tools" />
 {% comment %}
 380px: Tools (with a count), Knowledge, Approvals. The Checks card sits
 sticky to the bottom of the pane whichever tab is showing — it is about the
@@ -10,17 +10,17 @@ of somewhere a person could count on finding it.
   <c-slot name="tabs">
     <c-components.common.tabs label="Operation resources">
       <c-components.common.tab name="tools" active="{{ tab }}"
-                               onclick="location.search='?tab=tools'">
+                               data-soft-nav="?tab=tools">
         Tools
         <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ tools|length }}</span>
       </c-components.common.tab>
       <c-components.common.tab name="knowledge" active="{{ tab }}"
-                               onclick="location.search='?tab=knowledge'">
+                               data-soft-nav="?tab=knowledge">
         Knowledge
         <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ knowledge|length }}</span>
       </c-components.common.tab>
       <c-components.common.tab name="approvals" active="{{ tab }}"
-                               onclick="location.search='?tab=approvals'">
+                               data-soft-nav="?tab=approvals">
         Approvals
         <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ approval_count }}</span>
       </c-components.common.tab>
@@ -28,7 +28,7 @@ of somewhere a person could count on finding it.
   </c-slot>
 
   <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-  <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[18px] pt-3.5 scroll-thin">
+  <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-visible px-[18px] pt-3.5 scroll-thin">
     {% if tab == 'knowledge' %}
       {% for link in knowledge %}
         <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
@@ -64,7 +64,7 @@ of somewhere a person could count on finding it.
       {% endfor %}
 
     {% else %}
-      <c-features.operations.tools-tab :agent="operation.agent" :operation="operation" :tools="tools" :toolkits="toolkits" />
+      <c-features.operations.tools-tab :agent="operation.agent" :operation="operation" :tools="tools" :team_apps="team_apps" />
     {% endif %}
   </div>
 

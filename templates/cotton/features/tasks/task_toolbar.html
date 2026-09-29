@@ -1,51 +1,109 @@
-<c-vars count="0" period="7" :members="[]" :agents="[]" :selected_member_ids="[]" :selected_agent_ids="[]" />
+<c-vars count="0" period="7" :members="[]" :agents="[]"
+        :selected_member_ids="[]" :selected_agent_ids="[]"
+        member_label="Requested by" agent_label="Assigned to"
+        open_filter_menu="" />
 {% comment %}
-Title with count, period control, member and agent filters, search, and the
-one primary action.
+Title with count, then period / member / agent filters on the left; search
+and New task stay on the right.
 
-A three-column grid rather than flex-with-a-spacer: the filters stay centred
-however long the title's count gets, which is what stops the toolbar shifting
-as tasks arrive.
+"Requested by" / "Assigned to" are the default rows (checked when nothing is
+filtered). Options use real checkboxes so multi-select reads as multi-select.
+Toggling keeps that menu open across the htmx redraw via `?menu=member|agent`
+— only click-away, Escape, or leaving the filter clears it.
+
+Clear filters only appears when a member or agent filter is on — period is a
+view range, not a filter you clear.
 {% endcomment %}
-<div class="grid h-(--topbar-h) shrink-0 items-center gap-3 border-b border-border pl-5 pr-3.5"
-     style="grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)">
-  <div class="flex items-center gap-2">
-    <h1 class="m-0 text-[15px] font-semibold text-ink">Tasks</h1>
-    <c-primitives.count-chip>{{ count }}</c-primitives.count-chip>
+{% with member_n=selected_member_ids|length agent_n=selected_agent_ids|length %}
+<div class="flex h-(--topbar-h) shrink-0 items-center gap-3 border-b border-border pl-5 pr-3.5">
+  <div class="flex min-w-0 flex-1 items-center gap-3">
+    <div class="flex shrink-0 items-center gap-2">
+      <h1 class="m-0 text-[15px] font-semibold text-ink">Tasks</h1>
+      <c-primitives.count-chip>{{ count }}</c-primitives.count-chip>
+    </div>
+
+    <div class="flex min-w-0 items-center gap-2">
+      <c-components.common.segmented label="Period" value="{{ period }}" name="period"
+        target="#tasks-swap" select="#tasks-swap" indicator="#tasks-pane-indicator" :clear_menu="True"
+        :options="[{'value':'7','label':'7 days'},{'value':'30','label':'30 days'},{'value':'all','label':'All time'}]" />
+
+      <c-components.common.dropdown label="Requested by" icon="users" value="{{ member_label }}"
+                                    open="{% if open_filter_menu == 'member' %}true{% else %}false{% endif %}">
+        <p class="m-0 px-3 pb-1 pt-1.5 text-label font-medium uppercase tracking-[0.06em] text-faint">Who requested</p>
+        {% qs_set member='' menu='member' as all_members_url %}
+        <a href="{{ all_members_url }}" role="menuitem"
+           hx-get="{{ all_members_url }}"
+           hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+           hx-push-url="{{ all_members_url }}" hx-indicator="#tasks-pane-indicator"
+           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+          <input type="checkbox" tabindex="-1" aria-hidden="true" {% if not member_n %}checked{% endif %}
+                 class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary">
+          Requested by
+        </a>
+        {% for member in members %}
+          {% qs_toggle 'member' member.user.pk menu='member' as member_url %}
+          <a href="{{ member_url }}" role="menuitem"
+             hx-get="{{ member_url }}"
+             hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+             hx-push-url="{{ member_url }}" hx-indicator="#tasks-pane-indicator"
+             class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+            <input type="checkbox" tabindex="-1" aria-hidden="true"
+                   {% if member.user.pk in selected_member_ids %}checked{% endif %}
+                   class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary">
+            {{ member.user.display_name }}
+          </a>
+        {% empty %}
+          <p class="m-0 px-3 py-2 text-small text-muted">No members yet.</p>
+        {% endfor %}
+      </c-components.common.dropdown>
+
+      <c-components.common.dropdown label="Assigned to" icon="bot" value="{{ agent_label }}"
+                                    open="{% if open_filter_menu == 'agent' %}true{% else %}false{% endif %}">
+        <p class="m-0 px-3 pb-1 pt-1.5 text-label font-medium uppercase tracking-[0.06em] text-faint">Who is assigned</p>
+        {% qs_set agent='' menu='agent' as all_agents_url %}
+        <a href="{{ all_agents_url }}" role="menuitem"
+           hx-get="{{ all_agents_url }}"
+           hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+           hx-push-url="{{ all_agents_url }}" hx-indicator="#tasks-pane-indicator"
+           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+          <input type="checkbox" tabindex="-1" aria-hidden="true" {% if not agent_n %}checked{% endif %}
+                 class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary">
+          Assigned to
+        </a>
+        {% for agent in agents %}
+          {% qs_toggle 'agent' agent.pk menu='agent' as agent_url %}
+          <a href="{{ agent_url }}" role="menuitem"
+             hx-get="{{ agent_url }}"
+             hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+             hx-push-url="{{ agent_url }}" hx-indicator="#tasks-pane-indicator"
+             class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
+            <input type="checkbox" tabindex="-1" aria-hidden="true"
+                   {% if agent.pk in selected_agent_ids %}checked{% endif %}
+                   class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary">
+            {{ agent.name }}
+          </a>
+        {% empty %}
+          <p class="m-0 px-3 py-2 text-small text-muted">No agents yet.</p>
+        {% endfor %}
+      </c-components.common.dropdown>
+
+      {% if member_n or agent_n %}
+        {% qs_set member='' agent='' menu='' as clear_url %}
+        <a href="{{ clear_url }}"
+           hx-get="{{ clear_url }}"
+           hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+           hx-push-url="{{ clear_url }}" hx-indicator="#tasks-pane-indicator"
+           class="inline-flex h-[30px] items-center rounded-control px-2 text-small font-medium text-muted no-underline hover:bg-surface-subtle hover:text-ink">
+          Clear filters
+        </a>
+      {% endif %}
+    </div>
   </div>
 
-  <div class="flex items-center gap-2">
-    <c-components.common.segmented label="Period" value="{{ period }}" name="period"
-      :options="[{'value':'7','label':'7 days'},{'value':'30','label':'30 days'},{'value':'all','label':'All time'}]" />
-
-    <c-components.common.dropdown label="Member" value="All members" icon="users">
-      {% for member in members %}
-        <a href="{% qs_toggle 'member' member.user.pk %}" role="menuitem"
-           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
-          <c-primitives.icon name="{% if member.user.pk in selected_member_ids %}check{% endif %}" size="14" class="text-muted" />
-          {{ member.user.display_name }}
-        </a>
-      {% empty %}
-        <p class="m-0 px-3 py-2 text-small text-muted">No members yet.</p>
-      {% endfor %}
-    </c-components.common.dropdown>
-
-    <c-components.common.dropdown label="Agent" value="All agents" icon="bot">
-      {% for agent in agents %}
-        <a href="{% qs_toggle 'agent' agent.pk %}" role="menuitem"
-           class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap px-3 text-body no-underline hover:bg-surface-subtle text-text">
-          <c-primitives.icon name="{% if agent.pk in selected_agent_ids %}check{% endif %}" size="14" class="text-muted" />
-          {{ agent.name }}
-        </a>
-      {% empty %}
-        <p class="m-0 px-3 py-2 text-small text-muted">No agents yet.</p>
-      {% endfor %}
-    </c-components.common.dropdown>
-  </div>
-
-  <div class="flex items-center justify-end gap-2">
+  <div class="flex shrink-0 items-center gap-2">
     <c-primitives.icon-button name="search" label="Search tasks" />
     <c-primitives.button variant="primary" icon="plus"
                          hx-on:click="document.getElementById('new-task').showModal()">New task</c-primitives.button>
   </div>
 </div>
+{% endwith %}

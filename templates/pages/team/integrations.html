@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% comment %}
+Team Integrations — Enabled + Browse. Org enables/connects; this team narrows.
+{% endcomment %}
+
+{% block title %}Integrations{% endblock %}
+{% block body %}
+<c-layouts.app-shell>
+  <c-slot name="sidebar_rail">
+    <c-layouts.rail :workspace="request.org" :user="request.user" :teams="user_teams"
+                    active_team_slug="{{ team.slug }}" />
+  </c-slot>
+  <c-slot name="sidebar">
+    <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders"
+                       :loose_agents="sidebar_loose" active="integrations"
+                       :open_keys="open_keys" />
+  </c-slot>
+
+  <c-slot name="main">
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        <span class="flex items-center gap-2 text-small text-muted">
+          {{ team.name }}
+          <span aria-hidden="true" class="text-separator">›</span>
+          <span class="font-medium text-ink">Integrations</span>
+        </span>
+        <c-slot name="right">
+          {% if is_org_admin %}
+            <c-primitives.button variant="secondary" size="md" icon="building"
+                                 href="{% url 'org_integrations' %}">Manage for organization</c-primitives.button>
+          {% endif %}
+        </c-slot>
+      </c-layouts.topbar>
+
+      <div class="flex min-h-0 flex-1 flex-col">
+        <div class="flex items-center gap-3.5 px-6 pt-5">
+          <span class="flex size-11 items-center justify-center rounded-mark border border-accent-soft-border bg-accent-soft text-primary">
+            <c-primitives.icon name="plug" size="20" />
+          </span>
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Integrations</h1>
+              <c-primitives.pill tone="brand">{{ enabled_count }} available</c-primitives.pill>
+            </div>
+            <div class="text-small text-muted">
+              Apps {{ team.name }} may use. The organization enables them; this team chooses which tools are on.
+            </div>
+          </div>
+        </div>
+
+        {% if not can_manage %}
+          <div class="mx-6 mt-3.5 flex items-start gap-2.5 rounded-card border border-ivory-border bg-ivory px-4 py-3 text-body text-ink">
+            <c-primitives.icon name="sparkle" size="16" class="mt-0.5 shrink-0 text-primary" />
+            <span>
+              You can look, but only a team admin can turn tools on or ask for a new app.
+              {% if team_admins %}
+                Ask
+                {% for admin in team_admins %}
+                  <a href="mailto:{{ admin.user.email }}" class="font-semibold text-primary no-underline hover:underline">{{ admin.user.email }}</a>{% if not forloop.last %}{% if forloop.revcounter0 == 1 %} or {% else %}, {% endif %}{% endif %}
+                {% endfor %}.
+              {% else %}
+                Ask your team admin.
+              {% endif %}
+            </span>
+          </div>
+        {% endif %}
+
+        <div id="integrations-swap" class="flex min-h-0 flex-1">
+          {% include "partials/team/board.html" %}
+        </div>
+      </div>
+    </div>
+  </c-slot>
+</c-layouts.app-shell>
+{% endblock %}

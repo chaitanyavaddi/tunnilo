@@ -1,0 +1,43 @@
+<div class="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-5 scroll-thin">
+  <div class="flex flex-wrap items-center gap-2.5">
+    <div role="radiogroup" aria-label="View"
+         class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-subtle p-0.5">
+      {% for option in tab_options %}
+        <a role="radio" aria-checked="{% if option.value == tab %}true{% else %}false{% endif %}"
+           href="{{ integrations_url }}?tab={{ option.value }}"
+           hx-get="{{ integrations_url }}?tab={{ option.value }}&partial=board"
+           hx-target="#integrations-swap" hx-swap="innerHTML"
+           hx-push-url="{{ integrations_url }}?tab={{ option.value }}"
+           class="inline-flex h-[26px] cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-small no-underline
+                  {% if option.value == tab %}bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--color-border)]{% else %}bg-transparent text-muted hover:text-ink{% endif %}">
+          {{ option.label }}
+        </a>
+      {% endfor %}
+    </div>
+    <span class="flex-1"></span>
+    {% if tab == 'browse' %}
+      <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search {{ catalogue_total }} apps"
+             aria-label="Search apps"
+             class="h-8 w-65 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent"
+             hx-get="{{ integrations_url }}?tab=browse&partial=catalogue&category={{ request.GET.category }}"
+             hx-trigger="input changed delay:300ms, search"
+             hx-target="#catalogue" hx-include="this">
+    {% else %}
+      <input type="search" name="q" placeholder="Search apps and tools" aria-label="Search apps and tools"
+             class="h-8 w-55 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent">
+    {% endif %}
+  </div>
+
+  {% if tab == 'browse' %}
+    {% include "partials/team/browse.html" %}
+  {% else %}
+    {% include "partials/team/connected.html" %}
+  {% endif %}
+</div>
+
+{% if tab != 'browse' and selected %}
+  <aside id="integration-pane" aria-label="{{ selected.name }} settings"
+         class="flex w-(--pane-w-integration) shrink-0 flex-col border-l border-border bg-surface">
+    {% include "partials/team/pane.html" %}
+  </aside>
+{% endif %}

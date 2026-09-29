@@ -1,4 +1,4 @@
-<c-vars :node="None" :nested="False" active_slug="" />
+<c-vars :node="None" :nested="False" active_id="" />
 {% comment %}
 An agent row. 28px when nested under a folder (indented to 35px so the mark
 lines up under the folder's label), 30px when loose.
@@ -9,18 +9,24 @@ and does not need saying (DECISIONS section 5).
 Selected-ness is worked out here rather than passed in, because cotton's
 `:attr` evaluates a Python expression and a Django filter in one is silently
 dropped — which is exactly how the selected row lost its highlight once.
+
+Clicks go through `tunnelOpenSidebarAgent`: when `#main-swap` is mounted it
+htmx-swaps the main section and pushes the URL so open folders stay put; on
+pages without the swap region the browser navigates normally.
 {% endcomment %}
-{% with active=node.slug|is_current:active_slug %}
-<a href="{{ node.url }}" {% if active %}aria-current="page"{% endif %}
+{% with active=node.slug|is_current:active_id %}
+<a href="{{ node.url }}" data-sidebar-agent
+   {% if active %}aria-current="page"{% endif %}
+   hx-on:click="window.tunnelOpenSidebarAgent(this, event)"
    {% if node.draggable %}
      draggable="true"
-     hx-on:dragstart="event.dataTransfer.setData('text/agent-slug', '{{ node.slug }}'); event.dataTransfer.effectAllowed = 'move'"
+     hx-on:dragstart="event.dataTransfer.setData('text/agent-id', '{{ node.slug }}'); event.dataTransfer.effectAllowed = 'move'"
    {% endif %}
    class="flex items-center gap-2 rounded-field text-body no-underline
           {% if nested %}h-7 py-0 pl-[35px] pr-2.5{% else %}h-(--nav-row-h) gap-2.5 px-2.5{% endif %}
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
   <c-primitives.agent-mark size="18" tone="{% if node.badge %}draft{% else %}live{% endif %}" />
-  <span class="min-w-0 flex-1 truncate">{{ node.label }}</span>
+  <span class="min-w-0 flex-1 truncate" data-agent-label>{{ node.label }}</span>
   {% if node.badge %}<span class="shrink-0 text-label font-normal text-muted">{{ node.badge }}</span>{% endif %}
 </a>
 {% endwith %}

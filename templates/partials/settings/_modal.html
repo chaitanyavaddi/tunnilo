@@ -1,0 +1,10 @@
+{% comment %}
+Settings dialog shell. Native <dialog> sized to the artboard (~980×640) —
+not the small common modal. Included once from the rail via settings_modal.
+{% endcomment %}
+<dialog id="settings-modal" aria-label="Settings"
+        class="m-auto h-[min(640px,calc(100vh-32px))] w-[min(980px,calc(100vw-32px))] overflow-hidden rounded-panel border-0 bg-surface p-0 text-text shadow-xl backdrop:bg-ink/40">
+  <div id="settings-body" class="flex h-full min-h-0">
+    {% include "partials/settings/_body.html" %}
+  </div>
+</dialog>

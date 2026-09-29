@@ -1,0 +1,28 @@
+{% if not team %}
+  <p class="m-0 text-small text-muted">Join a team to edit its general settings.</p>
+{% else %}
+<form method="post"
+      action="{% url 'teams:edit' team.slug %}"
+      class="flex max-w-md flex-col gap-4"
+      hx-post="{% url 'teams:edit' team.slug %}"
+      hx-target="#settings-pane"
+      hx-swap="innerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="settings_section" value="general" />
+
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Team name</span>
+    <c-primitives.input name="name" value="{{ team.name }}" soft="" />
+  </label>
+
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Description</span>
+    <c-primitives.textarea name="bio" rows="4" soft="" value="{{ team.bio }}"
+      placeholder="One or two lines. What this team is for." />
+  </label>
+
+  <div>
+    <c-primitives.button variant="primary" type="submit" size="sm">Save</c-primitives.button>
+  </div>
+</form>
+{% endif %}

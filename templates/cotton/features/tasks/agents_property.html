@@ -14,9 +14,7 @@ whole set to TaskAgentsUpdateView, which replaces the roster in one call.
     <button type="button" aria-haspopup="listbox" aria-expanded="false"
             class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted"
             hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
-      <span class="min-w-0 truncate">
-        {% for agent in task.assigned_agents %}{{ agent.name }}{% if not forloop.last %}, {% endif %}{% empty %}{{ task.assignee_label }}{% endfor %}
-      </span>
+      <span class="min-w-0 truncate">{{ task.assignee_label }}</span>
       <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
     </button>
     <form method="post" action="{% url 'tasks:update_agents' task.ref %}"
@@ -27,7 +25,7 @@ whole set to TaskAgentsUpdateView, which replaces the roster in one call.
           <input type="checkbox" name="agents" value="{{ agent.pk }}"
                  {% if agent in task.assigned_agents %}checked{% endif %}
                  onchange="this.form.requestSubmit()"
-                 class="size-3.5 shrink-0 rounded-sm border-border text-primary">
+                 class="size-3.5 shrink-0 rounded-sm border-border accent-primary">
           <span class="truncate">{{ agent.name }}</span>
         </label>
       {% empty %}

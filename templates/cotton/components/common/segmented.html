@@ -1,21 +1,51 @@
-<c-vars label="" :options="[]" value="" name="" class="" />
+{% load ui %}
+<c-vars label="" :options="[]" value="" name="" class="" target="" select="" indicator="" clear_menu="False" />
 {% comment %}
-7 days / 30 days / All time. A radiogroup rather than three buttons, so arrow
-keys move between them and a screen reader announces one control with three
-states instead of three unrelated controls.
+7 days / 30 days / All time — also Connected / Browse on Integrations.
 
-The group sits on `surface-subtle` — the sidebar's own tint, per the board —
-with the selected option punched out in white and ringed with a 1px border
-(a `shadow` rather than a real border, so it doesn't add to the box size).
+A radiogroup of real links rather than buttons with onclick. Assigning a
+URL object to `location.href` is a no-op in some WebViews, which is why the
+Integrations tabs looked clickable and never switched. `qs_replace` keeps
+the rest of the query string (period filters, open folders, …) intact.
+
+When `target` is set the links navigate with htmx (select/swap the named
+region, push the URL) instead of a full browser reload — Tasks uses this so
+the right pane can show a loading indicator while the board redraws.
+`hx-push-url` gets the real URL, not the string "true": a bare true was
+being pushed as a relative path (`/tasks/true/`).
+
+`clear_menu` drops `?menu=` so changing period does not leave a filter
+dropdown stuck open from a prior multi-select.
 {% endcomment %}
 <div role="radiogroup" aria-label="{{ label }}"
-     class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-subtle p-0.5 {{ class }}" {{ attrs }}>
+     class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-subtle p-0.5 {{ class }}">
   {% for option in options %}
-    <button type="button" role="radio" aria-checked="{{ option.value|eq:value|yesno:'true,false' }}"
-            {% if name %}name="{{ name }}" value="{{ option.value }}"
-            onclick="const u = new URL(location); u.searchParams.set('{{ name }}', '{{ option.value }}'); location.href = u;"{% endif %}
-            class="h-[26px] rounded-[6px] border-0 px-2.5 text-small
-                   aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-ink aria-checked:shadow-[0_0_0_1px_var(--color-border)]
-                   [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink">{{ option.label }}</button>
+    {% if name %}
+      {% if clear_menu %}
+        {% qs_replace name option.value menu='' as option_url %}
+      {% else %}
+        {% qs_replace name option.value as option_url %}
+      {% endif %}
+      <a role="radio" aria-checked="{{ option.value|eq:value|yesno:'true,false' }}"
+         href="{{ option_url }}"
+         {% if target %}
+           hx-get="{{ option_url }}"
+           hx-target="{{ target }}"
+           hx-select="{{ select|default:target }}"
+           hx-swap="outerHTML"
+           hx-push-url="{{ option_url }}"
+           {% if indicator %}hx-indicator="{{ indicator }}"{% endif %}
+         {% endif %}
+         class="inline-flex h-[26px] cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-small no-underline
+                aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-ink aria-checked:shadow-[0_0_0_1px_var(--color-border)]
+                [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink"
+         {{ attrs }}>{{ option.label }}</a>
+    {% else %}
+      <a role="radio" aria-checked="{{ option.value|eq:value|yesno:'true,false' }}"
+         class="inline-flex h-[26px] cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-small no-underline
+                aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-ink aria-checked:shadow-[0_0_0_1px_var(--color-border)]
+                [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink"
+         {{ attrs }}>{{ option.label }}</a>
+    {% endif %}
   {% endfor %}
 </div>

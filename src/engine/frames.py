@@ -20,6 +20,8 @@ class FrameKind:
     TOOL   = 'tool'        # the agent called a tool
     DONE   = 'done'        # finished; `text` is the complete reply
     ERROR  = 'error'       # failed; `text` is the reason, fit to show a user
+    # Keep the SSE connection alive during long tool/LLM gaps (no UI change).
+    HEARTBEAT = 'heartbeat'
 
     # Run lifecycle. Emitted around a kickoff so a caller can record that work
     # started and finished without inferring it from the absence of frames —
@@ -29,14 +31,13 @@ class FrameKind:
     AGENT_STARTED  = 'agent_started'
     AGENT_FINISHED = 'agent_finished'
 
-    # One agent's own step inside a crew run — what it was thinking, and what
-    # it delegated or called. Several agents working produce dozens of these,
-    # so they are shown behind a disclosure rather than as conversation, and
-    # deliberately never become events.
+    # Internals from the adapter (CrewAI event bus): reasoning plan, model
+    # thinking chunks, tool results. Chat streams these into the step list;
+    # multi-agent crew runs also use them for the activity disclosure.
     THOUGHT = 'thought'
 
     LIFECYCLE = (CREW_STARTED, CREW_FINISHED, AGENT_STARTED, AGENT_FINISHED)
-    ALL = (STATUS, TEXT, TOOL, DONE, ERROR, THOUGHT, *LIFECYCLE)
+    ALL = (STATUS, TEXT, TOOL, DONE, ERROR, HEARTBEAT, THOUGHT, *LIFECYCLE)
     TERMINAL = (DONE, ERROR)
 
 

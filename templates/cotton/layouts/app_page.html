@@ -1,4 +1,4 @@
-<c-vars active="" title="" :crumbs="[]" active_agent_slug="" />
+<c-vars active="" title="" :crumbs="[]" active_agent_id="" />
 {% comment %}
 The whole shell for a page that needs nothing unusual: rail, sidebar, topbar,
 and a scrolling content column.
@@ -20,23 +20,29 @@ instead; see pages/agents/detail.html.
   <c-slot name="sidebar">
     <c-layouts.sidebar :team="current_team_obj" :teams="user_teams" :folders="sidebar_folders"
                        :loose_agents="sidebar_loose" active="{{ active }}"
-                       active_agent_slug="{{ active_agent_slug }}" :open_keys="open_keys" />
+                       active_agent_id="{{ active_agent_id }}" :open_keys="open_keys" />
   </c-slot>
 
   <c-slot name="main">
-    <c-layouts.topbar>
-      {% if crumbs %}
-        <c-components.common.breadcrumb :crumbs="crumbs" />
-      {% else %}
-        <span class="flex items-center gap-2 text-small text-muted">
-          {{ current_team_obj.name|default:"No team" }}
-          <span aria-hidden="true" class="text-separator">›</span>
-          <span class="font-medium text-ink">{{ title }}</span>
-        </span>
-      {% endif %}
-      <c-slot name="right">{{ actions }}</c-slot>
-    </c-layouts.topbar>
+    {% comment %}
+    `#main-swap` lets sidebar destinations soft-nav without redrawing the
+    sidebar (open folders stay put).
+    {% endcomment %}
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        {% if crumbs %}
+          <c-components.common.breadcrumb :crumbs="crumbs" />
+        {% else %}
+          <span class="flex items-center gap-2 text-small text-muted">
+            {{ current_team_obj.name|default:"No team" }}
+            <span aria-hidden="true" class="text-separator">›</span>
+            <span class="font-medium text-ink">{{ title }}</span>
+          </span>
+        {% endif %}
+        <c-slot name="right">{{ actions }}</c-slot>
+      </c-layouts.topbar>
 
-    <c-layouts.page-content>{{ slot }}</c-layouts.page-content>
+      <c-layouts.page-content>{{ slot }}</c-layouts.page-content>
+    </div>
   </c-slot>
 </c-layouts.app-shell>

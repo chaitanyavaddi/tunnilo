@@ -10,7 +10,10 @@ instead, so a screen reader still gets a grid.
 `cols` is the grid-template-columns from the board, e.g.
 "minmax(0, 1fr) 90px 100px 32px" on the Operations card. The head and every
 row inherit it from here, so a column cannot drift between them.
+
+`min-h-full` lets an empty state fill a filling card and sit in the middle;
+when there are rows the table still grows with them and the card body scrolls.
 {% endcomment %}
-<div role="table" class="flex min-h-0 flex-col {{ class }}" style="--cols: {{ cols }}" {{ attrs }}>
+<div role="table" class="flex min-h-full flex-col {{ class }}" style="--cols: {{ cols }}" {{ attrs }}>
   {{ slot }}
 </div>

@@ -1,0 +1,89 @@
+{% load humanize %}
+{% if not team %}
+  <p class="m-0 text-small text-muted">Join a team to manage its members.</p>
+{% else %}
+<section class="overflow-hidden rounded-card border border-border">
+  <div class="grid h-[34px] grid-cols-[minmax(0,1.6fr)_150px_110px_96px_28px] items-center gap-3 bg-surface-subtle px-4 text-[11px] font-medium tracking-[0.06em] text-muted">
+    <span>PERSON</span>
+    <span>ROLE IN TEAM</span>
+    <span>AGENTS OWNED</span>
+    <span>LAST ACTIVE</span>
+    <span></span>
+  </div>
+
+  {% for row in member_rows %}
+  <div class="grid h-[52px] grid-cols-[minmax(0,1.6fr)_150px_110px_96px_28px] items-center gap-3 border-t border-border px-4 text-body">
+    <span class="flex min-w-0 items-center gap-3">
+      <c-primitives.avatar name="{{ row.user.display_name }}" src="{{ row.user.avatar_url }}" size="md" />
+      <span class="flex min-w-0 flex-col">
+        <span class="truncate font-semibold text-ink">
+          {{ row.user.display_name }}
+          {% if row.is_you %}<span class="font-normal text-muted">(you)</span>{% endif %}
+        </span>
+        <span class="truncate text-small text-muted">{{ row.user.email }}</span>
+      </span>
+    </span>
+
+    {% if can_manage_team %}
+    <form method="post"
+          action="{% url 'teams:member_role' team.slug row.user.pk %}"
+          hx-post="{% url 'teams:member_role' team.slug row.user.pk %}"
+          hx-target="#settings-pane"
+          hx-swap="innerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="settings_section" value="members" />
+      <select name="role" aria-label="Role for {{ row.user.display_name }}"
+              class="box-border flex h-7 w-[136px] cursor-pointer items-center justify-between rounded-control border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0"
+              hx-on:change="this.form.requestSubmit()">
+        <option value="admin" {% if row.membership.role == 'admin' %}selected{% endif %}>Team admin</option>
+        <option value="member" {% if row.membership.role == 'member' %}selected{% endif %}>Member</option>
+      </select>
+    </form>
+    {% else %}
+      <span class="text-small text-ink">{{ row.membership.get_role_display }}</span>
+    {% endif %}
+
+    <span class="text-text">{{ row.agents_owned }}</span>
+    <span class="text-small text-muted">
+      {% if row.last_label %}{{ row.last_label }}
+      {% elif row.last_login %}{{ row.last_login|naturaltime }}
+      {% else %}—{% endif %}
+    </span>
+
+    {% if can_manage_team and not row.is_you %}
+    <div class="relative" data-open="false"
+         hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'">
+      <c-primitives.icon-button name="dots-vertical" label="More actions" variant="ghost" size="sm"
+                                hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'" />
+      <div role="menu"
+           class="absolute right-0 top-full z-20 mt-1 hidden min-w-[140px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+        <form method="post"
+              action="{% url 'teams:member_remove' team.slug row.user.pk %}"
+              hx-post="{% url 'teams:member_remove' team.slug row.user.pk %}"
+              hx-target="#settings-pane"
+              hx-swap="innerHTML"
+              hx-confirm="Remove {{ row.user.display_name }} from {{ team.name }}?">
+          {% csrf_token %}
+          <input type="hidden" name="settings_section" value="members" />
+          <button type="submit" role="menuitem"
+                  class="flex h-8 w-full cursor-pointer items-center border-0 bg-transparent px-3 text-left text-body text-danger hover:bg-surface-subtle">
+            Remove
+          </button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+      <span></span>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="border-t border-border px-4 py-6 text-small text-muted">Nobody on this team yet.</div>
+  {% endfor %}
+</section>
+
+<div class="mt-3.5 rounded-card bg-surface-subtle px-3.5 py-3 text-small leading-[18px] text-muted">
+  <b class="font-semibold text-ink">Team admins</b> edit agents, tools and approvals for this team.
+  <b class="font-semibold text-ink">Members</b> use agents and hand them work.
+  Who can join {{ org.name }} is managed by org admins.
+</div>
+{% endif %}

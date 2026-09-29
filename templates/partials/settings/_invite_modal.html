@@ -1,0 +1,50 @@
+{% comment %}
+Add an existing org member to the current team. Real email invites are out of
+scope — org membership is the prerequisite.
+{% endcomment %}
+<dialog id="settings-invite" aria-labelledby="settings-invite-title"
+        class="m-auto w-[420px] max-w-[calc(100vw-32px)] rounded-panel border border-border bg-surface p-0 text-text backdrop:bg-ink/25">
+  <div class="flex h-12 items-center justify-between border-b border-border pl-5 pr-3">
+    <h2 id="settings-invite-title" class="m-0 text-heading font-semibold text-ink">Invite to team</h2>
+    <c-primitives.icon-button name="x" label="Close" variant="ghost" size="sm"
+                              hx-on:click="this.closest('dialog').close()" />
+  </div>
+  <form method="post"
+        action="{% url 'teams:member_add' team.slug %}"
+        class="flex flex-col gap-4 px-5 py-4"
+        hx-post="{% url 'teams:member_add' team.slug %}"
+        hx-target="#settings-pane"
+        hx-swap="innerHTML"
+        hx-on::after-request="if (event.detail.successful) this.closest('dialog').close()">
+    {% csrf_token %}
+    <input type="hidden" name="settings_section" value="members" />
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Person</span>
+      <select name="user_id" required
+              class="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-ink outline-0">
+        <option value="">Select an org member…</option>
+        {% for om in available_members %}
+          <option value="{{ om.user_id }}">{{ om.user.display_name }} · {{ om.user.email }}</option>
+        {% empty %}
+          <option value="" disabled>Everyone in the org is already on this team</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Role</span>
+      <select name="role"
+              class="h-9 w-full rounded-control border border-border bg-surface px-3 text-body text-ink outline-0">
+        <option value="member">Member</option>
+        <option value="admin">Team admin</option>
+      </select>
+    </label>
+
+    <div class="flex justify-end gap-2">
+      <c-primitives.button type="button"
+                           hx-on:click="document.getElementById('settings-invite').close()">Cancel</c-primitives.button>
+      <c-primitives.button variant="primary" type="submit">Add to team</c-primitives.button>
+    </div>
+  </form>
+</dialog>

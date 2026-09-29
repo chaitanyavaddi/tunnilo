@@ -1,0 +1,80 @@
+{% comment %}
+New team — opened from the rail's dashed +, the team switcher, and the org
+Teams screens. Name and description up front; members are email + role pairs
+so the creator can invite org members in the same step.
+
+The creator is always the first pair, locked to Team admin: a team needs at
+least one admin, and making the person who pressed Create that admin is the
+only default that does not leave the team ownerless.
+{% endcomment %}
+<c-components.common.modal id="new-team" title="New team" width="560">
+  <form method="post" action="{% url 'teams:create' %}" class="flex flex-col gap-4"
+        data-member-list>
+    {% csrf_token %}
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Team name</span>
+      <c-primitives.input name="name" placeholder="Content Team" soft="" autofocus="" />
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Description</span>
+      <c-primitives.textarea name="bio" rows="3" soft=""
+        placeholder="One or two lines. What this team is for." />
+    </label>
+
+    <div class="flex flex-col gap-2">
+      <span class="text-small font-medium text-ink">Members</span>
+      <div class="flex flex-col gap-2" data-member-rows>
+        {# Creator — locked Team admin. #}
+        <div class="flex items-center gap-1.5" data-member-row data-locked="true">
+          <span class="min-w-0 flex-1">
+            <c-primitives.input name="member_email" type="email" value="{{ request.user.email }}"
+                                placeholder="Email" label="Email" soft="" :readonly="True" />
+          </span>
+          {# Visible control is inert; the hidden input is what submits. #}
+          <select aria-label="Role" disabled
+                  class="h-9 w-[158px] shrink-0 cursor-not-allowed rounded-control border border-border bg-surface-subtle px-2.5 text-body text-ink opacity-60 outline-0">
+            <option value="admin" selected>Team admin</option>
+            <option value="member">Team member</option>
+          </select>
+          <input type="hidden" name="member_role" value="admin">
+          <span class="inline-flex size-6 shrink-0" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <button type="button"
+              class="inline-flex h-8 w-fit cursor-pointer items-center gap-1.5 rounded-control border-0 bg-transparent px-1 text-small font-medium text-primary hover:text-primary-hover"
+              hx-on:click="window.tunnelAddTeamMemberRow(this.closest('form'))">
+        <c-primitives.icon name="plus" size="14" />
+        Add member
+      </button>
+    </div>
+  </form>
+
+  <template id="new-team-member-row">
+    <div class="flex items-center gap-1.5" data-member-row>
+      <input type="email" name="member_email" placeholder="Email" aria-label="Email"
+             class="h-9 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 font-sans text-body text-ink outline-0 placeholder:text-faint">
+      <select name="member_role" aria-label="Role"
+              class="h-9 w-[158px] shrink-0 cursor-pointer rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0">
+        <option value="member" selected>Team member</option>
+        <option value="admin">Team admin</option>
+      </select>
+      <button type="button" aria-label="Remove member"
+              class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent text-muted hover:bg-surface-muted hover:text-ink"
+              onclick="this.closest('[data-member-row]').remove()">
+        <svg viewBox="0 0 20 20" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M5 5l10 10M15 5L5 15" />
+        </svg>
+      </button>
+    </div>
+  </template>
+
+  <c-slot name="footer">
+    <span class="flex-1"></span>
+    <c-primitives.button hx-on:click="document.getElementById('new-team').close()">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.querySelector('#new-team form').requestSubmit()">Create team</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>

@@ -17,7 +17,7 @@ from events.commands import EventService
 from orgs.models import OrgMember
 from orgs.rules import is_org_admin
 from teams.models import Team, TeamMember
-from tools.integrations import BROWSE_CATEGORIES, IntegrationService
+from integrations.service import IntegrationService
 from tools.models import AccessRequest, Approval, Integration, IntegrationTool
 from utils.view_helper import htmx, redirect_to
 
@@ -59,33 +59,40 @@ class OrgConsoleView(OrgMemberRequiredMixin, View):
         }
 
 
+def _teams_for_org(org):
+    """Teams with the columns the org console tables show.
+
+    One pass for memberships so the overview and the Teams page share the
+    same enrichment without an N+1 per row.
+    """
+    teams = list(
+        Team.objects.filter(org=org)
+        .annotate(
+            member_count=Count('members', distinct=True),
+            agent_count=Count('agents', distinct=True),
+            live_count=Count('agents', filter=Q(agents__status=Agent.Status.LIVE), distinct=True),
+        )
+        .order_by('name')
+    )
+    by_team = {}
+    for member in (TeamMember.objects.filter(team__org=org)
+                   .select_related('user', 'team').order_by('-role', 'user__name')):
+        by_team.setdefault(member.team_id, []).append(member)
+    for team in teams:
+        roster = by_team.get(team.pk, [])
+        admin = next((m for m in roster if m.role == TeamMember.Role.ADMIN), None)
+        team.admin_name = admin.user.display_name if admin else '—'
+        team.avatars = [m.user for m in roster[:3]]
+        team.run_count = ChatRun.objects.filter(agent__team=team).count()
+    return teams
+
+
 class OverviewView(OrgConsoleView):
     active, title = 'overview', 'Overview'
 
     def get(self, request):
         org = request.org
-
-        teams = list(
-            Team.objects.filter(org=org)
-            .annotate(
-                member_count=Count('members', distinct=True),
-                agent_count=Count('agents', distinct=True),
-                live_count=Count('agents', filter=Q(agents__status=Agent.Status.LIVE), distinct=True),
-            )
-            .order_by('name')
-        )
-        # The admin's name and the member avatars, one query for all teams
-        # rather than one per row.
-        by_team = {}
-        for member in (TeamMember.objects.filter(team__org=org)
-                       .select_related('user', 'team').order_by('-role', 'user__name')):
-            by_team.setdefault(member.team_id, []).append(member)
-        for team in teams:
-            roster = by_team.get(team.pk, [])
-            admin = next((m for m in roster if m.role == TeamMember.Role.ADMIN), None)
-            team.admin_name = admin.user.display_name if admin else '—'
-            team.avatars = [m.user for m in roster[:3]]
-            team.run_count = ChatRun.objects.filter(agent__team=team).count()
+        teams = _teams_for_org(org)
 
         integrations = list(IntegrationService.for_org(org))
         enabled_tools = IntegrationTool.objects.filter(
@@ -132,6 +139,20 @@ class OverviewView(OrgConsoleView):
                 'href': '/org/approvals/',
             })
         return rows
+
+
+class TeamsView(OrgConsoleView):
+    """The org-level teams list — stays in the org console shell.
+
+    `/teams/` used to render this inside the team app shell, which lit a rail
+    team and swapped the sidebar to Home/Tasks. The sidebar's Teams item has
+    to stay at the org level; this is that page.
+    """
+    active, title = 'teams', 'Teams'
+
+    def get(self, request):
+        return render(request, 'pages/org/teams.html', self.context(
+            request, teams=_teams_for_org(request.org)))
 
 
 class MembersView(OrgConsoleView):

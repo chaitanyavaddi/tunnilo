@@ -1,0 +1,6 @@
+{% comment %}
+Plan / thinking step on the same rail as tool calls. `detail_id` lets later
+thinking chunks SSE-append into the open <pre>.
+{% endcomment %}
+<c-components.chat.tool-call name="{{ label }}" status="{{ status|default:'in-progress' }}"
+                             detail_id="{{ detail_id|default:'' }}">{{ detail }}</c-components.chat.tool-call>

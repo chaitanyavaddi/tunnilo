@@ -29,7 +29,7 @@ its value came from — "Approval: Team admin · set by organization".
 
 ## Approval ladder
 
-`none < agent_owner < team_admin < org_admin`, compared by ordinal so "strictest
+`none < team_member < team_admin < org_admin`, compared by ordinal so "strictest
 wins" is a `max()`. A named approver is a separate optional FK on top of a
 level; it does not sit in the ladder, because "Priya" is not stricter or looser
 than "Dana" — it is the same rung with a name on it.
@@ -43,7 +43,7 @@ hand:
 | `readOnlyHint` | Read | none |
 | `destructiveHint` | Irreversible | org_admin |
 | (slug matches send/reply/post/publish/share/invite/pay) | External | team_admin |
-| otherwise | Write | agent_owner |
+| otherwise | Write | team_member |
 
 `openWorldHint` is on ~80% of tools and carries no signal, so it is ignored.
 External cannot be derived from the tags — nothing distinguishes
@@ -53,11 +53,15 @@ misfiled tool and the correction sticks.
 
 ## Connection mode
 
-- **Shared** — one org account, e.g. the support inbox. One `Integration.connected_account_id`.
+Default is **personal**. Configure on the org Integration Connection pane.
+
 - **Personal** — each person connects their own. A `PersonalConnection` row per
   user, and "6 of 8 connected" on the detail pane. With Run as requester the
   agent acts with the requester's own access; if they have not connected, the
-  agent asks them to first.
+  agent asks them to first. One connection is valid across every team that
+  has the app available.
+- **Shared** — one org account, e.g. the support inbox. One
+  `Integration.connected_account_id`.
 
 ## The Composio API
 

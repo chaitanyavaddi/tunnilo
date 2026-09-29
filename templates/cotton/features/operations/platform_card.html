@@ -1,0 +1,45 @@
+<c-vars :row="None" :operation="None" />
+{% comment %}
+One connected team app on the operation Tools tab.
+
+Minimal header: logo, name, count, plus → searchable dropdown for that
+platform. Selected tools list underneath so the author can see what to
+reference while writing instructions.
+{% endcomment %}
+{% with integration=row.integration %}
+<div class="flex flex-col overflow-hidden rounded-card border border-border bg-surface"
+     data-open="false" data-add-tools
+     hx-on:focusout="const root = this; setTimeout(() => { if (!root.contains(document.activeElement)) root.dataset.open = 'false'; }, 0)"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+
+  <div class="flex items-center gap-2.5 px-3 py-2.5">
+    <c-features.org.app-logo :integration="integration" size="28" />
+    <span class="flex min-w-0 flex-1 flex-col">
+      <span class="truncate text-body font-medium text-ink">{{ integration.name }}</span>
+      <span class="truncate text-small text-muted">
+        {% if row.selected_count %}{{ row.selected_count }} of {{ row.enabled_tools }} added{% else %}{{ row.enabled_tools }} tool{{ row.enabled_tools|pluralize }} available{% endif %}
+      </span>
+    </span>
+    <c-primitives.button variant="secondary" size="sm" icon="plus"
+                         aria-label="Add {{ integration.name }} tools" aria-haspopup="listbox"
+                         hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'; if (w.dataset.open === 'true') { const q = w.querySelector('[data-tools-search]'); if (q) q.focus(); window.tunnelUpdateAddToolsCount(w); }">
+      Add tools
+    </c-primitives.button>
+  </div>
+
+  {% include "partials/operations/_platform_tools_dropdown.html" with row=row operation=operation %}
+
+  {% if row.selected_count %}
+    <ul class="m-0 flex list-none flex-col gap-0.5 border-t border-border bg-surface-subtle px-3 py-2">
+      {% for action in row.actions %}
+        {% if action.selected %}
+          <li class="flex items-center gap-2 py-0.5">
+            <span class="min-w-0 flex-1 truncate text-small text-ink">{{ action.tool.name }}</span>
+            <span class="shrink-0 text-label text-muted">{{ action.grant.approval_label }}</span>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endwith %}

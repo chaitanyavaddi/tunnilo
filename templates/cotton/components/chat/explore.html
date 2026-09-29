@@ -1,0 +1,19 @@
+<c-vars :thoughts="0" :tools="0" :done="False" label_id="" steps_id="" />
+{% comment %}
+Collapsed trail for a reply. Closed = one live line
+("Exploring · 2 thoughts · 1 tool"); open = the Amazon Q step rail.
+SSE only ever swaps the label text and appends into the steps list —
+never the <details> itself — so opening/closing mid-stream is safe.
+{% endcomment %}
+{% with t=thoughts|default:0|add:0 u=tools|default:0|add:0 %}
+<details class="chat-explore" data-chat-explore {{ attrs }}>
+  <summary class="chat-explore__summary">
+    <span class="chat-explore__label"{% if label_id %} id="{{ label_id }}"{% endif %} data-explore-label>{% if done %}Explored{% else %}Exploring{% endif %}{% if t or u %} · {% if t %}{{ t }} thought{% if t != 1 %}s{% endif %}{% endif %}{% if t and u %} · {% endif %}{% if u %}{{ u }} tool{% if u != 1 %}s{% endif %}{% endif %}{% else %}…{% endif %}</span>
+    {# Closed = › ; open rotates 90° to point down. #}
+    <svg viewBox="0 0 20 20" width="12" height="12" fill="none" aria-hidden="true"
+         stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+         class="chat-explore__chevron"><path d="M8 6l4 4-4 4"/></svg>
+  </summary>
+  <div class="chat-tool-steps" data-tool-steps{% if steps_id %} id="{{ steps_id }}"{% endif %}>{{ slot }}</div>
+</details>
+{% endwith %}

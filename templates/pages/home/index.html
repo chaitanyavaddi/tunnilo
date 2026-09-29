@@ -13,23 +13,25 @@
   </c-slot>
 
   <c-slot name="main">
-    <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="crumbs" />
-      <c-slot name="right">
-        <c-components.common.search-field placeholder="Search tasks, agents" width="240" shortcut="⌘K" />
-        <c-primitives.divider orientation="vertical" />
-        <c-primitives.button variant="primary" icon="plus" href="{% url 'tasks:board' %}">New task</c-primitives.button>
-      </c-slot>
-    </c-layouts.topbar>
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        <c-components.common.breadcrumb :crumbs="crumbs" />
+        <c-slot name="right">
+          <c-components.common.search-field placeholder="Search tasks, agents" width="240" shortcut="⌘K" />
+          <c-primitives.divider orientation="vertical" />
+          <c-primitives.button variant="primary" icon="plus" href="{% url 'tasks:board' %}">New task</c-primitives.button>
+        </c-slot>
+      </c-layouts.topbar>
 
-    <div class="flex min-h-0 flex-1 justify-center overflow-y-auto scroll-thin">
-      <div class="flex w-full max-w-[980px] flex-col gap-4 px-7 py-6">
-        <c-features.home.brief-card :brief="brief" />
-        <c-features.home.next-up-card :items="waiting" />
+      <div class="flex min-h-0 flex-1 justify-center overflow-y-auto scroll-thin">
+        <div class="flex w-full max-w-[980px] flex-col gap-4 px-7 py-6">
+          <c-features.home.brief-card :brief="brief" />
+          <c-features.home.next-up-card :items="waiting" />
 
-        <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)">
-          <c-features.home.agents-card :agents="agents" />
-          <c-features.home.lately-card :events="events" />
+          <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)">
+            <c-features.home.agents-card :agents="agents" />
+            <c-features.home.lately-card :events="events" />
+          </div>
         </div>
       </div>
     </div>

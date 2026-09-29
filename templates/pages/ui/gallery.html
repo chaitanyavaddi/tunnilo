@@ -231,9 +231,17 @@ against the boards, and this is where a reviewer looks when a row is 2px off.
         <c-components.chat.message author="Setup helper" time="9:04 AM" operation="Write a runbook" :is_agent="True">
           Here is the runbook. I checked it against the current compose file.
           <c-slot name="extras">
-            <c-components.chat.tool-call name="Read repository" status="done" summary="4 files">
-              docker-compose.yml, Dockerfile, .env.example, README.md
-            </c-components.chat.tool-call>
+            <c-components.chat.explore :thoughts="0" :tools="3" :done="True">
+              <c-components.chat.tool-call name="read_repository" status="done">
+                docker-compose.yml, Dockerfile, .env.example, README.md
+              </c-components.chat.tool-call>
+              <c-components.chat.tool-call name="slack_find_users" status="done">
+                {"exact_match": true, "email": "dana@example.com"}
+              </c-components.chat.tool-call>
+              <c-components.chat.tool-call name="slack_send_message" status="in-progress">
+                {"channel": "D0123", "text": "Hello"}
+              </c-components.chat.tool-call>
+            </c-components.chat.explore>
           </c-slot>
         </c-components.chat.message>
         <c-components.chat.composer placeholder="Reply"

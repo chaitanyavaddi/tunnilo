@@ -23,6 +23,12 @@
 
   var SAFE = /^(GET|HEAD|OPTIONS|TRACE)$/i;
 
+  /* Chat SSE turns (Slack pagination, etc.) routinely exceed the 60s default.
+   * Per-form hx-request timeout also applies; this covers every other stream. */
+  if (window.htmx && window.htmx.config) {
+    window.htmx.config.defaultTimeout = 180000;
+  }
+
   function csrfToken() {
     var match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]*)/);
     return match ? decodeURIComponent(match[1]) : '';
@@ -186,6 +192,56 @@
   });
   pinChatLogs();
 
+  /* Chat tool steps: when a new in-progress step is appended, the previous
+   * ones flip to a green check — Amazon Q–style progress rather than a stack
+   * of forever-spinning cards. The final message re-render already ships
+   * every step as done; this only covers the live stream. */
+  var TOOL_STEP_CHECK =
+    '<svg class="chat-tool-step__icon chat-tool-step__icon--check" viewBox="0 0 16 16" width="14" height="14" fill="none">' +
+      '<circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4"/>' +
+      '<path d="M4.75 8.15l2.1 2.1 4.4-4.5" stroke="currentColor" stroke-width="1.5" ' +
+             'stroke-linecap="round" stroke-linejoin="round"/>' +
+    '</svg>';
+
+  function markPriorToolStepsDone(root) {
+    var lists = root.querySelectorAll
+      ? root.querySelectorAll('[data-tool-steps]')
+      : [];
+    if (root.matches && root.matches('[data-tool-steps]')) {
+      lists = [root];
+    }
+    lists.forEach(function (list) {
+      var steps = list.querySelectorAll('[data-tool-step]');
+      if (steps.length < 2) return;
+      for (var i = 0; i < steps.length - 1; i += 1) {
+        var step = steps[i];
+        if (step.dataset.status !== 'in-progress') continue;
+        step.dataset.status = 'done';
+        var icon = step.querySelector('[data-tool-step-icon]');
+        if (icon) icon.innerHTML = TOOL_STEP_CHECK;
+      }
+    });
+  }
+
+  new MutationObserver(function (records) {
+    records.forEach(function (record) {
+      record.addedNodes.forEach(function (node) {
+        if (node.nodeType !== 1) return;
+        if (node.matches && node.matches('[data-tool-step]')) {
+          var list = node.closest('[data-tool-steps]');
+          if (list) markPriorToolStepsDone(list);
+          return;
+        }
+        if (node.querySelectorAll) {
+          node.querySelectorAll('[data-tool-step]').forEach(function (step) {
+            var list = step.closest('[data-tool-steps]');
+            if (list) markPriorToolStepsDone(list);
+          });
+        }
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
   /* "Select all" on a tool card's action accordion. Drives the individual
    * checkboxes rather than posting a bulk endpoint of its own, so there is
    * still exactly one code path writing an action's enabled state. */
@@ -208,6 +264,275 @@
     if (prefillTitle) {
       var editor = form.querySelector('[data-description-editor]');
       if (editor) editor.focus();
+    }
+  };
+
+  /* Create-team modal: clone a plain <template> row so the form can grow
+   * as many email + role pairs as needed without a round trip. */
+  window.tunnelAddTeamMemberRow = function (form) {
+    var tpl = document.getElementById('new-team-member-row');
+    var list = form && form.querySelector('[data-member-rows]');
+    if (!tpl || !list) return;
+    list.appendChild(tpl.content.cloneNode(true));
+    var rows = list.querySelectorAll('[data-member-row]');
+    var last = rows[rows.length - 1];
+    var email = last && last.querySelector('[name=member_email]');
+    if (email) email.focus();
+  };
+
+  /* Sidebar folder expand/collapse — DOM only, so switching agents over
+   * htmx does not reset which shelves are open. Mirrors into ?open= with
+   * replaceState so a reload / shared link still lands the same way, but
+   * never asks the server just to toggle a chevron. */
+  window.tunnelToggleSidebarFolder = function (btn) {
+    var shelf = btn && btn.closest('[data-folder]');
+    if (!shelf) return;
+    var open = shelf.dataset.open !== 'true';
+    shelf.dataset.open = open ? 'true' : 'false';
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    var kids = shelf.querySelector('[data-folder-children]');
+    if (kids) kids.classList.toggle('hidden', !open);
+
+    var key = shelf.dataset.key;
+    if (!key || !window.history || !history.replaceState) return;
+    try {
+      var url = new URL(window.location.href);
+      var keys = (url.searchParams.get('open') || '').split(',').filter(Boolean);
+      var idx = keys.indexOf(key);
+      if (open && idx < 0) keys.push(key);
+      if (!open && idx >= 0) keys.splice(idx, 1);
+      if (keys.length) url.searchParams.set('open', keys.join(','));
+      else url.searchParams.delete('open');
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (e) { /* ignore malformed URL environments */ }
+  };
+
+  /* Map a team-app URL to its sidebar nav key (home/tasks/…). */
+  window.tunnelSidebarNavKey = function (href) {
+    try {
+      var path = new URL(href, window.location.href).pathname;
+      if (path.indexOf('/dashboard') === 0) return 'home';
+      if (path.indexOf('/tasks') === 0) return 'tasks';
+      if (path.indexOf('/routines') === 0) return 'routines';
+      if (path.indexOf('/library') === 0) return 'library';
+      if (path.indexOf('/integrations') === 0) return 'integrations';
+      if (path.indexOf('/agents') === 0) return 'agents';
+    } catch (e) { /* ignore */ }
+    return '';
+  };
+
+  /* Highlight a primary sidebar destination; clear agent selection when
+   * leaving /agents so Home/Tasks/… don't share a selected row with an agent. */
+  window.tunnelMarkSidebarNav = function (href) {
+    var key = window.tunnelSidebarNavKey(href);
+    document.querySelectorAll('[data-sidebar-nav]').forEach(function (row) {
+      var on = !!key && row.getAttribute('data-sidebar-nav') === key;
+      if (on) row.setAttribute('aria-current', 'page');
+      else row.removeAttribute('aria-current');
+      row.classList.toggle('bg-accent-soft', on);
+      row.classList.toggle('font-medium', on);
+      row.classList.toggle('text-ink', on);
+      row.classList.toggle('text-text', !on);
+      row.classList.toggle('hover:bg-surface-muted', !on);
+      var icon = row.querySelector('svg');
+      if (icon) {
+        icon.classList.toggle('text-primary', on);
+        icon.classList.toggle('text-muted', !on);
+      }
+    });
+    if (key !== 'agents') {
+      document.querySelectorAll('[data-sidebar-agent]').forEach(function (row) {
+        row.removeAttribute('aria-current');
+        row.classList.remove('bg-accent-soft', 'font-medium', 'text-ink');
+        row.classList.add('text-text', 'hover:bg-surface-muted');
+      });
+    }
+  };
+
+  /* Highlight the clicked agent immediately; the htmx swap only replaces
+   * #main-swap, so the sidebar would otherwise keep the old aria-current. */
+  window.tunnelMarkSidebarAgent = function (el) {
+    if (!el) return;
+    document.querySelectorAll('[data-sidebar-nav]').forEach(function (row) {
+      row.removeAttribute('aria-current');
+      row.classList.remove('bg-accent-soft', 'font-medium', 'text-ink');
+      row.classList.add('text-text', 'hover:bg-surface-muted');
+      var icon = row.querySelector('svg');
+      if (icon) {
+        icon.classList.remove('text-primary');
+        icon.classList.add('text-muted');
+      }
+    });
+    var list = el.closest('[data-agent-list]') || document;
+    list.querySelectorAll('[data-sidebar-agent]').forEach(function (row) {
+      var on = row === el;
+      if (on) row.setAttribute('aria-current', 'page');
+      else row.removeAttribute('aria-current');
+      row.classList.toggle('bg-accent-soft', on);
+      row.classList.toggle('font-medium', on);
+      row.classList.toggle('text-ink', on);
+      row.classList.toggle('text-text', !on);
+      row.classList.toggle('hover:bg-surface-muted', !on);
+    });
+    var label = el.querySelector('[data-agent-label]');
+    if (label && label.textContent) {
+      document.title = label.textContent.trim();
+    }
+  };
+
+  /* Soft-nav destinations that render `#main-swap` — every team-app page. */
+  window.tunnelIsSoftNavUrl = function (href) {
+    try {
+      var path = new URL(href, window.location.href).pathname;
+      return /^\/(dashboard|tasks|routines|library|integrations|agents)(\/|$)/.test(path);
+    } catch (e) {
+      return false;
+    }
+  };
+
+  window.tunnelCanSoftNav = function () {
+    return !!document.getElementById('main-swap');
+  };
+
+  /* Swap `#main-swap` over htmx so the sidebar (and open folders) stay put.
+   * No loading spinner here — add one later only for routes that are slow. */
+  window.tunnelSoftNav = function (url, event) {
+    if (event) event.preventDefault();
+    var abs = new URL(url, window.location.href);
+    var href = abs.pathname + abs.search + abs.hash;
+    if (!window.tunnelCanSoftNav() || !window.tunnelIsSoftNavUrl(href)) {
+      window.location.href = href;
+      return;
+    }
+    if (typeof htmx === 'undefined' || !htmx.ajax) {
+      window.location.href = href;
+      return;
+    }
+    htmx.ajax('GET', href, {
+      target: '#main-swap',
+      select: '#main-swap',
+      swap: 'outerHTML',
+      push: href,
+    }).then(function () {
+      window.tunnelMarkSidebarNav(href);
+      var agentPath = abs.pathname.replace(/\/$/, '');
+      var agentLink = document.querySelector('[data-sidebar-agent][href="' + agentPath + '"]') ||
+                      document.querySelector('[data-sidebar-agent][href="' + agentPath + '/"]');
+      if (agentLink) window.tunnelMarkSidebarAgent(agentLink);
+      if (typeof window.tunnelInitOperationEditor === 'function') {
+        window.tunnelInitOperationEditor();
+      }
+      var h1 = document.querySelector('#main-swap h1');
+      if (h1 && h1.textContent) document.title = h1.textContent.trim();
+    });
+  };
+
+  /* Agent sidebar click → soft-nav when the swap region is mounted. */
+  window.tunnelOpenSidebarAgent = function (el, event) {
+    if (!el || !window.tunnelCanSoftNav()) return;
+    if (event) event.preventDefault();
+    window.tunnelMarkSidebarAgent(el);
+    window.tunnelSoftNav(el.getAttribute('href'));
+  };
+
+  /* Delegated soft-nav for sidebar destinations, tabs, ops rows, crumbs.
+   * `data-soft-nav` alone uses href; `data-soft-nav="?tab=…"` is for buttons.
+   * Capture phase so a nested stopPropagation cannot swallow the nav. */
+  document.addEventListener('click', function (event) {
+    var el = event.target.closest('[data-soft-nav]');
+    if (!el || !window.tunnelCanSoftNav()) return;
+    var marked = el.getAttribute('data-soft-nav');
+    var url = (marked && marked !== 'true') ? marked : el.getAttribute('href');
+    if (!url) return;
+    if (url.charAt(0) === '?') url = window.location.pathname + url;
+    if (!window.tunnelIsSoftNavUrl(url)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (el.hasAttribute('data-sidebar-nav')) window.tunnelMarkSidebarNav(url);
+    window.tunnelSoftNav(url);
+  }, true);
+
+  /* Operation editor — per-platform tool dropdown: search, select-all, count. */
+  window.tunnelFilterPlatformTools = function (root) {
+    if (!root) return;
+    var q = (root.querySelector('[data-tools-search]') || {}).value || '';
+    q = q.trim().toLowerCase();
+    root.querySelectorAll('[data-tool-row]').forEach(function (row) {
+      var hit = !q || (row.dataset.search || '').indexOf(q) !== -1;
+      row.classList.toggle('hidden', !hit);
+    });
+  };
+
+  window.tunnelFilterAddTools = window.tunnelFilterPlatformTools;
+
+  window.tunnelTogglePlatformTools = function (master) {
+    var root = master.closest('[data-add-tools]');
+    if (!root) return;
+    root.querySelectorAll('[data-tool-check]').forEach(function (box) {
+      box.checked = master.checked;
+    });
+    window.tunnelUpdateAddToolsCount(root);
+  };
+
+  /* Whole-row click (name, logo, padding) toggles — not only the box. */
+  document.addEventListener('click', function (event) {
+    var platformLabel = event.target.closest('[data-platform-toggle]');
+    if (platformLabel) {
+      var root = platformLabel.closest('[data-add-tools]');
+      if (!root) return;
+      event.preventDefault();
+      var master = platformLabel.querySelector('input[type=checkbox]');
+      if (!master) return;
+      master.checked = !master.checked;
+      window.tunnelTogglePlatformTools(master);
+      return;
+    }
+    var toolRow = event.target.closest('[data-tool-row]');
+    if (toolRow) {
+      var toolsRoot = toolRow.closest('[data-add-tools]');
+      if (!toolsRoot) return;
+      event.preventDefault();
+      var box = toolRow.querySelector('[data-tool-check]');
+      if (!box) return;
+      box.checked = !box.checked;
+      window.tunnelUpdateAddToolsCount(toolsRoot);
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    var row = event.target.closest('[data-platform-toggle], [data-tool-row]');
+    if (!row || !row.closest('[data-add-tools]')) return;
+    event.preventDefault();
+    row.click();
+  });
+
+  window.tunnelUpdateAddToolsCount = function (root) {
+    if (!root) return;
+    var boxes = root.querySelectorAll('[data-tool-check]');
+    var total = boxes.length;
+    var selected = 0;
+    var changed = false;
+    boxes.forEach(function (box) {
+      if (box.checked) selected += 1;
+      if (box.checked !== (box.dataset.was === '1')) changed = true;
+    });
+    var label = root.querySelector('[data-tools-count]');
+    if (label) label.textContent = selected + ' of ' + total + ' added';
+    var add = root.querySelector('[data-tools-add]');
+    if (add) {
+      if (changed) {
+        add.removeAttribute('disabled');
+      } else {
+        add.setAttribute('disabled', '');
+      }
+    }
+    var master = root.querySelector('[data-platform-toggle] input[type=checkbox]');
+    if (master && boxes.length) {
+      var on = 0;
+      boxes.forEach(function (box) { if (box.checked) on += 1; });
+      master.checked = on === boxes.length;
+      master.indeterminate = on > 0 && on < boxes.length;
     }
   };
 })();

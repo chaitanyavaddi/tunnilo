@@ -63,6 +63,25 @@ def _ids(request, key):
     return {int(v) for v in request.GET.get(key, '').split(',') if v.isdigit()}
 
 
+def _filter_label(selected_ids, items, *, empty, one, many):
+    """Button text for a multi-select filter dropdown.
+
+    Resolved in the view so the toolbar template can pass a plain string into
+    the cotton dropdown — a `{% for %}` inside a cotton attribute is parsed as
+    part of the tag and nests the rest of the page into the dropdown slot.
+    """
+    if not selected_ids:
+        return empty
+    if len(selected_ids) == 1:
+        only = next(iter(selected_ids))
+        for item in items:
+            if getattr(item, 'pk', None) == only or getattr(
+                    getattr(item, 'user', None), 'pk', None) == only:
+                return one(item)
+        return empty
+    return many(len(selected_ids))
+
+
 def _missing_credential(task):
     """The first agent on the task whose model has no key configured.
 
@@ -99,6 +118,7 @@ class TaskBoardView(OrgMemberRequiredMixin, View):
         team_agents = Agent.objects.assignable(org=request.org, team=team).order_by('name')
         agent_folders, agent_loose, agent_others = AgentService.assignable_grouped(
             request.org, request.user, team)
+        members = TeamService.get_team_members(team) if team else []
 
         return render(request, TEMPLATE_LIST, {
             'title': 'Tasks',
@@ -114,10 +134,19 @@ class TaskBoardView(OrgMemberRequiredMixin, View):
             'agent_others': agent_others,
             'new_task_draft_key': secrets.token_hex(16),
             'team_agents': team_agents,
-            'members': TeamService.get_team_members(team) if team else [],
+            'members': members,
             'agents': team_agents,
             'selected_member_ids': member_ids,
             'selected_agent_ids': agent_ids,
+            'member_label': _filter_label(
+                member_ids, members,
+                empty='Requested by', one=lambda m: m.user.display_name,
+                many=lambda n: f'{n} people'),
+            'agent_label': _filter_label(
+                agent_ids, team_agents,
+                empty='Assigned to', one=lambda a: a.name,
+                many=lambda n: f'{n} agents'),
+            'open_filter_menu': request.GET.get('menu', ''),
             **(_pane_ctx(request, task) if task else {}),
         })
 

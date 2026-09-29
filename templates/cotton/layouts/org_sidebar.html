@@ -42,7 +42,7 @@ is.
   </div>
 
   <c-layouts.sidebar-nav-item href="{% url 'org_overview' %}" icon="home" label="Overview" key="overview" current="{{ active }}" />
-  <c-layouts.sidebar-nav-item href="{% url 'teams:list' %}" icon="squares" label="Teams" key="teams" current="{{ active }}" count="{{ counts.teams|default:'' }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'org_teams' %}" icon="squares" label="Teams" key="teams" current="{{ active }}" count="{{ counts.teams|default:'' }}" />
   <c-layouts.sidebar-nav-item href="{% url 'org_members' %}" icon="users" label="Members" key="members" current="{{ active }}" count="{{ counts.members|default:'' }}" />
 
   {% comment %}

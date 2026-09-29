@@ -1,12 +1,12 @@
 <c-vars :team="None" :teams="[]" :folders="[]" :loose_agents="[]"
-        active="" active_agent_slug="" :open_keys="None" />
+        active="" active_agent_id="" :open_keys="None" />
 {% comment %}
-Inside a team: the team switcher, the four destinations, then AGENTS.
+Inside a team: the team switcher, the main destinations, then AGENTS.
 
 There is no GROUPS section, and there is not going to be one — DECISIONS
 section 4 removed the concept outright, not just its page.
 {% endcomment %}
-<aside class="flex w-(--sidebar-w) shrink-0 flex-col gap-px border-r border-border bg-surface-subtle px-2 py-2.5">
+<aside class="flex h-full min-h-0 w-(--sidebar-w) shrink-0 flex-col gap-px overflow-hidden border-r border-border bg-surface-subtle px-2 py-2.5">
 
   {% comment %}
   The switcher. Every team you are on, then the way to make another —
@@ -35,8 +35,9 @@ section 4 removed the concept outright, not just its page.
           </form>
         {% endfor %}
         <c-primitives.divider class="my-1" />
-        <c-components.common.menu-item icon="plus" href="{% url 'teams:create' %}">New team</c-components.common.menu-item>
-        <c-components.common.menu-item icon="users" href="{% url 'teams:list' %}">Manage teams</c-components.common.menu-item>
+        <c-components.common.menu-item icon="plus"
+          hx-on:click="this.closest('[data-open]').dataset.open = 'false'; document.getElementById('new-team').showModal()">New team</c-components.common.menu-item>
+        <c-components.common.menu-item icon="users" href="{% url 'org_teams' %}">Manage teams</c-components.common.menu-item>
       </div>
     </div>
 
@@ -46,7 +47,6 @@ section 4 removed the concept outright, not just its page.
   <c-layouts.sidebar-nav-item href="{% url 'dashboard_index' %}" icon="home" label="Home" key="home" current="{{ active }}" />
   <c-layouts.sidebar-nav-item href="{% url 'tasks:board' %}" icon="tasks" label="Tasks" key="tasks" current="{{ active }}" count="{{ team.open_task_count|default:'' }}" />
   <c-layouts.sidebar-nav-item href="{% url 'routines:list' %}" icon="routines" label="Routines" key="routines" current="{{ active }}" />
-  <c-layouts.sidebar-nav-item href="{% url 'knowledge:list' %}" icon="library" label="Library" key="library" current="{{ active }}" />
 
   <c-components.form.section-label class="mt-[18px] flex h-7 items-center justify-between px-2.5">
     AGENTS
@@ -67,24 +67,40 @@ section 4 removed the concept outright, not just its page.
     </c-slot>
   </c-components.form.section-label>
 
-  {% url 'agents:move' 'PLACEHOLDER' as agent_move_url_tpl %}
+  {% url 'agents:move' '00000000-0000-0000-0000-000000000000' as agent_move_url_tpl %}
   <div class="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto scroll-thin"
+       data-agent-list
        hx-on:dragover="event.preventDefault()"
-       hx-on:drop="event.preventDefault(); window.tunnelDragMove('{{ agent_move_url_tpl }}'.replace('PLACEHOLDER', event.dataTransfer.getData('text/agent-slug')), 'folder=')">
+       hx-on:drop="event.preventDefault(); window.tunnelDragMove('{{ agent_move_url_tpl }}'.replace('00000000-0000-0000-0000-000000000000', event.dataTransfer.getData('text/agent-id')), 'folder=')">
     {% for folder in folders %}
-      <c-layouts.sidebar-folder :node="folder" :open_keys="open_keys" rename_key="{{ rename_key }}"
-                                :move_url_tpl="agent_move_url_tpl" />
-      {% if folder.key|in_set:open_keys %}
-        {% for node in folder.children %}
-          <c-layouts.sidebar-agent :node="node" :nested="True"
-                                   active_slug="{{ active_agent_slug }}" />
-        {% endfor %}
-      {% endif %}
+      <div data-folder data-key="{{ folder.key }}"
+           data-open="{% if folder.key|in_set:open_keys %}true{% else %}false{% endif %}"
+           class="flex flex-col gap-px">
+        <c-layouts.sidebar-folder :node="folder" :open_keys="open_keys" rename_key="{{ rename_key }}"
+                                  :move_url_tpl="agent_move_url_tpl" />
+        <div data-folder-children
+             class="flex flex-col gap-px{% if folder.key|in_set:open_keys %}{% else %} hidden{% endif %}">
+          {% for node in folder.children %}
+            <c-layouts.sidebar-agent :node="node" :nested="True"
+                                     active_id="{{ active_agent_id }}" />
+          {% endfor %}
+        </div>
+      </div>
     {% endfor %}
 
     {% for node in loose_agents %}
-      <c-layouts.sidebar-agent :node="node" active_slug="{{ active_agent_slug }}" />
+      <c-layouts.sidebar-agent :node="node" active_id="{{ active_agent_id }}" />
     {% endfor %}
+  </div>
+
+  {% comment %}
+  Library and Integrations sit above Create new: destinations rather than
+  create actions, and the filled CTA has to stay last in the column
+  (DECISIONS section 11). Extra bottom margin keeps them from crowding it.
+  {% endcomment %}
+  <div class="mb-3 shrink-0">
+    <c-layouts.sidebar-nav-item href="{% url 'knowledge:list' %}" icon="library" label="Library" key="library" current="{{ active }}" />
+    <c-layouts.sidebar-nav-item href="{% url 'team_integrations' %}" icon="plug" label="Integrations" key="integrations" current="{{ active }}" />
   </div>
 
   {% comment %}

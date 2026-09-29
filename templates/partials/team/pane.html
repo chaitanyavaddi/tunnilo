@@ -1,0 +1,74 @@
+{% comment %}
+Team detail pane. Connect sits on the list card; disconnect and account
+detail live here. Policy narrowing is personal-lane tools the org enabled.
+{% endcomment %}
+
+<div class="flex items-start gap-3 border-b border-border px-5 py-3.5">
+  <c-features.org.app-logo :integration="selected" size="36" />
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-2">
+      <span class="truncate text-heading font-semibold text-ink">{{ selected.name }}</span>
+      {% if user_connected or shared_connected %}
+        <c-primitives.pill tone="success" dot="live">Connected</c-primitives.pill>
+      {% else %}
+        <c-primitives.pill tone="neutral" dot="draft">Not connected</c-primitives.pill>
+      {% endif %}
+    </div>
+    <div class="truncate text-small text-muted">
+      {{ selected.category|default:"App" }} · {{ selected.tools_count }} tools · {{ selected.connection_summary }}
+    </div>
+  </div>
+  {% if user_connected %}
+    <form method="post" action="{% url 'team_integration_disconnect' %}"
+          onsubmit="return confirm('Disconnect your {{ selected.name }} account?')">
+      {% csrf_token %}
+      <input type="hidden" name="toolkit" value="{{ selected.toolkit_slug }}">
+      <c-primitives.button type="submit" variant="secondary" size="sm">Disconnect</c-primitives.button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'team_integration_connect' %}">
+      {% csrf_token %}
+      <input type="hidden" name="toolkit" value="{{ selected.toolkit_slug }}">
+      <c-primitives.button type="submit" variant="primary" size="sm" icon="link">Connect</c-primitives.button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="flex flex-col gap-2.5 px-5 pb-2.5 pt-3.5">
+  <div class="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-2">
+    <span class="flex items-center gap-2 text-small text-muted">
+      <c-primitives.icon name="user" size="14" />Accounts
+    </span>
+    <span class="text-small text-text">
+      {% if user_connected %}
+        Your personal {{ selected.name }} is connected.
+        {% if selected.shared_enabled %} Shared lane is also available from the organization.{% endif %}
+      {% elif shared_connected %}
+        Using the organization shared {{ selected.name }}. Connect your own account to run as yourself.
+      {% else %}
+        Connect your own {{ selected.name }}. Org and team policy still apply to each action.
+      {% endif %}
+    </span>
+  </div>
+
+  <div class="mt-1 flex items-center gap-2">
+    <input type="search" name="tq" value="{{ pane_query }}" placeholder="Search {{ selected.name }} tools"
+           aria-label="Search {{ selected.name }} tools"
+           class="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent"
+           hx-get="{% url 'team_integrations' %}?tab=enabled&app={{ selected.toolkit_slug }}&show={{ pane_show }}&partial=tool_table"
+           hx-trigger="input changed delay:250ms, search"
+           hx-target="#tool-table" hx-include="this">
+    <c-components.common.segmented label="Show" name="show" value="{{ pane_show }}" :options="show_options" />
+  </div>
+</div>
+
+<div id="tool-table" class="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-thin">
+  {% include "partials/team/tool_table.html" %}
+</div>
+
+<div class="flex items-center justify-between gap-2.5 border-t border-border bg-surface-subtle px-5 py-3 text-small text-muted">
+  <span>You can make approvals stricter than the organization, never looser.</span>
+  <span class="flex items-center gap-1.5">
+    <span class="size-1.5 rounded-full bg-online"></span>{{ enabled_count }} on
+  </span>
+</div>

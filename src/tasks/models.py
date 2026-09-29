@@ -162,19 +162,22 @@ class TunnelTask(BaseModel):
 
     @property
     def assignee_label(self) -> str:
-        """What the Tasks list shows in the agent column.
+        """What the Tasks list and the Agents property show.
 
-        "Routing…" and "Unassigned" are different states and the list draws
-        them differently: the first means the task manager is still deciding,
-        the second means it decided nobody here does this kind of work and an
-        ivory suggestion is waiting (DECISIONS section 7).
+        One or two agents are named. Three or more keep the first two and a
+        "+N" for the rest, so a long roster does not blow the column or the
+        pane's property row. Empty is still two different states: "Routing…"
+        while the task manager is deciding, "Unassigned" once it has settled
+        with nobody (DECISIONS section 7).
         """
         agents = self.assigned_agents
+        if not agents:
+            return 'Unassigned' if self.is_settled else 'Routing…'
         if len(agents) == 1:
             return agents[0].name
-        if agents:
-            return f'{len(agents)} agents'
-        return 'Unassigned' if self.is_settled else 'Routing…'
+        if len(agents) == 2:
+            return f'{agents[0].name}, {agents[1].name}'
+        return f'{agents[0].name}, {agents[1].name} +{len(agents) - 2}'
 
     @property
     def is_settled(self):

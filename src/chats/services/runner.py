@@ -153,6 +153,12 @@ class ChatRunner:
         # personal mode runs as the requester's own account.
         for frame in converse(agent, context, user=user,
                               extra_tools=TurnToolRegistry.build(chat, agent)):
+            # Clear-chat may have deleted this run while CrewAI is still
+            # working — stop yielding; finally settles (no-op if gone).
+            if not ChatRun.objects.filter(pk=run.row.pk).exists():
+                run.settled = True
+                return
+
             if frame.kind == FrameKind.TOOL:
                 seq += 1
                 ChatRunService.record_event(
@@ -161,6 +167,32 @@ class ChatRunner:
                     text=(frame.tool.arguments if frame.tool else '')[:2000],
                     seq=seq,
                 )
+                yield _attach(frame, run)
+
+            elif frame.kind == FrameKind.THOUGHT:
+                meta = frame.meta or {}
+                # Tool results enrich the open TOOL_CALL row rather than
+                # adding a second step with the same label.
+                if meta.get('tool_result'):
+                    _merge_tool_result(run.row, frame.label, frame.text)
+                    yield _attach(frame, run)
+                    continue
+                # Thinking appends coalesce into one event so reload shows a
+                # single "Thinking" step, not one row per token chunk.
+                if (meta.get('stream') == 'append'
+                        and _append_thought(run.row, frame.label, frame.text)):
+                    yield _attach(frame, run)
+                    continue
+                seq += 1
+                ChatRunService.record_event(
+                    run.row, ChatRunEvent.Kind.THOUGHT,
+                    label=(frame.label or 'Thought')[:200],
+                    text=(frame.text or '')[:2000],
+                    seq=seq,
+                )
+                yield _attach(frame, run)
+
+            elif frame.kind == FrameKind.HEARTBEAT:
                 yield _attach(frame, run)
 
             elif frame.kind == FrameKind.TEXT:
@@ -214,6 +246,41 @@ def _task_of(chat):
     """The ticket this conversation is about, if any — a reverse one-to-one
     that is absent far more often than not."""
     return getattr(chat, 'task', None)
+
+
+def _merge_tool_result(run, tool_name, output):
+    """Append tool output onto the latest matching TOOL_CALL event text."""
+    if not output:
+        return
+    event = (run.events.filter(kind=ChatRunEvent.Kind.TOOL_CALL, label=tool_name)
+             .order_by('-seq', '-pk').first())
+    if event is None:
+        event = (run.events.filter(kind=ChatRunEvent.Kind.TOOL_CALL)
+                 .order_by('-seq', '-pk').first())
+    if event is None:
+        return
+    prior = (event.text or '').rstrip()
+    merged = f'{prior}\n\n→ {output}'.strip() if prior else output
+    # QuerySet.update avoids Django 6 ObjectNotUpdated from save(update_fields=)
+    # when the row races with a cancelled-run cleanup.
+    ChatRunEvent.objects.filter(pk=event.pk).update(text=merged[:2000])
+
+
+def _append_thought(run, label, chunk):
+    """Append a thinking delta onto the latest matching THOUGHT event.
+
+    Returns True when an existing row was updated (caller should not create
+    another). False means nothing to append onto — create a fresh event.
+    """
+    if not chunk:
+        return True
+    event = (run.events.filter(kind=ChatRunEvent.Kind.THOUGHT, label=label)
+             .order_by('-seq', '-pk').first())
+    if event is None:
+        return False
+    new_text = ((event.text or '') + chunk)[:2000]
+    updated = ChatRunEvent.objects.filter(pk=event.pk).update(text=new_text)
+    return bool(updated)
 
 
 def _attach(frame, run):

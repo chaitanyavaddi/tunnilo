@@ -88,6 +88,16 @@ class TeamService:
         TeamMember.objects.filter(team=team, user=user).delete()
 
     @staticmethod
+    def update_member_role(team, user, role):
+        """Change a member's role. Caller must guard last-admin demotion."""
+        member = TeamMember.objects.filter(team=team, user=user).first()
+        if member is None:
+            return None
+        member.role = role
+        member.save(update_fields=['role'])
+        return member
+
+    @staticmethod
     def is_last_admin(team, user) -> bool:
         member = TeamMember.objects.filter(team=team, user=user).first()
         if not member or member.role != TeamMember.Role.ADMIN:

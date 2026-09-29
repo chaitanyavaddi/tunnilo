@@ -36,12 +36,15 @@ with sync_playwright() as pw:
     note(open_now, 'Team switcher opens', ' / '.join(t.strip() for t in items))
     note(any('New team' in t for t in items), 'Switcher offers New team')
 
-    # 2 ── New team actually navigates
-    page.click('div[role=menu][aria-label=Teams] a:has-text("New team")')
-    page.wait_for_load_state('networkidle')
-    on_form = page.locator('input[name=name]').count() == 1
+    # 2 ── New team opens the create modal
+    page.click('div[role=menu][aria-label=Teams] button:has-text("New team")')
+    page.wait_for_timeout(300)
+    dialog = page.locator('dialog#new-team')
+    open_now = dialog.is_visible()
     page.screenshot(path=str(SP / '21-new-team.png'))
-    note(on_form, 'New team opens the form', page.url)
+    note(open_now, 'New team opens the modal')
+    if open_now:
+        page.keyboard.press('Escape')
 
     # 3 ── switching team from the sidebar
     page.goto(f'{BASE}/dashboard/'); page.wait_for_load_state('networkidle')
@@ -82,9 +85,10 @@ with sync_playwright() as pw:
     page.screenshot(path=str(SP / '23-create-new.png'))
     note(create_menu.is_visible(), 'Create new opens', ' / '.join(m.strip() for m in made))
 
-    # 6 ── rail add-team tile
-    tile = page.locator('a[aria-label="Add a team"]')
-    note(tile.count() == 1 and '/teams/new' in (tile.get_attribute('href') or ''),
-         'Rail add-team tile links somewhere', tile.get_attribute('href'))
+    # 6 ── rail add-team tile opens the same modal
+    tile = page.locator('button[aria-label="Add a team"]')
+    note(tile.count() == 1, 'Rail add-team tile is a real control')
+    tile.click(); page.wait_for_timeout(300)
+    note(page.locator('dialog#new-team').is_visible(), 'Rail add-team opens the modal')
 
     print(f'\n{sum(1 for s in steps if s)}/{len(steps)} passed')

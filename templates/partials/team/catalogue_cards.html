@@ -1,0 +1,43 @@
+{% for app in catalogue %}
+  <div class="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4">
+    <div class="flex items-center gap-2.5">
+      <c-features.org.app-logo :integration="app" size="36" />
+      <div class="flex min-w-0 flex-col">
+        <span class="truncate text-body font-semibold text-ink">{{ app.name }}</span>
+        <span class="truncate text-small text-muted">{{ app.category_label|default:app.category|default:"App" }}</span>
+      </div>
+    </div>
+
+    <p class="m-0 line-clamp-2 min-h-9 text-small leading-[18px] text-text">{{ app.description }}</p>
+
+    <div class="flex items-center justify-between">
+      <span class="text-small text-muted">{{ app.tools_count }} tool{{ app.tools_count|pluralize }}</span>
+
+      {% if app.available_to_team %}
+        <a href="{% url 'team_integrations' %}?tab=enabled&app={{ app.slug }}"
+           class="inline-flex items-center gap-1.5 text-small font-semibold text-success no-underline">
+          <c-primitives.icon name="check" size="13" />Available
+        </a>
+      {% elif app.pending_request %}
+        <span class="inline-flex items-center gap-1.5 text-small font-semibold text-muted">
+          <c-primitives.icon name="clock" size="13" />Requested
+        </span>
+      {% elif can_manage %}
+        <form method="post" action="{% url 'team_integration_request' %}">
+          {% csrf_token %}
+          <input type="hidden" name="toolkit" value="{{ app.slug }}">
+          <c-primitives.button type="submit" variant="secondary" size="sm">Request</c-primitives.button>
+        </form>
+      {% else %}
+        <span class="text-small text-muted" title="Ask a team admin to request this">Ask admin</span>
+      {% endif %}
+    </div>
+  </div>
+{% empty %}
+  {% if not request.GET.cursor %}
+    <div class="col-span-3">
+      <c-components.common.empty-state title="Nothing matched" icon="search"
+        note="Try a different word, or clear the category filter." />
+    </div>
+  {% endif %}
+{% endfor %}

@@ -14,9 +14,9 @@ left to the caller to fake with a margin.
     {% if not forloop.first %}<span aria-hidden="true" class="text-separator">›</span>{% endif %}
     {% if forloop.first and crumb.icon %}<c-primitives.icon name="{{ crumb.icon }}" size="15" />{% endif %}
     {% if crumb.url and not forloop.last %}
-      <a href="{{ crumb.url }}" class="truncate text-muted no-underline hover:text-ink">{{ crumb.label }}</a>
+      <a href="{{ crumb.url }}" data-soft-nav class="truncate text-muted no-underline hover:text-ink">{{ crumb.label }}</a>
     {% elif crumb.url and trailing %}
-      <a href="{{ crumb.url }}" class="truncate font-medium text-ink no-underline hover:text-primary">{{ crumb.label }}</a>
+      <a href="{{ crumb.url }}" data-soft-nav class="truncate font-medium text-ink no-underline hover:text-primary">{{ crumb.label }}</a>
     {% else %}
       <span class="truncate {% if forloop.last %}font-medium text-ink{% endif %}" {% if forloop.last %}aria-current="page"{% endif %}>{{ crumb.label }}</span>
     {% endif %}

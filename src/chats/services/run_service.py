@@ -29,6 +29,10 @@ class ChatRunService:
 
     @staticmethod
     def record_event(run, kind, label='', text='', seq=0):
+        # Clear-chat deletes runs while an SSE stream may still be writing.
+        # Skip quietly — the stream's finally will settle (or no-op) next.
+        if not ChatRun.objects.filter(pk=run.pk).exists():
+            return None
         ChatRunEvent.objects.create(run=run, kind=kind, label=label, text=text, seq=seq)
         ChatRun.objects.filter(pk=run.pk).update(event_count=run.event_count + 1)
         run.event_count += 1
@@ -36,14 +40,23 @@ class ChatRunService:
     @staticmethod
     def finish_run(run, status, reply_message=None, error=''):
         now = timezone.now()
-        run.status = status
-        run.error = error or ''
-        run.reply_message = reply_message
-        run.finished_at = now
-        run.duration_ms = int((now - run.started_at).total_seconds() * 1000)
-        run.save(update_fields=[
-            'status', 'error', 'reply_message', 'finished_at', 'duration_ms', 'updated_at',
-        ])
+        duration_ms = int((now - run.started_at).total_seconds() * 1000)
+        # QuerySet.update: Django 6 save(update_fields=) raises NotUpdated when
+        # Clear deleted the row mid-stream. Zero rows means already gone — done.
+        updated = ChatRun.objects.filter(pk=run.pk).update(
+            status=status,
+            error=error or '',
+            reply_message=reply_message,
+            finished_at=now,
+            duration_ms=duration_ms,
+            updated_at=now,
+        )
+        if updated:
+            run.status = status
+            run.error = error or ''
+            run.reply_message = reply_message
+            run.finished_at = now
+            run.duration_ms = duration_ms
         return run
 
     @staticmethod

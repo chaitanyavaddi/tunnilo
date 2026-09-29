@@ -48,6 +48,25 @@ def initials(name):
 
 
 @register.filter
+def tool_step_label(name):
+    """A tool slug as a short step title — slack_find_users → Find users."""
+    if not name:
+        return ''
+    text = str(name).replace('-', '_').strip()
+    parts = [p for p in text.split('_') if p]
+    if not parts:
+        return str(name)
+    # Drop a leading toolkit token when the rest still reads as a verb phrase.
+    known = {
+        'slack', 'gmail', 'notion', 'github', 'google', 'composio',
+        'semrush', 'slackbot',
+    }
+    if len(parts) > 1 and parts[0].isalpha() and parts[0].lower() in known:
+        parts = parts[1:]
+    return ' '.join(p[:1].upper() + p[1:].lower() for p in parts)
+
+
+@register.filter
 def markdown(text):
     """Agent replies arrive as markdown. Raw HTML in the source is escaped —
     see core.markdown for why that isn't configurable."""
@@ -145,7 +164,19 @@ def qs_set(context, **kwargs):
 
 
 @register.simple_tag(takes_context=True)
-def qs_toggle(context, key, value):
+def qs_replace(context, key, value, **extra):
+    """Like qs_set, but the key is an argument rather than a kwarg name.
+
+    Templates cannot splat a variable into `{% qs_set tab=… %}` — the key
+    has to be a literal. Segmented controls pass the param name in, so they
+    need this form. Extra kwargs are forwarded to `qs_set` (Tasks clears
+    `menu` when the period changes so a filter dropdown does not stay open).
+    """
+    return qs_set(context, **{str(key): value, **extra})
+
+
+@register.simple_tag(takes_context=True)
+def qs_toggle(context, key, value, **extra):
     """Current query string with `value` toggled inside the comma-separated
     list held at `key` — what an expand/collapse link posts back.
 
@@ -153,6 +184,10 @@ def qs_toggle(context, key, value):
     a caller handing over a pk (an `int`, from `member.user.pk`) must compare
     and join against the same type or `",".join` breaks on the first mixed
     list and membership never matches at all.
+
+    Extra kwargs are applied with the same rules as `qs_set` — Tasks uses
+    `menu='agent'` so a multi-select filter dropdown can stay open across the
+    htmx swap that redraws the board.
     """
     request = context["request"]
     params = request.GET.copy()
@@ -166,4 +201,9 @@ def qs_toggle(context, key, value):
         params[key] = ",".join(current)
     else:
         params.pop(key, None)
+    for extra_key, extra_value in extra.items():
+        if extra_value in (None, ""):
+            params.pop(extra_key, None)
+        else:
+            params[extra_key] = extra_value
     return _qs(params)

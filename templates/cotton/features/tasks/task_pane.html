@@ -43,10 +43,16 @@ below matches the sidebar — ivory is never used for a large area.
   {% endif %}
 
   <c-components.common.tabs label="Task detail" class="px-[18px]">
+    {% qs_set task=task.ref pane='chat' menu='' as chat_url %}
+    {% qs_set task=task.ref pane='activity' menu='' as activity_url %}
     <c-components.common.tab label="Chat" name="chat" active="{{ tab }}"
-                             onclick="location.search='?task={{ task.ref }}&pane=chat'" />
+                             hx-get="{{ chat_url }}"
+                             hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+                             hx-push-url="{{ chat_url }}" hx-indicator="#tasks-pane-indicator" />
     <c-components.common.tab label="Activity" name="activity" active="{{ tab }}"
-                             onclick="location.search='?task={{ task.ref }}&pane=activity'" />
+                             hx-get="{{ activity_url }}"
+                             hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+                             hx-push-url="{{ activity_url }}" hx-indicator="#tasks-pane-indicator" />
   </c-components.common.tabs>
 
   {% if tab == 'activity' %}

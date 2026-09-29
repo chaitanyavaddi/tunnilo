@@ -9,60 +9,84 @@
   </c-slot>
   <c-slot name="sidebar">
     <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
-                       active="agents" active_agent_slug="{{ active_agent_slug }}"
+                       active="agents" active_agent_id="{{ active_agent_id }}"
                        :open_keys="open_keys" />
   </c-slot>
 
   <c-slot name="main">
-    <c-layouts.topbar>
-      {% comment %}
-      The last crumb is a control, not a label: moving between an agent's
-      operations is the most common thing to do from this page, and the
-      breadcrumb is already where your eye is.
+    {% comment %}
+    Same `#main-swap` as every team-app page so soft-nav never redraws the
+    sidebar (open folders stay put).
+    {% endcomment %}
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        {% comment %}
+        The last crumb is a control, not a label: moving between an agent's
+        operations is the most common thing to do from this page, and the
+        breadcrumb is already where your eye is.
 
-      A {# #} comment here would render as text — cotton rewrites the slot
-      region before Django sees it, so only {% comment %} survives.
-      {% endcomment %}
-      <c-components.common.breadcrumb :crumbs="crumbs" :trailing="True" />
-      <c-features.operations.switcher :operation="operation" :siblings="siblings" :agent="agent" />
+        A {# #} comment here would render as text — cotton rewrites the slot
+        region before Django sees it, so only {% comment %} survives.
+        {% endcomment %}
+        {% comment %}
+        The last crumb is a control, not a label: moving between an agent's
+        operations is the most common thing to do from this page, and the
+        breadcrumb is already where your eye is.
 
-      <c-slot name="right">
-        <span class="flex items-center gap-1.5 text-small text-muted">
-          <c-primitives.status-dot status="live" />Saved
-        </span>
-        <c-components.common.menu label="More">
-          <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
-          <form method="post" action="{% url 'agents:operation_delete' agent.slug %}">
-            {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
-            <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete operation</c-components.common.menu-item>
-          </form>
-        </c-components.common.menu>
-      </c-slot>
-    </c-layouts.topbar>
+        A {# #} comment here would render as text — cotton rewrites the slot
+        region before Django sees it, so only {% comment %} survives.
+        {% endcomment %}
+        <c-components.common.breadcrumb :crumbs="crumbs" :trailing="True" />
+        <c-features.operations.switcher :operation="operation" :siblings="siblings" :agent="agent" />
 
-    <div class="flex min-h-0 flex-1">
-      {% comment %}
-      No <form>. Each control posts itself, for the same reason the agent
-      config pane does: with hx-post on a wrapper, the wrapper is the
-      requesting element, so hx-vals on a child never applies and the save
-      cannot say what changed.
-      {% endcomment %}
-      {% url 'agents:operation_save' agent.slug operation.slug as save_url %}
-      <div class="flex min-w-0 flex-1 flex-col">
-        <c-features.operations.editor-header :operation="operation" :agent="agent"
-                                             save_url="{{ save_url }}" />
-        <c-features.operations.instructions-editor :operation="operation"
-                                                   :references="references"
-                                                   save_url="{{ save_url }}" />
+        <c-slot name="right">
+          <span class="flex items-center gap-1.5 text-small text-muted">
+            <c-primitives.status-dot status="live" />Saved
+          </span>
+          <c-components.common.menu label="More">
+            <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
+            <form method="post" action="{% url 'agents:operation_delete' agent.public_id %}">
+              {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
+              <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete operation</c-components.common.menu-item>
+            </form>
+          </c-components.common.menu>
+        </c-slot>
+      </c-layouts.topbar>
+
+      <div class="flex min-h-0 flex-1">
+        {% comment %}
+        No <form>. Each control posts itself, for the same reason the agent
+        config pane does: with hx-post on a wrapper, the wrapper is the
+        requesting element, so hx-vals on a child never applies and the save
+        cannot say what changed.
+        {% endcomment %}
+        {% url 'agents:operation_save' operation.public_id as save_url %}
+        <div class="flex min-w-0 flex-1 flex-col">
+          <c-features.operations.editor-header :operation="operation" :agent="agent"
+                                               save_url="{{ save_url }}" />
+          <c-features.operations.instructions-editor :operation="operation"
+                                                     :references="references"
+                                                     save_url="{{ save_url }}" />
+        </div>
+
+        <c-features.operations.operation-pane :operation="operation" :tools="tools"
+                                              :knowledge="knowledge" :checks="checks"
+                                              :approval_count="approval_count" :team_apps="team_apps"
+                                              tab="{{ tab }}" />
       </div>
 
-      <c-features.operations.operation-pane :operation="operation" :tools="tools"
-                                            :knowledge="knowledge" :checks="checks"
-                                            :approval_count="approval_count" :toolkits="toolkits"
-                                            tab="{{ tab }}" />
     </div>
   </c-slot>
 </c-layouts.app-shell>
+
+{% if request.user.is_superuser %}
+  <c-components.common.modal id="operation-prompt" title="Full prompt" width="720">
+    <div id="operation-prompt-body" class="min-h-[120px]">
+      <p class="m-0 text-small text-muted">Loading…</p>
+    </div>
+  </c-components.common.modal>
+{% endif %}
+
 {% endblock %}
 
 {% block scripts %}

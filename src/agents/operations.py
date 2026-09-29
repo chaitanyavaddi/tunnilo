@@ -129,20 +129,36 @@ class OperationService:
     @staticmethod
     def open(agent, slug):
         """The operation being edited, or None. Scoped to the agent because a
-        slug in the query string is whatever was typed."""
+        slug in a form post is whatever was typed."""
         if not slug:
             return None
         return (Operation.objects.filter(agent=agent, slug=slug)
                 .select_related('skill', 'org').first())
 
     @staticmethod
-    def create(agent, user=None) -> Operation:
-        """A nameless operation, made in one click and opened where it will
-        be written. Its skill is born with it: an operation with no
-        instructions is the thing you came here to write."""
+    def open_by_public_id(org, public_id):
+        """Resolve an operation by its opaque URL id inside this org."""
+        if not public_id:
+            return None
+        return (Operation.objects.filter(org=org, public_id=public_id)
+                .select_related('skill', 'org', 'agent', 'agent__team',
+                                'agent__owner', 'agent__folder')
+                .first())
+
+    @staticmethod
+    def create(agent, user=None, *, name: str = '') -> Operation:
+        """Make an operation from the new-operation modal and open it.
+
+        `name` comes from the modal. Empty falls back to "New operation"
+        (numbered if needed). Its skill is born with it: an operation with no
+        instructions is the thing you came here to write.
+        """
         taken = Operation.objects.filter(agent=agent)
-        name = AutoName.next(NEW_OPERATION, taken.values_list('name', flat=True))
-        slug = AutoName.unique_slug(slugify(name), taken.values_list('slug', flat=True))
+        name = (name or '').strip()[:200]
+        if not name:
+            name = AutoName.next(NEW_OPERATION, taken.values_list('name', flat=True))
+        slug = AutoName.unique_slug(slugify(name) or 'operation',
+                                    taken.values_list('slug', flat=True))
 
         skills = Skill.objects.filter(org=agent.org)
         skill = Skill.objects.create(
@@ -185,19 +201,16 @@ class OperationService:
         fields = ['updated_at']
         if name is not None and name.strip() and name.strip() != operation.name:
             operation.name = name.strip()[:200]
-            # The slug does NOT follow the name. It used to, on the grounds
-            # that an operation's slug was only ever a `?op=` scoped to one
-            # agent and nothing linked to it.
-            #
-            # That stopped being true when the operation editor became a page
-            # of its own at /agents/<agent>/operations/<slug>/. Renaming then
-            # moved the URL out from under the editor you were typing in: the
-            # autosave 404'd on blur and the next keystroke was lost. A slug
-            # is frozen here for the same reason it is frozen everywhere else
-            # in this codebase — it is what links resolve through.
+            # The slug does NOT follow the name. The editor URL is the opaque
+            # public_id, but slug still keys skill uniqueness and a few form
+            # posts — freezing it keeps those from drifting.
             fields += ['name']
+        name_changed = 'name' in fields
+        description_changed = False
         if description is not None:
-            operation.description = description.strip()[:500]
+            new_desc = description.strip()[:500]
+            description_changed = new_desc != (operation.description or '')
+            operation.description = new_desc
             fields.append('description')
         operation.save(update_fields=fields)
 
@@ -214,6 +227,10 @@ class OperationService:
                                   'markdown_body', 'updated_at'])
 
         OperationService.sync_references(operation)
+        # Strip any legacy baked Composio block from the editor body. The
+        # runtime note is injected at prompt time, not stored here.
+        if markdown is not None or body_html is not None:
+            OperationService.refresh_composio_guidance(operation)
         return operation
 
     @staticmethod
@@ -252,6 +269,146 @@ class OperationService:
             return False
         join.objects.create(operation=operation, **{field: row})
         return True
+
+    @staticmethod
+    def attach_actions(operation, action_ids: list) -> int:
+        """Attach team-approved Composio actions to this operation.
+
+        Actions are IntegrationTool rows. Grouped by toolkit: the composio
+        Tool stub is attached once per app, and `action_slugs` on that link
+        is the union of what the author picked (merged with any prior pick).
+        Returns how many new action slugs were added.
+        """
+        from tools.models import IntegrationTool
+
+        ids = []
+        for raw in action_ids or []:
+            if str(raw).isdigit():
+                ids.append(int(raw))
+        if not ids:
+            return 0
+
+        actions = list(
+            IntegrationTool.objects.filter(
+                pk__in=ids, is_enabled=True, integration__org=operation.org,
+            ).select_related('integration')
+        )
+        if not actions:
+            return 0
+
+        by_toolkit = {}
+        for action in actions:
+            by_toolkit.setdefault(action.integration.toolkit_slug, []).append(action)
+
+        added = 0
+        for toolkit_slug, chosen in by_toolkit.items():
+            stub = Tool.objects.filter(
+                org=operation.org, slug=f'composio-{toolkit_slug}',
+                kind=Tool.Kind.COMPOSIO, is_active=True,
+            ).first()
+            if stub is None:
+                continue
+            link, _ = OperationTool.objects.get_or_create(
+                operation=operation, tool=stub)
+            slugs = list(link.action_slugs or [])
+            before = set(slugs)
+            for action in chosen:
+                if action.slug not in before:
+                    slugs.append(action.slug)
+                    added += 1
+            # null meant "whole app"; picking explicit actions narrows it.
+            link.action_slugs = slugs
+            link.save(update_fields=['action_slugs'])
+        OperationService.refresh_composio_guidance(operation)
+        return added
+
+    @staticmethod
+    def sync_actions(operation, action_ids: list) -> None:
+        """Replace this operation's selected actions with exactly the posted ids.
+
+        The Add tools dropdown is the source of truth: checking adds, unchecking
+        removes, and clearing every action under a platform detaches that app.
+        Non-Composio tool links are left alone.
+        """
+        from tools.models import IntegrationTool
+
+        ids = [int(raw) for raw in (action_ids or []) if str(raw).isdigit()]
+        actions = list(
+            IntegrationTool.objects.filter(
+                pk__in=ids, is_enabled=True, integration__org=operation.org,
+            ).select_related('integration')
+        ) if ids else []
+
+        by_toolkit = {}
+        for action in actions:
+            by_toolkit.setdefault(action.integration.toolkit_slug, []).append(action)
+
+        keep_tool_ids = set()
+        for toolkit_slug, chosen in by_toolkit.items():
+            stub = Tool.objects.filter(
+                org=operation.org, slug=f'composio-{toolkit_slug}',
+                kind=Tool.Kind.COMPOSIO, is_active=True,
+            ).first()
+            if stub is None:
+                continue
+            link, _ = OperationTool.objects.get_or_create(
+                operation=operation, tool=stub)
+            link.action_slugs = [action.slug for action in chosen]
+            link.save(update_fields=['action_slugs'])
+            keep_tool_ids.add(stub.pk)
+
+        for link in list(operation.operation_tools.select_related('tool')):
+            if link.tool.kind == Tool.Kind.COMPOSIO and link.tool_id not in keep_tool_ids:
+                link.delete()
+        OperationService.refresh_composio_guidance(operation)
+
+    @staticmethod
+    def sync_platform_actions(operation, toolkit_slug: str, action_ids: list) -> None:
+        """Replace selected actions for one toolkit only; leave other apps alone."""
+        from tools.models import IntegrationTool
+
+        slug = (toolkit_slug or '').strip()
+        if not slug:
+            return
+
+        stub = Tool.objects.filter(
+            org=operation.org, slug=f'composio-{slug}',
+            kind=Tool.Kind.COMPOSIO, is_active=True,
+        ).first()
+        if stub is None:
+            return
+
+        ids = [int(raw) for raw in (action_ids or []) if str(raw).isdigit()]
+        actions = list(
+            IntegrationTool.objects.filter(
+                pk__in=ids, is_enabled=True,
+                integration__org=operation.org,
+                integration__toolkit_slug=slug,
+            )
+        ) if ids else []
+
+        if not actions:
+            OperationTool.objects.filter(operation=operation, tool=stub).delete()
+            OperationService.refresh_composio_guidance(operation)
+            return
+
+        link, _ = OperationTool.objects.get_or_create(
+            operation=operation, tool=stub)
+        link.action_slugs = [action.slug for action in actions]
+        link.save(update_fields=['action_slugs'])
+        OperationService.refresh_composio_guidance(operation)
+
+    @staticmethod
+    def refresh_composio_guidance(operation):
+        """Strip baked Composio notes from the editor skill (prompt injects them)."""
+        from agents.composio_guidance import strip_from_skill
+        try:
+            strip_from_skill(operation)
+        except Exception:
+            # Never block tool attach / save on the cleanup.
+            import logging
+            logging.getLogger(__name__).exception(
+                'Composio guidance strip failed for operation %s', operation.pk)
 
     @staticmethod
     def set_enabled(operation, on: bool):
@@ -300,22 +457,102 @@ class OperationService:
 
 
 class OperationPicker:
-    """What the `{{ }}` picker offers, and whether it is already attached.
+    """What the `{{ }}` picker offers once tools are attached.
 
-    Everything in the org, not only what this operation already has —
-    the picker is how a tool gets attached in the first place, and one that
-    only listed what was attached would be a list nobody could add to.
+    Tools come from the agent's team Integrations — apps the org enabled and
+    made available to this team. The Add tools dropdown attaches them; the
+    picker only lists what is already on the operation.
     """
 
     @staticmethod
+    def team_apps(agent, operation, user=None) -> list:
+        """Connected apps this team can use, with attach state for the operation.
+
+        Only apps the current user can actually run (personal or shared
+        credentials). Enabled-but-not-connected apps stay on Integrations —
+        this tab is for picking tools, not managing connections.
+        """
+        from integrations.service import IntegrationService
+
+        attached_ids = OperationService.attached(operation)[TOOL]
+        uses = OperationChecks.tool_uses(operation)
+        links = list(operation.operation_tools.select_related('tool'))
+        picked_by_tool = {
+            link.tool_id: set(link.action_slugs or [])
+            for link in links
+        }
+        whole_app_ids = {
+            link.tool_id for link in links if link.action_slugs is None
+        }
+        rows = []
+        for integration in IntegrationService.for_team(agent.team):
+            if user is None or not IntegrationService.usable_for(integration, user):
+                continue
+            tool = Tool.objects.filter(
+                org=agent.org,
+                slug=f'composio-{integration.toolkit_slug}',
+                kind=Tool.Kind.COMPOSIO,
+                is_active=True,
+            ).first()
+            if tool is None:
+                continue
+            actions = IntegrationService.team_tool_rows(
+                integration, agent.team, show='enabled')
+            picked = picked_by_tool.get(tool.pk, set())
+            whole = tool.pk in whole_app_ids
+            action_rows = [
+                {
+                    'tool': action.tool,
+                    'grant': action.grant,
+                    'selected': whole or action.tool.slug in picked,
+                }
+                for action in actions
+            ]
+            on_operation = [a for a in action_rows if a['selected']]
+            by_risk = {r: [] for r in ('read', 'write', 'external', 'irreversible')}
+            for action in on_operation:
+                by_risk.setdefault(action['tool'].risk, []).append(action)
+            user_connected = IntegrationService.is_connected_for(
+                integration, user, lane='personal')
+            shared_connected = IntegrationService.is_connected_for(
+                integration, user, lane='shared')
+            rows.append({
+                'integration': integration,
+                'tool': tool,
+                'attached': tool.pk in attached_ids,
+                'enabled_tools': len(action_rows),
+                'selected_count': len(on_operation),
+                'uses': uses.get(tool.slug, 0),
+                'actions': action_rows,
+                'actions_by_risk': [
+                    {'risk': risk, 'rows': by_risk[risk]}
+                    for risk in ('read', 'write', 'external', 'irreversible')
+                    if by_risk.get(risk)
+                ],
+                'user_connected': user_connected,
+                'shared_connected': shared_connected,
+                'usable': True,
+            })
+        rows.sort(key=lambda r: r['integration'].name.lower())
+        return rows
+
+    @staticmethod
     def resources(operation) -> dict:
+        """What the `{{ }}` picker may offer — only resources already attached.
+
+        Platforms and knowledge that have not been added yet stay out of the
+        picker; the Tools tab (and the knowledge tab) are how they get attached.
+        """
         attached = OperationService.attached(operation)
         return {
-            'tools': [(tool, tool.pk in attached[TOOL])
-                      for tool in Tool.objects.filter(org=operation.org, is_active=True).order_by('name')],
-            'knowledge': [(source, source.pk in attached[KNOWLEDGE])
+            'tools': [
+                (tool, True) for tool in
+                Tool.objects.filter(pk__in=attached[TOOL], is_active=True).order_by('name')
+            ],
+            'knowledge': [(source, True)
                           for source in KnowledgeSource.objects.filter(
-                              org=operation.org, is_active=True).order_by('name')],
+                              org=operation.org, is_active=True,
+                              pk__in=attached[KNOWLEDGE]).order_by('name')],
         }
 
 

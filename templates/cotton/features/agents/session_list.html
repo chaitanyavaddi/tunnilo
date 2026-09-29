@@ -8,7 +8,7 @@ the test chat that sits there the rest of the time.
   <c-components.table.table cols="120px 100px minmax(0, 1fr) minmax(0, 1fr) 110px">
     <c-components.table.head :columns="[{'label':'When'},{'label':'Source'},{'label':'Started by'},{'label':'Operation'},{'label':'Status'}]" />
     {% for session in sessions %}
-      <a href="?tab=logs&session={{ session.pk }}" role="row"
+      <a href="?tab=logs&session={{ session.pk }}" data-soft-nav role="row"
          class="grid h-(--row-h) shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 no-underline
                 {% if selected and selected.pk == session.pk %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}"
          style="grid-template-columns: var(--cols)">

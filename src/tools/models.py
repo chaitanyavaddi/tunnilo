@@ -45,7 +45,7 @@ class Approval(models.IntegerChoices):
     same rung with a name on it.
     """
     NONE        = 0, 'No approval'
-    AGENT_OWNER = 1, 'Agent owner'
+    TEAM_MEMBER = 1, 'Team member'
     TEAM_ADMIN  = 2, 'Team admin'
     ORG_ADMIN   = 3, 'Org admin'
 
@@ -57,33 +57,40 @@ class Risk(models.TextChoices):
     IRREVERSIBLE = 'irreversible', 'Irreversible'
 
 
-# What a tool defaults to when an integration is first connected. Reading is
-# free; writing inside the company is the agent owner's call; anything that
+# What a tool defaults to when an integration is first enabled. Reading is
+# free; writing inside the company is a team member's call; anything that
 # leaves the building or cannot be taken back goes up the chain.
 DEFAULT_APPROVAL = {
     Risk.READ:         Approval.NONE,
-    Risk.WRITE:        Approval.AGENT_OWNER,
+    Risk.WRITE:        Approval.TEAM_MEMBER,
     Risk.EXTERNAL:     Approval.TEAM_ADMIN,
     Risk.IRREVERSIBLE: Approval.ORG_ADMIN,
 }
 
 
 class Integration(models.Model):
-    """One Composio toolkit an org has connected — Gmail, Slack, Notion.
+    """One Composio toolkit an org has enabled — Gmail, Slack, Notion.
 
-    The catalogue itself is Composio's and is not mirrored here; a row appears
-    only once an org connects the toolkit, because that is the point at which
-    there is policy to hang off it.
+    Enable ≠ connect. A row appears when an org *enables* the toolkit (pulls
+    its tools and hangs policy on them). Connecting an account is a separate
+    OAuth step.
+
+    Personal and shared are parallel connection options, not an XOR:
+    - Each can be on or off (`personal_enabled`, `shared_enabled`); the org
+      admin picks one or both per app.
+    - Each option has its own tool policy rows (IntegrationTool.lane).
     """
 
     class Mode(models.TextChoices):
+        # Legacy field. New code uses personal_enabled / shared_enabled.
         SHARED   = 'shared',   'Shared account'
         PERSONAL = 'personal', 'Personal accounts'
 
     class Status(models.TextChoices):
+        ENABLED   = 'enabled',   'Enabled'
         CONNECTED = 'connected', 'Connected'
         RECONNECT = 'reconnect', 'Needs reconnecting'
-        PENDING   = 'pending',   'Connecting'
+        PENDING   = 'pending',   'Enabled'  # legacy alias of ENABLED
 
     class Availability(models.TextChoices):
         ALL      = 'all',      'All teams'
@@ -98,11 +105,15 @@ class Integration(models.Model):
     version      = models.CharField(max_length=40, blank=True, default='')
     tools_count  = models.PositiveIntegerField(default=0)
 
-    mode         = models.CharField(max_length=10, choices=Mode.choices, default=Mode.SHARED)
-    status       = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    mode         = models.CharField(max_length=10, choices=Mode.choices, default=Mode.PERSONAL)
+    # Which connection options are on. Admin may pick one or both.
+    personal_enabled = models.BooleanField(default=True)
+    shared_enabled = models.BooleanField(default=False)
+    status       = models.CharField(max_length=10, choices=Status.choices, default=Status.ENABLED)
     availability = models.CharField(max_length=10, choices=Availability.choices, default=Availability.ALL)
     teams        = models.ManyToManyField('teams.Team', blank=True, related_name='available_integrations')
 
+    # Shared-lane OAuth (org inbox). Personal uses PersonalConnection rows.
     connected_account_id = models.CharField(max_length=100, blank=True, default='')
     connected_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='connected_integrations')
     connected_at = models.DateTimeField(null=True, blank=True)
@@ -126,25 +137,46 @@ class Integration(models.Model):
         names = [team.name for team in self.teams.all()]
         return ', '.join(names) if names else 'No teams'
 
+    @property
+    def shared_connected(self):
+        return bool(self.shared_enabled and self.connected_account_id)
+
+    @property
+    def connection_summary(self):
+        """Subtitle for lists — which connection options are on."""
+        parts = []
+        if self.personal_enabled:
+            parts.append('Personal')
+        if self.shared_enabled:
+            parts.append('Shared')
+        return ' · '.join(parts) if parts else 'No connections'
+
 
 class IntegrationTool(models.Model):
-    """One action inside a connected integration, with the organization's say
-    on it. This is the top layer: a tool absent here does not exist for anyone
-    in the org, whatever a team or an agent owner would prefer."""
+    """One action inside an enabled integration, for one connection lane.
+
+    Personal and shared lanes each carry their own enable/approval policy so
+    an org inbox can be stricter (or looser) than personal accounts.
+    """
+
+    class Lane(models.TextChoices):
+        PERSONAL = 'personal', 'Personal'
+        SHARED   = 'shared',   'Shared'
 
     integration = models.ForeignKey(Integration, on_delete=models.CASCADE, related_name='tools')
+    lane        = models.CharField(max_length=10, choices=Lane.choices, default=Lane.PERSONAL)
     slug        = models.CharField(max_length=200)
     name        = models.CharField(max_length=200)
     description = models.TextField(blank=True, default='')
     risk        = models.CharField(max_length=20, choices=Risk.choices, default=Risk.WRITE)
-    approval    = models.IntegerField(choices=Approval.choices, default=Approval.AGENT_OWNER)
+    approval    = models.IntegerField(choices=Approval.choices, default=Approval.TEAM_MEMBER)
     approver    = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     is_enabled  = models.BooleanField(default=False)
     position    = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ['position', 'name']
-        unique_together = ('integration', 'slug')
+        unique_together = ('integration', 'lane', 'slug')
 
     def __str__(self):
         return self.slug

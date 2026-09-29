@@ -38,12 +38,16 @@ with sync_playwright() as pw:
     shot('02-home')
     note('Your agents' in h1, 'Home brief renders', h1[:64])
 
-    # 3 ── create a team
-    page.goto(f'{BASE}/teams/new/'); page.wait_for_load_state('networkidle')
-    page.fill('input[name=name]', 'Support Team')
-    page.fill('textarea[name=bio]', 'Answers customer questions about billing and accounts.')
-    page.click('button[type=submit]'); page.wait_for_load_state('networkidle')
-    page.goto(f'{BASE}/teams/'); page.wait_for_load_state('networkidle')
+    # 3 ── create a team (modal from the rail)
+    page.goto(f'{BASE}/dashboard/'); page.wait_for_load_state('networkidle')
+    page.locator('button[aria-label="Add a team"]').click()
+    page.wait_for_timeout(300)
+    dialog = page.locator('dialog#new-team')
+    dialog.locator('input[name=name]').fill('Support Team')
+    dialog.locator('textarea[name=bio]').fill('Answers customer questions about billing and accounts.')
+    dialog.locator('button:has-text("Create team")').click()
+    page.wait_for_load_state('networkidle')
+    page.goto(f'{BASE}/org/teams/'); page.wait_for_load_state('networkidle')
     shot('03-teams')
     note(page.locator('text=Support Team').count() > 0, 'Create a team')
 
@@ -96,13 +100,16 @@ with sync_playwright() as pw:
          'Agent config autosaves', f'name={saved_name!r}')
 
     # 7 ── add an operation
-    page.click('button:has-text("Add operation")'); page.wait_for_load_state('networkidle')
-    on_editor = '/operations/' in page.url
+    page.click('button:has-text("Add operation")')
+    page.wait_for_timeout(300)
+    page.fill('#new-operation input[name=name]', 'Explain a charge')
+    page.click('#new-operation button:has-text("Create operation")')
+    page.wait_for_load_state('networkidle')
+    on_editor = '/agents/ops/' in page.url
     shot('08-operation-editor')
     note(on_editor, 'Create an operation', page.url)
 
     if on_editor:
-        page.fill('input[name=name]', 'Explain a charge')
         page.fill('input[name=description]', 'When someone asks why they were charged something.')
         page.locator('input[name=description]').blur()
         page.wait_for_timeout(1200)

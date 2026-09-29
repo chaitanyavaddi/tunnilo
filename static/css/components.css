@@ -64,10 +64,18 @@
 :where(a, button, [tabindex]):focus:not(:focus-visible) {
   outline: none;
 }
-:where(input, textarea, select, [contenteditable]):focus,
-:where(input, textarea, select, [contenteditable]):focus-visible {
+:where(input, textarea, select):focus,
+:where(input, textarea, select):focus-visible {
   outline: none;
   border-color: var(--color-accent);
+}
+/* The instructions editor is a full writing surface, not a field — no
+   accent border on focus; it already sits on the same ground as the sidebar. */
+:where([contenteditable]):focus,
+:where([contenteditable]):focus-visible {
+  outline: none;
+  border-color: var(--color-border);
+  box-shadow: none;
 }
 
 /* ── <details> ────────────────────────────────────────────────────────
@@ -112,4 +120,270 @@ details > summary::marker {
 [data-editable][data-placeholder]:empty::before {
   content: attr(data-placeholder);
   color: var(--color-faint);
+}
+
+/* ── Instructions editor prose ────────────────────────────────────────
+   Tailwind preflight sets h1–h6 to font-size: inherit, so formatBlock
+   headings would look identical to body without these. The toolbar is a
+   thin contenteditable + execCommand layer — not a third-party editor. */
+.prose-instructions h1 {
+  margin: 0.7em 0 0.3em;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  color: var(--color-ink);
+}
+.prose-instructions h2 {
+  margin: 0.65em 0 0.25em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+}
+.prose-instructions h3 {
+  margin: 0.55em 0 0.2em;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-ink);
+}
+.prose-instructions h1:first-child,
+.prose-instructions h2:first-child,
+.prose-instructions h3:first-child {
+  margin-top: 0;
+}
+.prose-instructions p {
+  margin: 0.35em 0;
+}
+.prose-instructions ul,
+.prose-instructions ol {
+  margin: 0.35em 0;
+  padding-left: 1.35em;
+}
+.prose-instructions li {
+  margin: 0.15em 0;
+}
+.prose-instructions a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-instructions img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  margin: 0.5em 0;
+}
+
+/* ── Operation reference chips ────────────────────────────────────────
+   `{{tool:slug}}` / `{{knowledge:slug}}` render as dismissible pills in the
+   instructions editor (Operation.dc.html). contenteditable=false so the
+   caret walks around them; serialize in operation_editor.js writes tokens. */
+.op-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 4px 0 7px;
+  margin: 0 2px;
+  border-radius: 6px;
+  border: 1px solid var(--color-accent-soft-border);
+  background: var(--color-accent-soft);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 500;
+  vertical-align: 1px;
+  user-select: none;
+}
+.op-ref-chip__label {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.op-ref-chip__x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.op-ref-chip__x:hover {
+  opacity: 1;
+  background: rgba(109, 59, 96, 0.12);
+}
+
+/* Native checkboxes ignore text-* colour utilities — accent-color is what
+   paints the tick. Point every checkbox at the brand primary so a checked
+   box never shows up browser-blue next to our plum UI. */
+input[type="checkbox"] {
+  accent-color: var(--color-primary);
+}
+
+/* ── Chat explore (collapsed trail) ──────────────────────────────────
+   One line while closed; step rail when open. Hidden until the first
+   step lands so an empty pending bubble stays quiet. SSE never replaces
+   this <details>, so open/closed survives mid-stream updates. */
+.chat-explore:not(:has([data-tool-step])) {
+  display: none;
+}
+.chat-explore {
+  margin: 2px 0 4px;
+}
+.chat-explore__summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 14px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  user-select: none;
+}
+.chat-explore__summary::-webkit-details-marker {
+  display: none;
+}
+.chat-explore__label {
+  color: var(--color-muted);
+}
+.chat-explore__chevron {
+  flex-shrink: 0;
+  color: var(--color-faint);
+  transition: transform 120ms ease;
+}
+/* › when closed → ⌄ when open (90°, not 180°, so it never points up). */
+.chat-explore[open] > .chat-explore__summary .chat-explore__chevron {
+  transform: rotate(90deg);
+}
+.chat-explore[open] > .chat-tool-steps {
+  margin-top: 6px;
+}
+
+/* ── Chat tool steps (Amazon Q–style progress) ───────────────────────
+   Outline green circles + ticks, linked by a vertical rail. The line is
+   painted on the step (not the icon) so it spans the gap between circles. */
+.chat-tool-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 4px 0 2px;
+}
+.chat-tool-step {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start; /* keep the icon column from stretching over the rail */
+  position: relative;
+  padding-bottom: 14px;
+}
+.chat-tool-step:last-child {
+  padding-bottom: 0;
+}
+/* Full-height rail through the step — including an open accordion — so the
+   line still reads when detail is expanded. */
+.chat-tool-step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 6.25px; /* centre of the 14px icon column */
+  top: 14px;    /* bottom edge of the 14px circle */
+  bottom: 0;
+  width: 1.5px;
+  background: #D6D3D1;
+  z-index: 0;
+}
+.chat-tool-step__rail {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  align-self: start;
+  /* Punch a disc behind the icon so the rail doesn't cut through the circle,
+     without stretching a background down the whole expanded step. */
+  background: transparent;
+}
+.chat-tool-step__rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-surface-subtle, #FAFAF9);
+  z-index: -1;
+}
+.chat-tool-step__icon {
+  display: block;
+  flex-shrink: 0;
+  position: relative;
+  color: var(--color-step-check);
+}
+.chat-tool-step__icon--fail {
+  color: var(--color-danger);
+}
+.chat-tool-step__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-tool-step__title {
+  margin: 0;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+.chat-tool-step__detail {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--color-faint);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.chat-tool-step details > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 14px;
+  /* summary is exposed as a button — kill UA/button chrome so it reads as
+     quiet meta under the reply, not a second headline. */
+  font: inherit;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.chat-tool-step details > summary::-webkit-details-marker {
+  display: none;
+}
+.chat-tool-step__chevron {
+  flex-shrink: 0;
+  color: var(--color-faint);
+  transition: transform 120ms ease;
+}
+.chat-tool-step details[open] > summary .chat-tool-step__chevron {
+  transform: rotate(90deg);
 }

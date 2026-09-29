@@ -12,9 +12,14 @@ that differs shows up as the transcript rearranging itself on refresh.
     {{ message.content|markdown }}
     {% if message.tool_calls %}
       <c-slot name="extras">
-        {% for call in message.tool_calls %}
-          <c-components.chat.tool-call name="{{ call.label }}" status="done">{{ call.text }}</c-components.chat.tool-call>
-        {% endfor %}
+        <c-components.chat.explore
+            :thoughts="message.explore_thoughts"
+            :tools="message.explore_tools"
+            :done="True">
+          {% for call in message.tool_calls %}
+            <c-components.chat.tool-call name="{{ call.label }}" status="done">{{ call.text }}</c-components.chat.tool-call>
+          {% endfor %}
+        </c-components.chat.explore>
       </c-slot>
     {% endif %}
   </c-components.chat.message>

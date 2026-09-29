@@ -6,6 +6,7 @@ they fill the field rather than sending, so the user still chooses to send.
 <form class="flex shrink-0 flex-col gap-2 border-t border-border bg-surface px-4 py-3"
       {% if action %}
         hx-post="{{ action }}" hx-swap="beforeend"
+        hx-request='{"timeout":180000}'
         hx-on:submit="setTimeout(() => { this.reset(); window.tunnelStickChatToBottom(this); }, 0)"
       {% endif %} {{ attrs }}>
   {% if chips %}

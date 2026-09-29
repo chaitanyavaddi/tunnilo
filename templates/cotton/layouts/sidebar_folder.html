@@ -4,19 +4,18 @@ A shelf. `node` is a core.foldering.Node, not an AgentFolder — the sidebar is
 drawn from a tree the service builds, so a template never has to know how a
 folder relates to the agents inside it.
 
-Open/closed is `?open=` in the URL rather than client state, so a link to an
-agent inside a folder arrives with that folder already expanded and survives a
-reload — see the note in core.templatetags.ui. Renaming is the same idea:
-`?rename=` names the one row mid-edit, so the edit survives everything a
-client-state toggle would lose (a reload, a link sent mid-rename).
+Open/closed is toggled in the DOM (no round trip) so expanding a shelf and
+then clicking agents does not keep reloading the page or collapsing siblings.
+`tunnelToggleSidebarFolder` also mirrors the set into `?open=` via
+history.replaceState for a shareable URL, without asking the server.
 
-The row is a `<div>` around two `<a>`s rather than one link, because the
-rename trigger is a second interactive element — `<a>` inside `<a>` is
-invalid and the parser would hoist it out (see table/row.html for the same
-rule). Dropping an agent here — dragged from `sidebar_agent.html`, which is
-the only row `draggable` — posts it onto this shelf; `event.stopPropagation()`
-keeps that drop from also landing on the "outside every folder" zone the
-whole list sits in.
+Renaming still uses `?rename=` — a full navigation — because the edit field
+has to survive a reload the same way it always has.
+
+The row is a `<div>` around a toggle and a rename `<a>`, because the rename
+trigger is a second interactive element. Dropping an agent here — dragged
+from `sidebar_agent.html` — posts it onto this shelf; `event.stopPropagation()`
+keeps that drop from also landing on the "outside every folder" zone.
 {% endcomment %}
 {% if node.key|eq:rename_key %}
   <form method="post" action="{{ node.rename_url }}"
@@ -33,13 +32,15 @@ whole list sits in.
 {% else %}
   <div class="group flex h-(--nav-row-h) items-center gap-1 rounded-field pr-1 text-body text-text hover:bg-surface-muted"
        hx-on:dragover="event.preventDefault()"
-       hx-on:drop="event.preventDefault(); event.stopPropagation(); window.tunnelDragMove('{{ move_url_tpl }}'.replace('PLACEHOLDER', event.dataTransfer.getData('text/agent-slug')), 'folder={{ node.folder_id }}')">
-    <a href="{% qs_toggle 'open' node.key %}" aria-expanded="{{ node.key|in_set:open_keys|yesno:'true,false' }}"
-       class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-field pl-2.5 no-underline">
+       hx-on:drop="event.preventDefault(); event.stopPropagation(); window.tunnelDragMove('{{ move_url_tpl }}'.replace('00000000-0000-0000-0000-000000000000', event.dataTransfer.getData('text/agent-id')), 'folder={{ node.folder_id }}')">
+    <button type="button" aria-expanded="{{ node.key|in_set:open_keys|yesno:'true,false' }}"
+            aria-label="{{ node.label }}"
+            class="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-field border-0 bg-transparent pl-2.5 text-left text-body text-text"
+            hx-on:click="window.tunnelToggleSidebarFolder(this)">
       <c-primitives.icon name="{{ node.icon|default:'folder' }}" size="15" class="text-muted" />
       <span class="min-w-0 flex-1 truncate">{{ node.label }}</span>
       {% if node.children %}<span class="text-label text-muted">{{ node.children|length }}</span>{% endif %}
-    </a>
+    </button>
     <a href="{% qs_set rename=node.key %}" aria-label="Rename {{ node.label }}" title="Rename"
        class="hidden shrink-0 rounded-control p-1 text-muted no-underline hover:bg-surface-subtle hover:text-ink group-hover:block">
       <c-primitives.icon name="pencil" size="13" />

@@ -10,10 +10,11 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from agents.models import Agent
-from chats.models import Chat, ChatMessage, ChatRun
+from chats.models import Chat, ChatMessage, ChatRun, ChatRunEvent
 from chats.services import ChatRunner, ChatService, SendChatMessage
 from core.conversation import MessageKind, MessageRole
 from engine.commands import Frame, FrameKind
+from engine.frames import ToolCall
 from orgs.models import OrgMember, Organization
 from teams.models import Team, TeamMember
 
@@ -112,6 +113,39 @@ class OneRunPerTurn(ChatFixture):
         self.assertEqual([m.content for m in unassigned.messages.all()], ['Hello?'])
         self.assertFalse(ChatRun.objects.exists())
 
+    def test_thought_frames_persist_and_reload_on_the_reply(self):
+        """Plan / thinking from the event bus stay on the step rail after the
+        stream ends and after a page reload."""
+        with self.frames(
+            Frame(kind=FrameKind.THOUGHT, label='Plan', text='Ask for email.'),
+            Frame(kind=FrameKind.THOUGHT, label='Thinking', text='Need ',
+                  meta={'stream': 'start'}),
+            Frame(kind=FrameKind.THOUGHT, label='Thinking', text='address.',
+                  meta={'stream': 'append'}),
+            Frame(kind=FrameKind.TOOL,
+                  tool=ToolCall(name='SLACK_FIND', arguments='{}')),
+            Frame(kind=FrameKind.THOUGHT, label='SLACK_FIND', text='[]',
+                  meta={'tool_result': True}),
+            Frame(kind=FrameKind.DONE, text='What is your email?'),
+        ):
+            list(ChatRunner.stream(SendChatMessage(self.chat, 'ping me', self.user)))
+
+        run = ChatRun.objects.get()
+        kinds = list(run.events.order_by('seq').values_list('kind', 'label', 'text'))
+        self.assertEqual(kinds, [
+            (ChatRunEvent.Kind.THOUGHT, 'Plan', 'Ask for email.'),
+            (ChatRunEvent.Kind.THOUGHT, 'Thinking', 'Need address.'),
+            (ChatRunEvent.Kind.TOOL_CALL, 'SLACK_FIND', '{}\n\n→ []'),
+        ])
+
+        reply = self.chat.messages.filter(role=MessageRole.ASSISTANT).get()
+        steps = ChatService.messages(self.chat)[-1].tool_calls
+        self.assertEqual(reply.content, 'What is your email?')
+        self.assertEqual(
+            [(s.kind, s.label, s.text) for s in steps],
+            kinds,
+        )
+
 
 class Sending(ChatFixture):
 
@@ -137,3 +171,47 @@ class Sending(ChatFixture):
                                     headers={'host': 'acme.lvh.me:8000'})
         self.assertEqual(response.status_code, 403)
         self.assertFalse(self.chat.messages.exists())
+
+    def test_a_send_streams_thought_steps_into_the_rail(self):
+        self.client.force_login(self.user)
+        with patch('chats.services.runner.converse', return_value=iter([
+            Frame(kind=FrameKind.THOUGHT, label='Plan', text='Ask first.'),
+            Frame(kind=FrameKind.DONE, text='Email?'),
+        ])):
+            response = self.client.post(
+                f'/chats/{self.chat.pk}/send/', {'message': 'hi'},
+                headers={'host': 'acme.lvh.me:8000'})
+            body = b''.join(response.streaming_content).decode()
+
+        self.assertIn('Ask first.', body)
+        self.assertIn('chat-tool-step', body)
+        self.assertIn('Exploring', body)
+        self.assertIn('1 thought', body)
+        self.assertIn('Explored', body)
+        self.assertIn('Email?', body)
+
+    def test_tool_result_thought_merges_into_the_open_tool_step(self):
+        """Regression: a NameError here used to kill the SSE mid-turn and
+        leave the pending bubble spinning forever."""
+        self.client.force_login(self.user)
+        with patch('chats.services.runner.converse', return_value=iter([
+            Frame(kind=FrameKind.TOOL,
+                  tool=ToolCall(name='slack_list_all_users', arguments='{}')),
+            Frame(kind=FrameKind.THOUGHT, label='slack_list_all_users',
+                  text='{"ok": true}', meta={'tool_result': True}),
+            Frame(kind=FrameKind.DONE, text='Here are the users.'),
+        ])):
+            response = self.client.post(
+                f'/chats/{self.chat.pk}/send/', {'message': 'list users'},
+                headers={'host': 'acme.lvh.me:8000'})
+            body = b''.join(response.streaming_content).decode()
+
+        self.assertIn('data-tool-name="slack_list_all_users"', body)
+        # Quoted CSS inside hx-target="..." used to truncate the attribute and
+        # abort the stream with querySelectorAll SyntaxError.
+        self.assertIn('hx-target="#run-', body)
+        self.assertIn('[data-tool-name=slack_list_all_users]', body)
+        self.assertNotIn('[data-tool-name=&quot;', body)
+        self.assertIn('{&quot;ok&quot;: true}', body)
+        self.assertIn('Here are the users.', body)
+        self.assertNotIn('The reply stream failed', body)

@@ -16,7 +16,10 @@ wrote collapses.
           <c-primitives.spinner size="12" label="Thinking" />
         </span>
       </div>
-      <div id="run-{{ run.pk }}-tools" class="flex flex-col gap-1.5 empty:hidden"></div>
+      {# Empty explore stays hidden via :has(); SSE fills label + steps in place. #}
+      <c-components.chat.explore
+          label_id="run-{{ run.pk }}-explore-label"
+          steps_id="run-{{ run.pk }}-tools" />
       <div id="run-{{ run.pk }}-text" class="min-w-0 whitespace-pre-wrap text-body leading-5 text-text"></div>
     </div>
   </div>

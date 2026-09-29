@@ -11,6 +11,8 @@ place to write instructions. Collaboration is task-specific instead: a task
 names the agents it needs and carries its own coordination notes, and a
 routine step names exactly one agent.
 """
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_delete
@@ -113,6 +115,9 @@ class Agent(BaseModel):
 
     name   = models.CharField(max_length=200)
     slug   = models.SlugField(max_length=200)
+    # Opaque URL id. Names/slugs are guessable and rename; this is neither.
+    # The agent page lives at /agents/<public_id>/.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
 
     # CrewAI Agent core. Plain text, all four: the Config pane's PROFILE
     # section is label-left / field-right rows with three-line textareas, not
@@ -226,6 +231,10 @@ class Operation(BaseModel):
 
     name        = models.CharField(max_length=200)
     slug        = models.SlugField(max_length=200)
+    # Opaque URL id. Sequential pks are guessable (`…/op/23844`); a UUID is
+    # not. The editor lives at /agents/ops/<public_id>/ — agent comes from
+    # the row, so it is not in the path either.
+    public_id   = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
     description = models.CharField(max_length=500, blank=True, default='',
                                    help_text='When should the agent use it? One line.')
 
@@ -258,6 +267,11 @@ class Operation(BaseModel):
 
     def __str__(self):
         return f'{self.agent.name} · {self.name}'
+
+    @property
+    def ref(self) -> str:
+        """Stable, unguessable URL id for the editor."""
+        return str(self.public_id)
 
     @property
     def instructions(self) -> str:
@@ -305,6 +319,11 @@ class OperationTool(models.Model):
     tool       = models.ForeignKey('tools.Tool', on_delete=models.CASCADE, related_name='tool_operations')
 
     is_enabled = models.BooleanField(default=True)
+    # For Composio toolkit stubs: which action slugs this operation may call.
+    # null = every team-enabled action on the app (legacy / "whole app").
+    # A list = only those actions — so an operation never inherits more tools
+    # than the author picked, even when the team has the whole catalogue on.
+    action_slugs = models.JSONField(null=True, blank=True)
     run_as     = models.CharField(max_length=20, choices=RunAs.choices, default=RunAs.REQUESTER)
     approval   = models.CharField(max_length=20, choices=Approval.choices, default=Approval.NONE)
     # Only read when approval is PERSON. Nullable rather than validated at the

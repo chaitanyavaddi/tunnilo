@@ -1,21 +1,28 @@
-"""The Integrations console: browse 1,562 apps, connect one, decide what its
-tools may do and who may do it.
+"""The Integrations console: browse apps, enable one, connect an account,
+decide what its tools may do and who may do it.
 
-Browsing goes straight to Composio on every request — the catalogue is theirs,
-it is far too big to mirror, and search has to be live. Only a connected app's
-own tools become rows here, because those are what policy hangs off.
+Enable ≠ connect. Browsing/enabling goes through `core.composio` (catalogue).
+OAuth connect still uses the Composio SDK path so CrewAI execution keeps its
+`connected_accounts` pin.
+
+Personal and shared are parallel connection options. The org admin picks one
+or both per app (`personal_enabled` / `shared_enabled`); each has its own
+tool policy.
 """
+from django.contrib.auth import get_user_model
 from django.shortcuts import get_object_or_404, render
 from django.views import View
 
+from core import composio
 from dashboard.org_views import OrgConsoleView
+from integrations.schemas import ConnectionOptionSchema, LaneSelectAllSchema
+from integrations.service import IntegrationService
 from teams.models import Team
-from tools import composio_api
-from tools.integrations import BROWSE_CATEGORIES, IntegrationService
 from tools.models import Approval, Integration, IntegrationTool
 from utils.view_helper import htmx, redirect_to
 
 PARTIALS = 'partials/org/'
+User = get_user_model()
 
 
 def _selected(org, slug):
@@ -25,152 +32,250 @@ def _selected(org, slug):
             .prefetch_related('tools', 'teams', 'personal_connections').first())
 
 
+def _normalize_tab(raw):
+    # Old links used tab=connected; the product name is Enabled.
+    if raw in ('', None, 'connected'):
+        return 'enabled'
+    return raw
+
+
+def _lane(raw):
+    if raw == IntegrationTool.Lane.SHARED:
+        return IntegrationTool.Lane.SHARED
+    return IntegrationTool.Lane.PERSONAL
+
+
 class IntegrationsView(OrgConsoleView):
     """Both tabs and the detail pane, from one URL.
 
-    `?tab=browse|connected`, `?app=<slug>` for the pane, `?q=` and `?category=`
-    for the catalogue. State in the query string, same as every other screen
-    here — a copied link opens on the app you were looking at.
+    `?tab=browse|enabled`, `?app=<slug>` for the pane, `?lane=personal|shared`
+    for dual-lane tools/connection, `?q=` and `?category=` for the catalogue.
     """
     active, title = 'integrations', 'Integrations'
 
     def get(self, request):
         org = request.org
-        tab = request.GET.get('tab') or 'connected'
-        connected = list(IntegrationService.for_org(org))
-        connected_slugs = {row.toolkit_slug for row in connected}
+        tab = _normalize_tab(request.GET.get('tab'))
+        enabled = list(IntegrationService.for_org(org))
+        enabled_slugs = {row.toolkit_slug for row in enabled}
 
         selected = _selected(org, request.GET.get('app', ''))
-        if selected is None and tab == 'connected' and connected:
-            selected = _selected(org, connected[0].toolkit_slug)
+        if selected is None and tab == 'enabled' and enabled:
+            selected = _selected(org, enabled[0].toolkit_slug)
+
+        try:
+            categories = IntegrationService.categories()
+        except composio.ComposioError:
+            categories = []
 
         context = self.context(
             request,
             tab=tab,
             tab_options=[
-                {'value': 'connected', 'label': 'Connected'},
+                {'value': 'enabled', 'label': 'Enabled'},
                 {'value': 'browse', 'label': 'Browse 1,500+ apps'},
             ],
             show_options=[
                 {'value': 'enabled', 'label': 'Enabled'},
                 {'value': 'all', 'label': 'All'},
             ],
-            integrations=connected,
-            connected_count=len(connected),
+            integrations=enabled,
+            enabled_count=len(enabled),
+            connected_count=len(enabled),  # legacy template key
             selected=selected,
             teams=list(Team.objects.filter(org=org).order_by('name')),
             approval_choices=Approval.choices,
-            categories=BROWSE_CATEGORIES,
+            categories=categories,
+            integrations_url='/org/integrations/',
         )
         context.update(self._pane(request, selected))
 
         if tab == 'browse':
-            context.update(self._browse(request, connected_slugs))
+            context.update(self._browse(request, enabled_slugs))
         else:
-            context.update(self._connected_filters(connected, request))
+            context.update(self._enabled_filters(enabled, request))
 
-        # htmx asks for one region at a time: the catalogue grid as you search,
-        # the pane as you pick an app. A full render would swap the sidebar and
-        # the topbar back over themselves for no reason.
         target = request.GET.get('partial', '')
         if htmx(request) and target:
             return render(request, f'{PARTIALS}{target}.html', context)
         return render(request, 'pages/org/integrations.html', context)
 
-    def _browse(self, request, connected_slugs):
+    def _browse(self, request, enabled_slugs):
+        category = request.GET.get('category', '')
         try:
             page = IntegrationService.catalogue(
                 search=request.GET.get('q', ''),
-                category=request.GET.get('category', ''),
+                category=category,
                 cursor=request.GET.get('cursor', ''),
-                connected_slugs=connected_slugs,
+                limit=int(request.GET.get('limit') or 30),
+                enabled_slugs=enabled_slugs,
             )
-        except composio_api.ComposioApiError as exc:
-            return {'catalogue': [], 'catalogue_error': str(exc), 'catalogue_total': 0}
+            if category or request.GET.get('q'):
+                all_total = IntegrationService.catalogue(limit=1)['total']
+            else:
+                all_total = page['total']
+        except composio.ComposioError as exc:
+            return {
+                'catalogue': [], 'catalogue_error': str(exc),
+                'catalogue_total': 0, 'catalogue_all_total': 0, 'catalogue_cursor': '',
+            }
         return {
             'catalogue': page['items'],
             'catalogue_total': page['total'],
+            'catalogue_all_total': all_total,
             'catalogue_cursor': page['cursor'],
             'catalogue_error': '',
         }
 
-    def _connected_filters(self, connected, request):
-        """The category chips above the connected table — counted from what is
-        actually connected, not from the catalogue."""
+    def _enabled_filters(self, enabled, request):
         counts = {}
-        for row in connected:
+        for row in enabled:
             counts[row.category] = counts.get(row.category, 0) + 1
         chips = [{'key': k, 'label': k or 'Uncategorised', 'count': v}
                  for k, v in sorted(counts.items()) if k]
         active = request.GET.get('category', '')
         if active:
-            connected = [row for row in connected if row.category == active]
-        return {'chips': chips, 'active_chip': active, 'integrations': connected}
+            enabled = [row for row in enabled if row.category == active]
+        return {'chips': chips, 'active_chip': active, 'integrations': enabled}
 
     def _pane(self, request, selected):
         if selected is None:
-            return {'pane_tools': [], 'pane_tab': 'tools'}
-        show = request.GET.get('show', 'all')
-        tools = list(selected.tools.all())
-        if show == 'enabled':
-            tools = [t for t in tools if t.is_enabled]
-        query = request.GET.get('tq', '').strip().lower()
-        if query:
-            tools = [t for t in tools
-                     if query in t.name.lower() or query in t.slug.lower()]
+            return {
+                'pane_tools': [], 'pane_lane': 'personal',
+                'user_connected': False, 'shared_connected': False,
+            }
+        lane = _lane(request.GET.get('lane'))
+        option_on = (
+            (lane == IntegrationTool.Lane.SHARED and selected.shared_enabled)
+            or (lane == IntegrationTool.Lane.PERSONAL and selected.personal_enabled)
+        )
+        if not option_on:
+            tools, enabled_count = [], 0
+        else:
+            show = request.GET.get('show', 'all')
+            tools = list(selected.tools.filter(lane=lane))
+            if show == 'enabled':
+                tools = [t for t in tools if t.is_enabled]
+            query = request.GET.get('tq', '').strip().lower()
+            if query:
+                tools = [t for t in tools
+                         if query in t.name.lower() or query in t.slug.lower()]
+            enabled_count = selected.tools.filter(lane=lane, is_enabled=True).count()
+
         return {
             'pane_tools': tools,
-            'pane_tab': request.GET.get('pane', 'tools'),
-            'pane_show': show,
+            'pane_lane': lane,
+            'pane_show': request.GET.get('show', 'all'),
             'pane_query': request.GET.get('tq', ''),
-            'enabled_count': selected.tools.filter(is_enabled=True).count(),
+            'enabled_count': enabled_count,
             'personal': IntegrationService.personal_status(
                 selected, request.org.members.count()),
+            'user_connected': IntegrationService.is_connected_for(
+                selected, request.user, lane='personal'),
+            'shared_connected': IntegrationService.is_connected_for(
+                selected, request.user, lane='shared'),
         }
 
 
-class ConnectView(OrgConsoleView):
-    """Start an app's OAuth. The row is written first so a connection that is
-    abandoned halfway is visible and retryable instead of invisible."""
+class EnableView(OrgConsoleView):
+    """Turn an app on for the org — catalogue + policy, no OAuth."""
 
     def post(self, request):
         slug = request.POST.get('toolkit', '')
-        mode = request.POST.get('mode', Integration.Mode.SHARED)
-        integration = IntegrationService.create(request.org, request.user, slug, mode=mode)
+        IntegrationService.enable(request.org, request.user, slug)
+        return redirect_to(request, f'/org/integrations/?tab=enabled&app={slug}')
 
-        from tools.composio_service import ComposioService
-        callback = request.build_absolute_uri('/org/integrations/callback/')
+
+class ConnectView(OrgConsoleView):
+    """Start OAuth for one lane. Enables the app first if needed."""
+
+    def post(self, request):
+        slug = request.POST.get('toolkit', '')
+        lane = _lane(request.POST.get('lane') or request.POST.get('mode'))
+        integration = IntegrationService.enable(request.org, request.user, slug)
+
+        if lane == IntegrationTool.Lane.SHARED:
+            IntegrationService.enable_shared(integration)
+
+        callback = request.build_absolute_uri(
+            f'/org/integrations/callback/?toolkit={slug}&lane={lane}')
         try:
-            url = ComposioService.start_connect(request.org, slug, callback)
+            url = IntegrationService.start_connect(
+                request.org, slug, callback,
+                user=request.user, lane=lane,
+            )
         except Exception:
-            # The row survives; the pane shows it as still connecting and the
-            # admin can try again. Losing it here would leave the tools we just
-            # synced orphaned.
-            return redirect_to(request, f'/org/integrations/?app={slug}')
+            return redirect_to(
+                request,
+                f'/org/integrations/?tab=enabled&app={slug}&lane={lane}')
         return redirect_to(request, url)
 
 
 class ConnectCallbackView(OrgConsoleView):
     def get(self, request):
         slug = request.GET.get('toolkit', '') or request.GET.get('appName', '')
+        lane = _lane(request.GET.get('lane'))
         integration = _selected(request.org, slug)
         if integration is not None:
             IntegrationService.mark_connected(
-                integration, request.GET.get('connectedAccountId', ''), request.user)
-        return redirect_to(request, f'/org/integrations/?app={slug}')
+                integration,
+                request.GET.get('connectedAccountId', '')
+                or request.GET.get('connected_account_id', ''),
+                request.user,
+                lane=lane,
+            )
+        next_url = (request.GET.get('next') or '').strip()
+        if next_url.startswith('/') and not next_url.startswith('//'):
+            return redirect_to(request, next_url)
+        return redirect_to(
+            request,
+            f'/org/integrations/?tab=enabled&app={slug}&lane={lane}')
+
+
+class ModeView(OrgConsoleView):
+    """Turn Personal or Shared on/off for an app."""
+
+    def post(self, request, integration_id):
+        integration = get_object_or_404(Integration, pk=integration_id, org=request.org)
+        data = ConnectionOptionSchema.from_post(request)
+        IntegrationService.set_connection_option(
+            integration, data.option, data.enable)
+        return redirect_to(
+            request,
+            f'/org/integrations/?tab=enabled&app={integration.toolkit_slug}'
+            f'&lane={data.option}',
+        )
+
+
+class DisconnectView(OrgConsoleView):
+    """Revoke one lane at Composio and clear local credentials for that lane."""
+
+    def post(self, request, integration_id):
+        integration = get_object_or_404(Integration, pk=integration_id, org=request.org)
+        lane = _lane(request.POST.get('lane') or request.POST.get('mode'))
+        user = None
+        if lane == IntegrationTool.Lane.PERSONAL:
+            user_id = request.POST.get('user')
+            user = (User.objects.filter(pk=user_id).first()
+                    if user_id else request.user)
+        IntegrationService.disconnect(integration, user=user, lane=lane)
+        return redirect_to(
+            request,
+            f'/org/integrations/?tab=enabled&app={integration.toolkit_slug}'
+            f'&lane={lane}',
+        )
 
 
 class ToolToggleView(OrgConsoleView):
-    """One checkbox in the tools table. Returns the row it changed, so the
-    header count and the row's own state stay in step without a reload."""
-
     def post(self, request, tool_id):
         tool = get_object_or_404(IntegrationTool, pk=tool_id, integration__org=request.org)
         IntegrationService.set_tool_enabled(tool, request.POST.get('enabled') == 'true')
         return render(request, f'{PARTIALS}tool_row.html', {
             'tool': tool, 'selected': tool.integration,
             'approval_choices': Approval.choices,
-            'enabled_count': tool.integration.tools.filter(is_enabled=True).count(),
+            'enabled_count': tool.integration.tools.filter(
+                lane=tool.lane, is_enabled=True).count(),
+            'pane_lane': tool.lane,
         })
 
 
@@ -181,7 +286,9 @@ class ToolApprovalView(OrgConsoleView):
         return render(request, f'{PARTIALS}tool_row.html', {
             'tool': tool, 'selected': tool.integration,
             'approval_choices': Approval.choices,
-            'enabled_count': tool.integration.tools.filter(is_enabled=True).count(),
+            'enabled_count': tool.integration.tools.filter(
+                lane=tool.lane, is_enabled=True).count(),
+            'pane_lane': tool.lane,
         })
 
 
@@ -191,14 +298,21 @@ class AvailabilityView(OrgConsoleView):
         availability = request.POST.get('availability', Integration.Availability.ALL)
         teams = Team.objects.filter(org=request.org, pk__in=request.POST.getlist('teams'))
         IntegrationService.set_availability(integration, availability, teams)
-        return redirect_to(request, f'/org/integrations/?app={integration.toolkit_slug}')
+        lane = _lane(request.POST.get('lane') or request.GET.get('lane'))
+        return redirect_to(
+            request,
+            f'/org/integrations/?tab=enabled&app={integration.toolkit_slug}'
+            f'&lane={lane}',
+        )
 
 
 class SelectAllView(OrgConsoleView):
-    """Every tool in one app on or off at once. Enabling 874 GitHub actions row
-    by row is not a workflow anyone should have to perform."""
-
     def post(self, request, integration_id):
         integration = get_object_or_404(Integration, pk=integration_id, org=request.org)
-        integration.tools.update(is_enabled=request.POST.get('enabled') == 'true')
-        return redirect_to(request, f'/org/integrations/?app={integration.toolkit_slug}')
+        data = LaneSelectAllSchema.from_post(request)
+        IntegrationService.set_lane_enabled(integration, data.lane, data.enabled)
+        return redirect_to(
+            request,
+            f'/org/integrations/?tab=enabled&app={integration.toolkit_slug}'
+            f'&lane={data.lane}',
+        )

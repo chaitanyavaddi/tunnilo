@@ -1,5 +1,5 @@
 <c-vars
-  name="" size="md" class="" presence=""
+  name="" src="" size="md" class="" presence=""
   :sizes="{
     'xs': 'size-5 text-[10px]',
     'sm': 'size-6 text-label',
@@ -8,16 +8,19 @@
   }"
 />
 {% comment %}
-A person, as initials on light plum. Not an agent — an agent is
-<c-primitives.agent-mark>, and the two are deliberately different shapes so a
-requester and the agent answering them are never confused in one row.
+A person — photo when `src` is set, otherwise initials on light plum. Not an
+agent: an agent is <c-primitives.agent-mark>.
 
 Initials are computed here rather than by the caller so every avatar in the
 app derives them the same way.
 {% endcomment %}
 <span class="relative inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-bold text-primary {{ sizes|get_item:size }} {{ class }}"
       {% if name %}title="{{ name }}"{% endif %} {{ attrs }}>
-  {{ name|initials }}
+  {% if src %}
+    <img src="{{ src }}" alt="" class="absolute inset-0 size-full rounded-full object-cover" />
+  {% else %}
+    {{ name|initials }}
+  {% endif %}
   {% if presence %}
     <span class="absolute -bottom-px -right-px size-2.5 rounded-full border-2 border-frame {% if presence == 'online' %}bg-online{% else %}bg-faint{% endif %}"></span>
   {% endif %}

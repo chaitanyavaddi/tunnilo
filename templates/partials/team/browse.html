@@ -1,0 +1,31 @@
+<div class="flex min-h-0 gap-5">
+  <nav aria-label="Categories" class="flex w-47 shrink-0 flex-col gap-0.5 max-h-[70vh] overflow-y-auto scroll-thin">
+    <c-components.form.section-label class="px-2.5 pb-2">CATEGORIES</c-components.form.section-label>
+
+    <a href="{{ integrations_url }}?tab=browse"
+       hx-get="{{ integrations_url }}?tab=browse&partial=board"
+       hx-target="#integrations-swap" hx-swap="innerHTML"
+       hx-push-url="{{ integrations_url }}?tab=browse"
+       class="flex h-[30px] items-center justify-between rounded-field px-2.5 text-body no-underline
+              {% if not request.GET.category %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
+      <span>All apps</span>
+      <span class="text-label text-muted">{{ catalogue_all_total|default:catalogue_total }}</span>
+    </a>
+
+    {% for cat in categories %}
+      <a href="{{ integrations_url }}?tab=browse&category={{ cat.id }}"
+         hx-get="{{ integrations_url }}?tab=browse&category={{ cat.id }}&partial=board"
+         hx-target="#integrations-swap" hx-swap="innerHTML"
+         hx-push-url="{{ integrations_url }}?tab=browse&category={{ cat.id }}"
+         class="flex h-[30px] items-center justify-between rounded-field px-2.5 text-body no-underline
+                {% if request.GET.category == cat.id %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
+        <span class="truncate">{{ cat.name }}</span>
+        <span class="shrink-0 text-label text-muted">{{ cat.count }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <div id="catalogue" class="min-w-0 flex-1">
+    {% include "partials/team/catalogue.html" %}
+  </div>
+</div>
