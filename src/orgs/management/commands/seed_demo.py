@@ -30,11 +30,14 @@ TEAM_BIO = (
     'and keep replies warm without losing the brand voice.'
 )
 
-# Known Composio connected-account ids for demo1 (personal lane). Empty = skip.
+# Known Composio connected-account ids for demo1 (personal lane).
+# Leave empty after a DB wipe — ca_ ids are bound to Composio user-N, and a
+# fresh Django user is user-1. Restoring old ids 400s the whole session.
+# Reconnect via Integrations instead.
 DEMO_CONNECTIONS = {
-    'slack': 'ca_IX5HSABnFzMQ',
-    'gmail': 'ca_qHT0Mkfy44xd',
-    'notion': '',  # enable only; connect later if needed
+    'slack': '',
+    'gmail': '',
+    'notion': '',
 }
 
 AGENTS = (

@@ -264,7 +264,12 @@ def _create_session(client, user_id, allowed, accounts, *, agent_slug):
 
 
 def _create_open_session(client, user_id, toolkits, accounts, *, agent_slug):
-    """Toolkit-scoped session: meta tools + search; no action preload."""
+    """Toolkit-scoped session: meta tools + search; no action preload.
+
+    Tries all kits in one session first. If Composio rejects a connected
+    account (stale ca_ after a DB wipe / user-id change), retry per toolkit
+    so one bad app does not wipe Gmail when Slack is the offender.
+    """
     kits = [k for k in toolkits if k in accounts]
     if not kits:
         return []
@@ -275,14 +280,48 @@ def _create_open_session(client, user_id, toolkits, accounts, *, agent_slug):
             connected_accounts={k: accounts[k] for k in kits},
             manage_connections=False,
         )
-    except Exception:
-        logger.exception(
-            'Building open Composio session for agent %r (user_id=%s, '
-            'toolkits=%s) failed',
-            agent_slug, user_id, kits,
+        return list(session.tools())
+    except Exception as exc:
+        if len(kits) == 1 or not _is_account_mismatch(exc):
+            logger.exception(
+                'Building open Composio session for agent %r (user_id=%s, '
+                'toolkits=%s) failed',
+                agent_slug, user_id, kits,
+            )
+            return []
+        logger.warning(
+            'Open Composio session for agent %r rejected accounts for %s; '
+            'retrying each toolkit alone',
+            agent_slug, kits,
+            exc_info=True,
         )
-        return []
-    return list(session.tools())
+
+    tools = []
+    for kit in kits:
+        try:
+            session = client.sessions.create(
+                user_id=user_id,
+                toolkits={'enable': [kit]},
+                connected_accounts={kit: accounts[kit]},
+                manage_connections=False,
+            )
+            tools.extend(session.tools())
+        except Exception:
+            logger.exception(
+                'Open Composio session for agent %r toolkit %r (user_id=%s) '
+                'failed — reconnect that app',
+                agent_slug, kit, user_id,
+            )
+    return tools
+
+
+def _is_account_mismatch(exc) -> bool:
+    """True when Composio says a connected_account_id is not for this user."""
+    text = str(exc) or ''
+    return (
+        'Could not find connected account' in text
+        or 'belonging to user' in text
+    )
 
 
 def _create_pinned_session(client, user_id, allowed, accounts, *, agent_slug):

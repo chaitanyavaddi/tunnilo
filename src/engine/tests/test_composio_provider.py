@@ -115,6 +115,42 @@ class CreateSessionTests(SimpleTestCase):
             {'slack': {'enable': ['SLACK_LIST_ALL_USERS']}},
         )
 
+    def test_open_session_retries_per_toolkit_on_account_mismatch(self):
+        """Stale Slack ca_ must not wipe a good Gmail connection."""
+        gmail_session = MagicMock()
+        gmail_session.tools.return_value = [
+            MagicMock(name='COMPOSIO_SEARCH_TOOLS'),
+            MagicMock(name='COMPOSIO_MULTI_EXECUTE_TOOL'),
+        ]
+        client = MagicMock()
+        client.sessions.create.side_effect = [
+            RuntimeError(
+                '400 Could not find connected account(s) ca_OLD '
+                'belonging to user "user-1".'
+            ),
+            RuntimeError(
+                '400 Could not find connected account(s) ca_OLD '
+                'belonging to user "user-1".'
+            ),
+            gmail_session,
+        ]
+
+        tools = _create_session(
+            client,
+            'user-1',
+            {'slack': OPEN_TOOLKIT, 'gmail': OPEN_TOOLKIT},
+            {'slack': ['ca_OLD'], 'gmail': ['ca_NEW']},
+            agent_slug='bot',
+        )
+
+        self.assertEqual(client.sessions.create.call_count, 3)
+        # First call batched both; then slack alone fails; gmail alone works.
+        self.assertEqual(
+            client.sessions.create.call_args_list[0].kwargs['toolkits'],
+            {'enable': ['slack', 'gmail']},
+        )
+        self.assertEqual(len(tools), 2)
+
     def test_invalid_slug_parser_and_drop(self):
         bad = _invalid_slugs_from_error(RuntimeError(
             'Invalid tool slugs in config.tools: FOO, BAR. Please provide '
