@@ -1,0 +1,58 @@
+{% comment %}
+Apps available to this team. Connect is secondary on the row; Connected
+replaces it. Disconnect / reconnect live in the pane. Available apps
+(tools on) are listed first.
+{% endcomment %}
+
+<section class="overflow-hidden rounded-card border border-border">
+  <div class="grid h-[34px] grid-cols-[minmax(0,1.4fr)_132px_100px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
+    <span>APP</span><span>TOOLS ON</span><span></span>
+  </div>
+
+  {% for row in rows %}
+    {% with integration=row.integration enabled=row.enabled_tools total=row.org_enabled_tools %}
+    <div class="grid h-13 grid-cols-[minmax(0,1.4fr)_132px_100px] items-center gap-3.5 border-t border-border px-4 text-body
+                {% if selected and integration.pk == selected.pk %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}">
+
+      <a href="{{ integrations_url }}?tab=enabled&app={{ integration.toolkit_slug }}"
+         hx-get="{{ integrations_url }}?tab=enabled&app={{ integration.toolkit_slug }}&partial=board"
+         hx-target="#integrations-swap" hx-swap="innerHTML"
+         hx-push-url="{{ integrations_url }}?tab=enabled&app={{ integration.toolkit_slug }}"
+         class="flex min-w-0 items-center gap-3 no-underline">
+        <c-features.org.app-logo :integration="integration" size="32" />
+        <span class="flex min-w-0 flex-col">
+          <span class="truncate font-semibold text-ink">{{ integration.name }}</span>
+          <span class="truncate text-small text-muted">{{ integration.connection_summary }}</span>
+        </span>
+      </a>
+
+      <span class="inline-flex items-center gap-2 whitespace-nowrap text-small text-text">
+        <span class="h-1 w-10 overflow-hidden rounded-[2px] bg-track">
+          <span class="block h-full bg-accent" style="width: {% if total %}{% widthratio enabled total 100 %}{% else %}0{% endif %}%"></span>
+        </span>
+        <b class="font-semibold text-ink">{{ enabled }}</b> of {{ total|default:0 }}
+      </span>
+
+      <span class="justify-self-end">
+        {% if row.usable %}
+          <c-primitives.pill tone="success" dot="live">Connected</c-primitives.pill>
+        {% else %}
+          <form method="post" action="{% url 'team_integration_connect' %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="toolkit" value="{{ integration.toolkit_slug }}">
+            <c-primitives.button type="submit" variant="secondary" size="sm" icon="link">Connect</c-primitives.button>
+          </form>
+        {% endif %}
+      </span>
+    </div>
+    {% endwith %}
+  {% empty %}
+    <div class="border-t border-border">
+      <c-components.common.empty-state title="No apps for this team yet" icon="plug"
+        note="When the organization makes an app available to {{ team.name }}, it shows up here.">
+        <c-primitives.button variant="primary" size="sm"
+                             href="{% url 'team_integrations' %}?tab=browse">Browse apps</c-primitives.button>
+      </c-components.common.empty-state>
+    </div>
+  {% endfor %}
+</section>

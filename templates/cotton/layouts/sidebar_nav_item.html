@@ -12,7 +12,8 @@ its selected state (see sidebar_agent.html for the same lesson with
 `is_current`).
 {% endcomment %}
 {% with active=key|eq:current %}
-<a href="{{ href }}" {% if active %}aria-current="page"{% endif %}
+<a href="{{ href }}" data-soft-nav data-sidebar-nav="{{ key }}"
+   {% if active %}aria-current="page"{% endif %}
    class="flex h-(--nav-row-h) items-center gap-2.5 rounded-field px-2.5 text-body no-underline
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}"
    {{ attrs }}>

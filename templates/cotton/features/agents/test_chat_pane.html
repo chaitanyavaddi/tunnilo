@@ -27,7 +27,8 @@ it arrived.
         <c-components.common.dropdown label="Test as" value="{{ test_as_label|default:'You' }}" align="right" class="h-7">
           {% for role in test_as_roles %}
             <c-components.common.menu-item icon="{% if role.value == test_as %}check{% endif %}"
-                                           href="?tab=workspace&test_as={{ role.value }}">
+                                           href="?tab=workspace&test_as={{ role.value }}"
+                                           data-soft-nav>
               {{ role.label }}
             </c-components.common.menu-item>
           {% endfor %}

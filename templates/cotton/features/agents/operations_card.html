@@ -1,10 +1,8 @@
 <c-vars :agent="None" :operations="[]" />
 <c-components.common.card title="Operations" count="{{ operations.count }}" :fills="True">
   <c-slot name="actions">
-    <form method="post" action="{% url 'agents:operation_create' agent.slug %}">
-      {% csrf_token %}
-      <c-primitives.button type="submit" size="sm" icon="plus">Add operation</c-primitives.button>
-    </form>
+    <c-primitives.button type="button" size="sm" icon="plus"
+                         hx-on:click="document.getElementById('new-operation').showModal()">Add operation</c-primitives.button>
   </c-slot>
 
   <c-components.table.table cols="minmax(0, 1fr) 90px 100px 46px 32px">

@@ -1,0 +1,35 @@
+<c-vars :team="None" :can_manage_team="False" section="" :team_nav_items="[]" :account_nav_items="[]" />
+{% comment %}
+Left column of the Settings dialog — team block (when allowed) and account.
+{% endcomment %}
+<nav aria-label="Settings sections"
+     class="box-border flex w-[232px] shrink-0 flex-col gap-0.5 border-r border-border bg-surface-subtle px-3 py-[18px]">
+  <div class="px-2.5 pb-3.5 text-base font-semibold text-ink">Settings</div>
+
+  {% if can_manage_team and team %}
+    <div class="px-2.5 pb-1.5 pt-1 text-[11px] font-medium tracking-[0.06em] text-muted">
+      {{ team.name|upper }}
+    </div>
+    {% for key, icon, label in team_nav_items %}
+      <c-features.settings.nav_item
+        section="{{ key }}" icon="{{ icon }}" label="{{ label }}"
+        :active="section == key" />
+    {% endfor %}
+  {% endif %}
+
+  <div class="px-2.5 pb-1.5 {% if can_manage_team and team %}pt-4{% else %}pt-1{% endif %} text-[11px] font-medium tracking-[0.06em] text-muted">
+    YOUR ACCOUNT
+  </div>
+  {% for key, icon, label in account_nav_items %}
+    <c-features.settings.nav_item
+      section="{{ key }}" icon="{{ icon }}" label="{{ label }}"
+      :active="section == key" />
+  {% endfor %}
+
+  <div class="flex-1"></div>
+  <a href="{% url 'org_teams' %}"
+     class="flex items-center gap-2 px-2.5 py-2.5 text-small text-muted no-underline hover:text-ink">
+    <c-primitives.icon name="building" size="14" />
+    Organization settings are in All teams
+  </a>
+</nav>

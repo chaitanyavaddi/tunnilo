@@ -85,10 +85,16 @@ def operation_to_markdown(operation, body='') -> str:
     if not description:
         description = operation.name or name   # required, must be non-empty
 
+    from agents.composio_guidance import append_to_body
+
+    # Author text only in the editor; runtime tool guidance is appended here
+    # so the model sees it and the human never has to.
+    prompt_body = append_to_body(operation, body or skill.markdown_body or '')
+
     lines = ['---', f'name: {name}', f'description: {_yaml_quote(description)}']
     if skill.compatibility:
         lines.append(f'compatibility: {_yaml_quote(skill.compatibility[:MAX_COMPAT_LEN])}')
-    lines += ['---', '', body or skill.markdown_body or '']
+    lines += ['---', '', prompt_body]
     return '\n'.join(lines)
 
 
@@ -171,6 +177,9 @@ def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None,
                           else allow_delegation),
         cache=agent.cache_enabled,
         max_iter=agent.max_iter or 25,
+        # CrewAI emits AgentReasoningCompletedEvent.plan when this is on —
+        # that's the "why" trail chat streams into the step list.
+        reasoning=bool(getattr(agent, 'reasoning', False)),
     )
     if agent.max_execution_time:
         kwargs['max_execution_time'] = agent.max_execution_time
@@ -199,6 +208,34 @@ def build_task(description, expected_output, crew_agent=None):
     return Task(**kwargs)
 
 
+def _temporary_handlers(registrations):
+    """Register event-bus handlers and remove only those on exit.
+
+    Must NOT use `crewai_event_bus.scoped_handlers()`: that helper clears
+    *every* handler for the duration of the block — including CrewAI's own
+    EventListener (~85 handlers for LLMStreamChunk, ToolUsage*, etc.). Those
+    listeners feed `Crew(stream=True)` chunk streaming; stripping them mid-
+    kickoff leaves the iterator hung after a tool call (chat looks stuck,
+    run ends CANCELLED when the client gives up).
+    """
+    from contextlib import contextmanager
+    from crewai.events import crewai_event_bus
+
+    @contextmanager
+    def _ctx():
+        bound = []
+        for event_type, handler in registrations:
+            crewai_event_bus.on(event_type)(handler)
+            bound.append((event_type, handler))
+        try:
+            yield
+        finally:
+            for event_type, handler in bound:
+                crewai_event_bus.off(event_type, handler)
+
+    return _ctx()
+
+
 @contextmanager
 def observe():
     """Collect what the agents actually do during a kickoff.
@@ -208,10 +245,11 @@ def observe():
     CrewAI's `step_callback` is the documented hook for this and does not fire
     at all in 1.15 — measured, not assumed. Its event bus does, and carries
     more besides: a delegation arrives as a tool call naming the coworker and
-    the question, which is the part worth reading. `scoped_handlers` unsubscribes
-    on exit, so two concurrent runs never see each other's steps.
+    the question, which is the part worth reading.
+
+    For live chat streaming, use `stream_bus_frames()` instead — this helper
+    is the post-hoc path used by multi-agent crew runs.
     """
-    from crewai.events import crewai_event_bus
     from crewai.events.types.agent_events import AgentExecutionCompletedEvent
     from crewai.events.types.tool_usage_events import ToolUsageFinishedEvent
 
@@ -222,17 +260,132 @@ def observe():
                 or getattr(getattr(event, 'agent', None), 'role', '')
                 or 'An agent')
 
-    with crewai_event_bus.scoped_handlers():
-        @crewai_event_bus.on(AgentExecutionCompletedEvent)
-        def _agent_done(source, event):
-            steps.append((who(event), str(getattr(event, 'output', '') or ''), '', ''))
+    def _agent_done(source, event):
+        steps.append((who(event), str(getattr(event, 'output', '') or ''), '', ''))
 
-        @crewai_event_bus.on(ToolUsageFinishedEvent)
-        def _tool_done(source, event):
-            steps.append((who(event), '', getattr(event, 'tool_name', '') or '',
-                          str(getattr(event, 'tool_args', '') or '')))
+    def _tool_done(source, event):
+        steps.append((who(event), '', getattr(event, 'tool_name', '') or '',
+                      str(getattr(event, 'tool_args', '') or '')))
 
+    with _temporary_handlers([
+        (AgentExecutionCompletedEvent, _agent_done),
+        (ToolUsageFinishedEvent, _tool_done),
+    ]):
         yield steps
+
+
+# Cap matches ChatRunEvent text truncation in ChatRunner.
+_BUS_TEXT_CAP = 2000
+
+
+class _BusFrameStream:
+    """Queue of Frames filled by CrewAI event-bus handlers during kickoff.
+
+    CrewAI may invoke sync handlers on a worker thread; SimpleQueue is
+    thread-safe, and `drain()` between stream chunks picks them up.
+    """
+
+    __slots__ = ('_queue', '_thinking_open')
+
+    def __init__(self):
+        from queue import SimpleQueue
+        self._queue = SimpleQueue()
+        self._thinking_open = False
+
+    def put(self, frame):
+        self._queue.put(frame)
+
+    def close_thinking(self):
+        """Next thinking chunk opens a new step rather than appending."""
+        self._thinking_open = False
+
+    def drain(self):
+        from queue import Empty
+        while True:
+            try:
+                yield self._queue.get_nowait()
+            except Empty:
+                return
+
+
+@contextmanager
+def stream_bus_frames(emit=None):
+    """Subscribe to CrewAI internals and yield a drainable Frame queue.
+
+    Surfaces the why-trail into chat:
+      * AgentReasoningCompletedEvent.plan → THOUGHT (label Plan)
+      * LLMThinkingChunkEvent → THOUGHT (label Thinking; start then append)
+      * ToolUsageFinishedEvent.output → THOUGHT with meta.tool_result
+        (UI merges into the matching tool step; not a second rail entry)
+
+    Handlers are additive — CrewAI's EventListener stays registered so
+    `Crew(stream=True)` keeps receiving LLM/tool stream chunks.
+
+    `emit`, when set, receives each Frame immediately (used by the threaded
+    `run()` loop so thinking/tool-result can leave the adapter while kickoff
+    is still blocked waiting on the next stream chunk).
+    """
+    from crewai.events.types.llm_events import LLMThinkingChunkEvent
+    from crewai.events.types.reasoning_events import AgentReasoningCompletedEvent
+    from crewai.events.types.tool_usage_events import ToolUsageFinishedEvent
+
+    bus = _BusFrameStream()
+
+    def _emit(frame):
+        if emit is not None:
+            emit(frame)
+        else:
+            bus.put(frame)
+
+    def _plan(source, event):
+        bus.close_thinking()
+        plan = (getattr(event, 'plan', None) or '').strip()
+        if plan:
+            _emit(Frame(
+                kind=FrameKind.THOUGHT,
+                label='Plan',
+                text=plan[:_BUS_TEXT_CAP],
+            ))
+
+    def _thinking(source, event):
+        chunk = getattr(event, 'chunk', None) or ''
+        if not chunk:
+            return
+        if not bus._thinking_open:
+            bus._thinking_open = True
+            _emit(Frame(
+                kind=FrameKind.THOUGHT,
+                label='Thinking',
+                text=chunk[:_BUS_TEXT_CAP],
+                meta={'stream': 'start'},
+            ))
+        else:
+            _emit(Frame(
+                kind=FrameKind.THOUGHT,
+                label='Thinking',
+                text=chunk[:_BUS_TEXT_CAP],
+                meta={'stream': 'append'},
+            ))
+
+    def _tool_result(source, event):
+        bus.close_thinking()
+        output = str(getattr(event, 'output', '') or '').strip()
+        if not output:
+            return
+        name = (getattr(event, 'tool_name', None) or 'tool')[:200]
+        _emit(Frame(
+            kind=FrameKind.THOUGHT,
+            label=name,
+            text=output[:_BUS_TEXT_CAP],
+            meta={'tool_result': True},
+        ))
+
+    with _temporary_handlers([
+        (AgentReasoningCompletedEvent, _plan),
+        (LLMThinkingChunkEvent, _thinking),
+        (ToolUsageFinishedEvent, _tool_result),
+    ]):
+        yield bus
 
 
 def build_crew(agents, tasks, *, process='sequential', manager_agent=None,
@@ -340,24 +493,110 @@ def run(crew_agent, task, verbose=False):
     Never raises for a provider, network or config failure: those are normal
     operating conditions for this app, so they come back as an ERROR frame and
     the caller stays a plain loop. Always ends in exactly one terminal frame.
+
+    Kickoff runs on a worker thread. The request thread polls an inbox so
+    thinking/tool-result Frames and SSE heartbeats can flow during the long
+    gaps where `for chunk in streaming` would otherwise block (Slack pagination
+    is ~30s — idle SSE was getting cancelled around 15s).
+
+    On client disconnect we only set a cancel flag. Closing the CrewAI
+    iterator must happen on the worker thread — calling `.close()` from the
+    request thread while the worker is inside `for chunk in streaming` raises
+    `ValueError: generator already executing` (BrokenPipe → GeneratorExit).
     """
+    import threading
+    import time
+    from queue import Empty, SimpleQueue
+
     from crewai import Crew, Process
+    from crewai.types.streaming import StreamChunkType
 
-    streaming = None
+    inbox = SimpleQueue()  # ('frame', Frame) | ('chunk', chunk) | ('stop',) | ('error', exc)
+    streaming_box = {'stream': None}
+    cancel = threading.Event()
     parts = []
+
+    def emit_frame(frame):
+        if not cancel.is_set():
+            inbox.put(('frame', frame))
+
+    def worker():
+        streaming = None
+        try:
+            with stream_bus_frames(emit=emit_frame):
+                crew = Crew(
+                    agents=[crew_agent],
+                    tasks=[task],
+                    process=Process.sequential,
+                    stream=True,
+                    verbose=verbose,
+                )
+                streaming = crew.kickoff()
+                streaming_box['stream'] = streaming
+                for chunk in streaming:
+                    if cancel.is_set():
+                        break
+                    inbox.put(('chunk', chunk))
+                if not cancel.is_set():
+                    inbox.put(('stop', None))
+        except Exception as exc:
+            if not cancel.is_set():
+                logger.exception('CrewAI run failed')
+                inbox.put(('error', exc))
+        finally:
+            # Same thread that iterates the stream — safe to close here.
+            if streaming is not None and not getattr(streaming, 'is_completed', False):
+                try:
+                    streaming.close()
+                except (ValueError, RuntimeError):
+                    pass
+                except Exception:
+                    logger.debug('CrewAI stream close after cancel', exc_info=True)
+
+    thread = threading.Thread(target=worker, name='crewai-stream', daemon=True)
+    thread.start()
+    finished_ok = False
+
     try:
-        crew = Crew(
-            agents=[crew_agent],
-            tasks=[task],
-            process=Process.sequential,
-            stream=True,
-            verbose=verbose,
-        )
-        streaming = crew.kickoff()
+        last_ping = time.monotonic()
+        while True:
+            try:
+                kind, payload = inbox.get(timeout=0.5)
+            except Empty:
+                if cancel.is_set():
+                    return
+                if time.monotonic() - last_ping >= 2.0:
+                    yield Frame(kind=FrameKind.HEARTBEAT)
+                    last_ping = time.monotonic()
+                if not thread.is_alive() and inbox.empty():
+                    yield Frame(
+                        kind=FrameKind.ERROR,
+                        text='The agent run ended without a final reply.',
+                    )
+                    return
+                continue
 
-        from crewai.types.streaming import StreamChunkType
+            last_ping = time.monotonic()
 
-        for chunk in streaming:
+            if kind == 'frame':
+                yield payload
+                continue
+
+            if kind == 'error':
+                exc = payload
+                yield Frame(
+                    kind=FrameKind.ERROR,
+                    label=type(exc).__name__,
+                    text=f'The agent run failed: {type(exc).__name__}: {exc}',
+                )
+                return
+
+            if kind == 'stop':
+                finished_ok = True
+                break
+
+            # kind == 'chunk'
+            chunk = payload
             if chunk.chunk_type == StreamChunkType.TOOL_CALL:
                 call = chunk.tool_call
                 yield Frame(
@@ -378,28 +617,18 @@ def run(crew_agent, task, verbose=False):
                 parts.append(delta)
                 yield Frame(kind=FrameKind.TEXT, text=delta, meta=_meta(chunk))
 
-    except Exception as exc:
-        logger.exception('CrewAI run failed')
-        yield Frame(
-            kind=FrameKind.ERROR,
-            label=type(exc).__name__,
-            text=f'The agent run failed: {type(exc).__name__}: {exc}',
-        )
-        return
     finally:
-        # Reached on consumer disconnect too: closing the generator raises
-        # GeneratorExit through here. Without this the provider connection
-        # would be left dangling.
-        if streaming is not None and not getattr(streaming, 'is_completed', False):
-            try:
-                streaming.close()
-            except Exception:
-                logger.warning('Could not close CrewAI stream', exc_info=True)
+        # Request thread must NOT call streaming.close() — the worker may be
+        # mid-iteration. Flag cancel; worker closes on the next chunk / exit.
+        cancel.set()
+        thread.join(timeout=2)
 
-    reply = ''.join(parts).strip() or _final_text(streaming)
+    if not finished_ok:
+        # Client disconnect / cancel — ChatRunner settles the run CANCELLED.
+        return
+
+    reply = ''.join(parts).strip() or _final_text(streaming_box['stream'])
     if not reply:
-        # An empty reply presented as an empty bubble reads as a UI bug rather
-        # than as what actually happened.
         yield Frame(kind=FrameKind.ERROR,
                     text='The agent finished without producing any output.')
         return

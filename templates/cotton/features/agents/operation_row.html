@@ -13,7 +13,7 @@ back, so it lives here now and the menu no longer repeats it.
 {% endcomment %}
 <div class="grid h-(--row-h) shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 hover:bg-surface-subtle"
      style="grid-template-columns: var(--cols)">
-  <a href="{% url 'agents:operation' agent.slug operation.slug %}"
+  <a href="{% url 'agents:operation' operation.public_id %}" data-soft-nav
      class="flex min-w-0 items-center gap-3 no-underline">
     <span class="flex size-8 shrink-0 items-center justify-center rounded-cta border border-accent-soft-border bg-accent-soft text-primary">
       <c-primitives.icon name="operations" size="15" />
@@ -35,7 +35,7 @@ back, so it lives here now and the menu no longer repeats it.
     <c-primitives.icon name="library" size="14" class="text-muted" />{{ operation.knowledge_count }}
   </span>
 
-  <form method="post" action="{% url 'agents:operation_toggle' agent.slug %}" class="flex justify-center">
+  <form method="post" action="{% url 'agents:operation_toggle' agent.public_id %}" class="flex justify-center">
     {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
     <c-primitives.switch name="is_enabled" label="{{ operation.name }} on" :checked="operation.is_enabled"
                         hx-on:click="this.closest('form').submit()" />
@@ -43,7 +43,7 @@ back, so it lives here now and the menu no longer repeats it.
 
   <c-components.common.menu label="Operation actions: duplicate, delete">
     <c-components.common.menu-item icon="file">Duplicate</c-components.common.menu-item>
-    <form method="post" action="{% url 'agents:operation_delete' agent.slug %}">
+    <form method="post" action="{% url 'agents:operation_delete' agent.public_id %}">
       {% csrf_token %}<input type="hidden" name="slug" value="{{ operation.slug }}">
       <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
     </form>

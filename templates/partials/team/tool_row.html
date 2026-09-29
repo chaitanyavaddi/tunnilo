@@ -1,0 +1,55 @@
+{% comment %}
+One org-enabled tool, with this team's on/off and approval. Members see the
+same row without controls. Locked approval options below the org floor are
+omitted so the select cannot offer a looser value.
+{% endcomment %}
+<div id="tool-{{ row.tool.pk }}"
+     class="grid min-h-12 grid-cols-[22px_minmax(0,1fr)_84px_118px] items-center gap-2.5 border-t border-border px-4">
+
+  {% if can_manage %}
+    <form method="post" action="{% url 'team_tool_toggle' row.tool.pk %}" class="flex"
+          hx-post="{% url 'team_tool_toggle' row.tool.pk %}" hx-target="#tool-{{ row.tool.pk }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="enabled" value="{% if row.team_enabled %}false{% else %}true{% endif %}">
+      <input type="checkbox" aria-label="{{ row.tool.name }}" {% if row.team_enabled %}checked{% endif %}
+             onchange="this.form.requestSubmit()"
+             class="size-4 shrink-0 cursor-pointer rounded-sm border-border text-primary">
+    </form>
+  {% else %}
+    <input type="checkbox" aria-label="{{ row.tool.name }}" {% if row.team_enabled %}checked{% endif %}
+           disabled class="size-4 shrink-0 rounded-sm border-border text-primary opacity-60">
+  {% endif %}
+
+  <span class="flex min-w-0 flex-col">
+    <span class="truncate text-body {% if row.team_enabled %}font-semibold text-ink{% else %}font-medium text-text{% endif %}">{{ row.tool.name }}</span>
+    <span class="truncate font-mono text-[10.5px] text-muted">{{ row.tool.slug }}</span>
+  </span>
+
+  <span>
+    {% if row.tool.risk == 'read' %}<c-primitives.pill tone="neutral">Read</c-primitives.pill>
+    {% elif row.tool.risk == 'write' %}<c-primitives.pill tone="brand">Write</c-primitives.pill>
+    {% elif row.tool.risk == 'external' %}<c-primitives.pill tone="amber">External</c-primitives.pill>
+    {% else %}<c-primitives.pill tone="danger">Irreversible</c-primitives.pill>{% endif %}
+  </span>
+
+  {% if can_manage %}
+    <form method="post" action="{% url 'team_tool_approval' row.tool.pk %}"
+          hx-post="{% url 'team_tool_approval' row.tool.pk %}" hx-target="#tool-{{ row.tool.pk }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      <select name="approval" aria-label="Approval for {{ row.tool.name }}"
+              onchange="this.form.requestSubmit()"
+              class="h-7 w-[118px] cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small outline-0
+                     {% if row.team_enabled %}text-ink{% else %}text-muted{% endif %}">
+        {% for value, label in approval_choices %}
+          {% if value >= row.tool.approval %}
+            <option value="{{ value }}" {% if row.team_approval == value %}selected{% endif %}>{{ label }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </form>
+  {% else %}
+    <span class="truncate text-small text-muted" title="Set by {{ row.grant.source }}">
+      {{ row.grant.approval_label }}
+    </span>
+  {% endif %}
+</div>

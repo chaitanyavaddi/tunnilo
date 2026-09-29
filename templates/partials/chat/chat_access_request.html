@@ -1,0 +1,39 @@
+{% comment %}
+Missing-tool next step. The agent proposed it; the human acts (enable on
+operation, or send a permission request).
+{% endcomment %}
+<div class="my-1" data-access-draft data-slug="{{ draft.tool_slug|default:draft.action_slug }}">
+  <c-components.common.ivory-card title="{% if draft.can_request %}Permission needed{% else %}Enable this tool{% endif %}" icon="key">
+    <p class="m-0 text-small text-text">{{ draft.speak|default:draft.message }}</p>
+    {% if draft.next_step and draft.next_step != draft.speak and draft.next_step != draft.message %}
+      <p class="m-0 mt-1 text-small text-muted">{{ draft.next_step }}</p>
+    {% endif %}
+    {% if draft.reason %}
+      <p class="m-0 mt-1 text-small text-muted">Why: {{ draft.reason }}</p>
+    {% endif %}
+    <p class="m-0 mt-1 text-label text-faint">
+      <code class="text-ink">{{ draft.tool_name|default:draft.tool_slug|default:draft.action_slug }}</code>
+      {% if draft.tool_slug and draft.tool_name and draft.tool_slug != draft.tool_name %}
+        · <code class="text-faint">{{ draft.tool_slug }}</code>
+      {% endif %}
+      · {{ draft.approver }}
+    </p>
+    <c-slot name="actions">
+      {% if draft.can_request and action_url %}
+        <form hx-post="{{ action_url }}" hx-swap="outerHTML" hx-target="closest [data-access-draft]"
+              class="m-0 inline">
+          {# CSRF via htmx:config:request header (app.js) — partials have no request context. #}
+          <input type="hidden" name="draft" value="{{ draft_json }}">
+          <c-components.common.ivory-action type="submit">Send request</c-components.common.ivory-action>
+        </form>
+      {% elif operation_tools_url and draft.can_enable %}
+        <a href="{{ operation_tools_url }}"
+           class="inline-flex h-8 items-center rounded-pill bg-primary px-3 text-small font-medium text-on-primary no-underline hover:opacity-90">
+          Open {{ draft.operation_name|default:"operation" }} tools
+        </a>
+      {% else %}
+        <span class="text-small text-muted">{{ draft.approver|title }} can fix this in settings.</span>
+      {% endif %}
+    </c-slot>
+  </c-components.common.ivory-card>
+</div>

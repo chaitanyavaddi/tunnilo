@@ -22,10 +22,12 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin, BaseModel):
-    email      = models.EmailField(unique=True)
-    name       = models.CharField(max_length=200, blank=True)
-    is_active  = models.BooleanField(default=True)
-    is_staff   = models.BooleanField(default=False)
+    email       = models.EmailField(unique=True)
+    name        = models.CharField(max_length=200, blank=True)
+    bio         = models.TextField(blank=True)
+    avatar_url  = models.URLField(blank=True, max_length=500)
+    is_active   = models.BooleanField(default=True)
+    is_staff    = models.BooleanField(default=False)
 
     USERNAME_FIELD  = "email"
     REQUIRED_FIELDS = []

@@ -9,20 +9,42 @@ as a reference and rendered as an inline chip — never as text, because text
 that says "Read repository" does not tell the engine which tool that is.
 {% endcomment %}
 <div class="flex min-h-0 flex-1 flex-col gap-1.5 px-6 pb-5 pt-1.5">
-  <div class="flex h-10 shrink-0 items-center gap-0.5 rounded-cta border border-border bg-surface-subtle px-1.5">
-    <button type="button" aria-label="Text style" class="flex h-7 items-center gap-1 rounded-pill px-1.5 text-small font-medium text-text hover:bg-surface-muted">
-      Heading<c-primitives.icon name="chevron-down" size="12" />
-    </button>
+  <div class="flex h-10 shrink-0 items-center gap-0.5 rounded-cta border border-border bg-surface-subtle px-1.5" data-editor-toolbar>
+    <div class="relative" data-open="false" data-heading-menu
+         hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+         hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+      <button type="button" aria-label="Text style" aria-haspopup="menu"
+              data-heading-trigger
+              class="flex h-7 items-center gap-1 rounded-pill px-1.5 text-small font-medium text-text hover:bg-surface-muted">
+        <span data-heading-label>Heading</span><c-primitives.icon name="chevron-down" size="12" />
+      </button>
+      <div role="menu" aria-label="Text style"
+           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[140px] overflow-hidden rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+        <button type="button" role="menuitem" data-format="p"
+                class="flex h-8 w-full items-center px-3 text-left text-small text-ink hover:bg-surface-subtle">Paragraph</button>
+        <button type="button" role="menuitem" data-format="h1"
+                class="flex h-8 w-full items-center px-3 text-left text-small font-semibold text-ink hover:bg-surface-subtle">Heading 1</button>
+        <button type="button" role="menuitem" data-format="h2"
+                class="flex h-8 w-full items-center px-3 text-left text-small font-semibold text-ink hover:bg-surface-subtle">Heading 2</button>
+        <button type="button" role="menuitem" data-format="h3"
+                class="flex h-8 w-full items-center px-3 text-left text-small font-medium text-ink hover:bg-surface-subtle">Heading 3</button>
+      </div>
+    </div>
     <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
-    <button type="button" aria-label="Bold" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><b>B</b></button>
-    <button type="button" aria-label="Italic" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><i class="font-serif">I</i></button>
-    <button type="button" aria-label="Bulleted list" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+    <button type="button" aria-label="Bold" data-cmd="bold"
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><b>B</b></button>
+    <button type="button" aria-label="Italic" data-cmd="italic"
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><i class="font-serif">I</i></button>
+    <button type="button" aria-label="Bulleted list" data-cmd="insertUnorderedList"
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
       <c-primitives.icon name="tasks" size="15" />
     </button>
-    <button type="button" aria-label="Link" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+    <button type="button" aria-label="Link" data-cmd="createLink"
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
       <c-primitives.icon name="link" size="15" />
     </button>
-    <button type="button" aria-label="Image or video" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+    <button type="button" aria-label="Image or video" data-cmd="insertImage"
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
       <c-primitives.icon name="image" size="15" />
     </button>
     <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
@@ -37,7 +59,7 @@ that says "Read repository" does not tell the engine which tool that is.
        data-editable data-placeholder="Write down how this job is done."
        data-references="{{ references|operation_refs_json }}"
        data-save-url="{{ save_url }}"
-       class="prose-instructions min-h-0 flex-1 overflow-y-auto rounded-card border border-border bg-surface px-4 py-3 text-body leading-6 text-text outline-0 scroll-thin">{{ operation.skill.body_html|safe }}</div>
+       class="prose-instructions min-h-0 flex-1 overflow-y-auto rounded-card border border-border bg-surface-subtle px-4 py-3 text-body leading-6 text-text outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus:border-border scroll-thin">{{ operation.skill.body_html|safe }}</div>
 
   <p class="m-0 flex gap-4 text-small text-faint">
     <span>Type <span class="font-mono text-primary">{% templatetag openvariable %}</span> to reference a tool or knowledge</span>

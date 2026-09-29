@@ -40,8 +40,17 @@ def partial(html, target, swap='beforeend'):
     `<hx-partial>` is htmx 4's envelope for exactly this: it carries the
     target and swap style with the content rather than relying on the
     request's own target.
+
+    Attribute values are HTML-escaped: a CSS selector like
+    `[data-tool-name="slack_list_all_users"]` must not break the surrounding
+    `hx-target="..."` quotes — that truncated the selector, threw in the
+    browser, and aborted the whole SSE stream mid-tool-call.
     """
-    return event(f'<hx-partial hx-target="{target}" hx-swap="{swap}">{html}</hx-partial>')
+    from django.utils.html import escape
+    return event(
+        f'<hx-partial hx-target="{escape(target)}" '
+        f'hx-swap="{escape(swap)}">{html}</hx-partial>'
+    )
 
 
 def release():

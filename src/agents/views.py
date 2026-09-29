@@ -10,12 +10,13 @@ Views assemble plain context and hand it to a page, which composes components
 (FRONTEND.md rule 3). Anything that looks like it wants to build markup
 belongs in a component instead.
 """
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
-from agents.mixins import AgentPermissionRequiredMixin
+from agents.mixins import AgentPermissionRequiredMixin, OperationPermissionRequiredMixin
 from agents.models import Agent, AgentFolder
 from agents.operations import OperationChecks, OperationPicker, OperationService
 from agents.schemas import AgentCreateSchema
@@ -24,7 +25,7 @@ from agents.service import AgentService
 from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
 from teams.service import TeamService
-from tools.models import Tool
+from tools.models import Approval, Tool
 
 PARTIAL_CONFIG_FIELD = 'partials/agents/_config_field.html'
 
@@ -49,7 +50,7 @@ class AgentWorkspaceView(OrgMemberRequiredMixin, View):
         agent = (Agent.objects.visible_to(request.user)
                  .filter(org=request.org, team=team).order_by('name').first())
         if agent is not None:
-            return redirect('agents:detail', agent_slug=agent.slug)
+            return redirect('agents:detail', public_id=agent.public_id)
         return render(request, 'pages/agents/empty.html', {
             'title': 'Agents', 'active': 'agents', 'team': team,
             'crumbs': crumbs(team, 'Agents'),
@@ -59,7 +60,7 @@ class AgentWorkspaceView(OrgMemberRequiredMixin, View):
 class AgentDetailView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.view_agent'
 
-    def get(self, request, agent_slug):
+    def get(self, request, public_id):
         agent = self.agent
         team = agent.team
         operations = list(OperationService.rows(agent))
@@ -70,7 +71,7 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
         return render(request, 'pages/agents/detail.html', {
             'title': agent.name,
             'active': 'agents',
-            'active_agent_slug': agent.slug,
+            'active_agent_id': str(agent.public_id),
             # A bare /agents/<slug>/ has to land with the agent's folder
             # already expanded, or the sidebar shows a selected row inside a
             # closed shelf. The context processor only knows what `?open=`
@@ -140,7 +141,7 @@ def _model_label(model_id: str) -> str:
 
 def _open_keys(request, agent):
     keys = {v for v in request.GET.get('open', '').split(',') if v}
-    return keys | set(AgentService.ancestor_keys(request.org, agent.slug))
+    return keys | set(AgentService.ancestor_keys(request.org, agent))
 
 
 # Who the bench pretends you are. A role rather than a named person: what an
@@ -211,27 +212,31 @@ def _selected_session(request, agent):
             .first())
 
 
-class OperationEditorView(AgentPermissionRequiredMixin, View):
+class OperationEditorView(OperationPermissionRequiredMixin, View):
     """One operation, written as a single page.
 
     Its own route rather than a mode of the agent page: writing instructions
     is a different job from configuring an agent, and the breadcrumb switcher
     plus prev/next only make sense when the operation is what the URL is
-    about.
+    about. The path is `/agents/ops/<uuid>/` so a rename never moves it and
+    neighbours cannot be guessed from a sequential id.
     """
     permission_required = 'agents.view_agent'
 
-    def get(self, request, agent_slug, operation_slug):
+    def get(self, request, public_id):
         agent = self.agent
-        operation = OperationService.open(agent, operation_slug)
-        if operation is None:
-            raise Http404('No such operation')
+        operation = self.operation
+        # Legacy bake put Composio playbooks into the skill the editor shows.
+        # Runtime injects that note into the prompt instead — clean on open.
+        OperationService.refresh_composio_guidance(operation)
+        operation.skill.refresh_from_db()
 
         siblings = list(OperationService.rows(agent))
         index = next((i for i, op in enumerate(siblings) if op.pk == operation.pk), 0)
         uses = OperationChecks.tool_uses(operation)
 
-        from tools.composio_service import ComposioService
+        team_apps = OperationPicker.team_apps(agent, operation, request.user)
+        by_tool_id = {row['tool'].pk: row for row in team_apps}
 
         tools = list(operation.operation_tools.select_related('tool', 'approver'))
         for link in tools:
@@ -239,14 +244,20 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
             # parsing the body once, and a template that asked per row would
             # parse it once per tool.
             link.uses = uses.get(link.tool.slug, 0)
-            if link.tool.kind == Tool.Kind.COMPOSIO:
-                link.actions = ComposioService.list_actions(link.tool.config.get('toolkit_slug', ''))
-                link.enabled_actions = ComposioService.enabled_actions(link.tool)
+            meta = by_tool_id.get(link.tool.pk)
+            link.enabled_tools = meta['selected_count'] if meta else 0
+            link.integration = meta['integration'] if meta else None
+            link.actions_by_risk = meta['actions_by_risk'] if meta else []
+            link.approval_needed = sum(
+                1 for group in (meta['actions_by_risk'] if meta else [])
+                for row in group['rows']
+                if row['grant'].approval > Approval.TEAM_MEMBER
+            ) if meta else 0
 
         return render(request, 'pages/operations/editor.html', {
             'title': operation.name or 'Operation',
             'active': 'agents',
-            'active_agent_slug': agent.slug,
+            'active_agent_id': str(agent.public_id),
             'team': agent.team,
             'open_keys': _open_keys(request, agent),
             'agent': agent,
@@ -261,11 +272,10 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
             'crumbs': [
                 {'label': 'Agents', 'url': reverse('agents:list')},
                 {'label': agent.name,
-                 'url': reverse('agents:detail', kwargs={'agent_slug': agent.slug})},
+                 'url': reverse('agents:detail', kwargs={'public_id': agent.public_id})},
             ],
             'tools': tools,
-            'toolkits': [t for t in ComposioService.available_toolkits(request.org)
-                        if f"composio-{t['slug']}" not in {link.tool.slug for link in tools}],
+            'team_apps': team_apps,
             'knowledge': list(operation.operation_knowledge_links.select_related('source')),
             'checks': OperationChecks.of(operation),
             'approval_count': sum(1 for link in tools if link.needs_approval),
@@ -274,15 +284,13 @@ class OperationEditorView(AgentPermissionRequiredMixin, View):
         })
 
 
-class OperationAutosaveView(AgentPermissionRequiredMixin, View):
+class OperationAutosaveView(OperationPermissionRequiredMixin, View):
     """One field of an operation, saved on blur. Same contract as the agent
     config pane's — the field posts itself and only the save state swaps."""
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug, operation_slug):
-        operation = OperationService.open(self.agent, operation_slug)
-        if operation is None:
-            raise Http404('No such operation')
+    def post(self, request, public_id):
+        operation = self.operation
         # Whichever control posted. Its `name` is the field, the same way the
         # agent config pane works — no separate "field" parameter to keep in
         # step with the markup. `markdown` was missing here even though
@@ -296,6 +304,36 @@ class OperationAutosaveView(AgentPermissionRequiredMixin, View):
                       {'field': saved[0] if saved else '', 'saved': bool(saved)})
 
 
+class OperationPromptView(OperationPermissionRequiredMixin, View):
+    """Superuser-only: the exact SKILL.md CrewAI would get for this operation.
+
+    Expands {{tool:…}} references and appends runtime tool guidance
+    (never shown in the authoring editor), so debugging “what did the model
+    see?” does not require a live run.
+    """
+    permission_required = 'agents.view_agent'
+
+    def get(self, request, public_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        from agents.composio_guidance import strip_from_skill
+        from agents.operations import OperationReferences
+        from engine.adapters.crewai_adapter import operation_to_markdown
+
+        operation = self.operation
+        # Clean legacy bake so the editor and this modal stay consistent after
+        # the first eye-open on a polluted operation.
+        strip_from_skill(operation)
+        operation.skill.refresh_from_db()
+        body = OperationReferences.render(
+            operation.org, operation.skill.markdown_body or '')
+        prompt = operation_to_markdown(operation, body)
+        return render(request, 'partials/operations/_prompt_modal_body.html', {
+            'operation': operation,
+            'prompt': prompt,
+        })
+
+
 class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):
     """One field, saved on change or blur.
 
@@ -305,7 +343,7 @@ class AgentConfigAutosaveView(AgentPermissionRequiredMixin, View):
     """
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         # Whichever allowlisted field the request carries. htmx sends exactly
         # the control that changed, so its `name` IS the field — no separate
         # "field" parameter to keep in step with the markup, which is the
@@ -333,19 +371,19 @@ class AgentPublishView(AgentPermissionRequiredMixin, View):
     """
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         agent = self.agent
         if agent.is_live and not agent.needs_republish:
             agent.unpublish()
         else:
             agent.publish()
-        return redirect('agents:detail', agent_slug=agent.slug)
+        return redirect('agents:detail', public_id=agent.public_id)
 
 
 class AgentDeleteView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.delete_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         self.agent.delete()
         return redirect('agents:list')
 
@@ -360,7 +398,7 @@ class AgentDraftCreateView(OrgMemberRequiredMixin, View):
             raise Http404('You need to be on a team first')
         folder = _folder_from(request, team)
         agent = AgentService.create_draft(request.org, team, request.user, folder)
-        return redirect('agents:detail', agent_slug=agent.slug)
+        return redirect('agents:detail', public_id=agent.public_id)
 
 
 class AgentCreateView(OrgMemberRequiredMixin, View):
@@ -377,7 +415,7 @@ class AgentCreateView(OrgMemberRequiredMixin, View):
             return redirect(_back(request))
         agent = AgentService.create_agent(request.org, team, request.user, data,
                                           folder=_folder_from(request, team))
-        return redirect('agents:detail', agent_slug=agent.slug)
+        return redirect('agents:detail', public_id=agent.public_id)
 
 
 def _folder_from(request, team):
@@ -391,9 +429,9 @@ def _folder_from(request, team):
 class AgentMoveView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         AgentService.move(self.agent, _folder_from(request, self.agent.team))
-        return redirect('agents:detail', agent_slug=agent_slug)
+        return redirect('agents:detail', public_id=self.agent.public_id)
 
 
 # ── Folders ──────────────────────────────────────────────────────────
@@ -440,33 +478,36 @@ def _own_folder(request, folder_id):
 
 # ── Operations ───────────────────────────────────────────────────────
 
-class OperationToolAttachView(AgentPermissionRequiredMixin, View):
-    """Puts an already-connected Composio toolkit onto this operation — the
-    "Add" branch of the Tools tab's picker, for a toolkit the org authorized
-    once but hasn't used from this particular operation yet. Connecting a
-    fresh toolkit goes through tools:connect instead; this is the fast path
-    once that's already been done."""
+class OperationToolAttachView(OperationPermissionRequiredMixin, View):
+    """Attach apps (default) or optional action pins to this operation.
+
+    Per-platform: `mode=app` attaches the whole toolkit (search). Otherwise
+    posted IntegrationTool ids become pinned `action_slugs`. Empty pins detach.
+    """
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug, operation_slug):
-        operation = OperationService.open(self.agent, operation_slug)
-        if operation is None:
-            raise Http404('No such operation')
-        toolkit_slug = request.POST.get('toolkit', '')
-        tool = Tool.objects.filter(org=request.org, slug=f'composio-{toolkit_slug}', kind=Tool.Kind.COMPOSIO).first()
-        if tool is None:
-            raise Http404('That toolkit is not connected yet')
-        OperationService.toggle(operation, 'tool', tool.pk)
-        return redirect('agents:operation', agent_slug=agent_slug, operation_slug=operation_slug)
+    def post(self, request, public_id):
+        operation = self.operation
+        action_ids = request.POST.getlist('action')
+        toolkit_slug = (request.POST.get('toolkit') or '').strip()
+        mode = (request.POST.get('mode') or '').strip()
+        if toolkit_slug:
+            OperationService.sync_platform_actions(
+                operation, toolkit_slug, action_ids, mode=mode)
+        elif action_ids:
+            OperationService.sync_actions(operation, action_ids)
+        return redirect(
+            f"{reverse('agents:operation', kwargs={'public_id': operation.public_id})}?tab=tools",
+        )
 
 
 class OperationCreateView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
-        operation = OperationService.create(self.agent, request.user)
-        return redirect('agents:operation', agent_slug=agent_slug,
-                        operation_slug=operation.slug)
+    def post(self, request, public_id):
+        operation = OperationService.create(
+            self.agent, request.user, name=request.POST.get('name', ''))
+        return redirect('agents:operation', public_id=operation.public_id)
 
 
 class OperationToggleView(AgentPermissionRequiredMixin, View):
@@ -474,20 +515,20 @@ class OperationToggleView(AgentPermissionRequiredMixin, View):
     row's three-dot menu rather than as an inline switch (DECISIONS 4)."""
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         operation = OperationService.open(self.agent, request.POST.get('slug', ''))
         if operation is None:
             raise Http404('No such operation')
         OperationService.set_enabled(operation, not operation.is_enabled)
-        return redirect('agents:detail', agent_slug=agent_slug)
+        return redirect('agents:detail', public_id=self.agent.public_id)
 
 
 class OperationDeleteView(AgentPermissionRequiredMixin, View):
     permission_required = 'agents.edit_agent'
 
-    def post(self, request, agent_slug):
+    def post(self, request, public_id):
         operation = OperationService.open(self.agent, request.POST.get('slug', ''))
         if operation is None:
             raise Http404('No such operation')
         OperationService.delete(operation)
-        return redirect('agents:detail', agent_slug=agent_slug)
+        return redirect('agents:detail', public_id=self.agent.public_id)

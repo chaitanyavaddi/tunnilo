@@ -1,0 +1,26 @@
+{% comment %}
+Title up front — an operation is one request this agent will handle. Everything
+else (instructions, tools, when-to-use) is written on the editor page right
+after, the same shape as New agent / New team.
+{% endcomment %}
+<c-components.common.modal id="new-operation" title="New operation" width="440">
+  <form method="post" action="{% url 'agents:operation_create' agent.public_id %}" class="flex flex-col gap-3">
+    {% csrf_token %}
+
+    <p class="m-0 text-small text-muted">
+      An operation is a request this agent will handle.
+    </p>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Title</span>
+      <c-primitives.input name="name" placeholder="e.g. Explain a charge" soft="" autofocus="" />
+    </label>
+  </form>
+
+  <c-slot name="footer">
+    <span class="flex-1"></span>
+    <c-primitives.button hx-on:click="document.getElementById('new-operation').close()">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.querySelector('#new-operation form').requestSubmit()">Create operation</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>

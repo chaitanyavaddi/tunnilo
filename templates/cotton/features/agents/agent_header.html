@@ -1,10 +1,11 @@
-<c-vars :agent="None" :operation_count="0" />
+<c-vars :agent="None" :operation_count="0" :stats="None" />
 {% comment %}
 44px mark, name as the title, the lifecycle pill, an operations pill in light
-plum, and the one-line role underneath (DECISIONS section 5).
+plum, and one muted line underneath: the role, then tasks handled and routine
+runs as ·-separated counts (DECISIONS section 5).
 
-The role line is what tells a reader what this agent is *for* without opening
-the config, which is why it sits in the header rather than in the pane.
+Operations already live in the plum pill, so the old three stat cards under
+the header are gone — their leftover numbers sit here instead.
 {% endcomment %}
 <div class="flex items-center gap-3.5">
   <c-primitives.agent-mark size="44" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
@@ -22,6 +23,8 @@ the config, which is why it sits in the header rather than in the pane.
     </div>
     <div class="truncate text-small text-muted">
       {{ agent.role|default:"No role set yet" }}
+      · {{ stats.tasks.value }} task{{ stats.tasks.value|pluralize }} handled
+      · {{ stats.runs.value }} routine run{{ stats.runs.value|pluralize }}
     </div>
   </div>
 </div>

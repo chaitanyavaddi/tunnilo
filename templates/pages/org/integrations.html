@@ -2,70 +2,37 @@
 {% load ui %}
 
 {% comment %}
-Boards: docs/design/pb/Org integrations · connected-html and · browse-html.
-
-Two tabs over one page. Connected is a table with a 430px detail pane beside
-it; Browse is a category rail and a three-up grid of every app Composio
-carries. `bare` on the shell, because the pane has to reach full height beside
-a scrolling list rather than sit inside one.
+Two tabs over one page. Enabled is a table with a detail pane; Browse is a
+category rail and a grid of Composio apps. Tab/category switches are HTMX
+and push the URL once rendered.
 {% endcomment %}
 
 {% block body %}
 <c-layouts.org-page active="integrations" title="Integrations" :counts="counts" :bare="True">
   <c-slot name="actions">
     <c-primitives.button variant="primary" size="md" icon="plus"
-                         href="{% url 'org_integrations' %}?tab=browse">Connect an app</c-primitives.button>
+                         href="{% url 'org_integrations' %}?tab=browse">Enable an app</c-primitives.button>
   </c-slot>
 
-  <div class="flex min-h-0 flex-1">
-    <div class="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-5 scroll-thin">
-
-      <div class="flex items-center gap-3.5">
-        <span class="flex size-11 items-center justify-center rounded-mark border border-accent-soft-border bg-accent-soft text-primary">
-          <c-primitives.icon name="plug" size="20" />
-        </span>
-        <div class="flex-1">
-          <div class="flex items-center gap-2">
-            <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Integrations</h1>
-            <c-primitives.pill tone="brand">{{ connected_count }} connected</c-primitives.pill>
-          </div>
-          <div class="text-small text-muted">
-            Connect apps for {{ request.org.name }} and choose which tools agents can use. Teams only see what you enable.
-          </div>
+  <div class="flex min-h-0 flex-1 flex-col">
+    <div class="flex items-center gap-3.5 px-6 pt-5">
+      <span class="flex size-11 items-center justify-center rounded-mark border border-accent-soft-border bg-accent-soft text-primary">
+        <c-primitives.icon name="plug" size="20" />
+      </span>
+      <div class="flex-1">
+        <div class="flex items-center gap-2">
+          <h1 class="m-0 text-title font-semibold tracking-[-0.015em] text-ink">Integrations</h1>
+          <c-primitives.pill tone="brand">{{ enabled_count }} enabled</c-primitives.pill>
+        </div>
+        <div class="text-small text-muted">
+          Enable apps for {{ request.org.name }}, connect accounts when agents need them, and choose which tools they may use.
         </div>
       </div>
-
-      <div class="flex items-center gap-2.5">
-        <c-components.common.segmented label="View" name="tab" value="{{ tab }}" :options="tab_options" />
-
-        <span class="flex-1"></span>
-
-        {% if tab == 'browse' %}
-          <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search {{ catalogue_total }} apps"
-                 aria-label="Search apps"
-                 class="h-8 w-65 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent"
-                 hx-get="{% url 'org_integrations' %}?tab=browse&partial=catalogue&category={{ request.GET.category }}"
-                 hx-trigger="input changed delay:300ms, search"
-                 hx-target="#catalogue" hx-include="this">
-        {% else %}
-          <input type="search" name="q" placeholder="Search apps and tools" aria-label="Search apps and tools"
-                 class="h-8 w-55 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent">
-        {% endif %}
-      </div>
-
-      {% if tab == 'browse' %}
-        {% include "partials/org/browse.html" %}
-      {% else %}
-        {% include "partials/org/connected.html" %}
-      {% endif %}
     </div>
 
-    {% if tab != 'browse' and selected %}
-      <aside id="integration-pane" aria-label="{{ selected.name }} settings"
-             class="flex w-(--pane-w-integration) shrink-0 flex-col border-l border-border bg-surface">
-        {% include "partials/org/pane.html" %}
-      </aside>
-    {% endif %}
+    <div id="integrations-swap" class="flex min-h-0 flex-1">
+      {% include "partials/org/board.html" %}
+    </div>
   </div>
 </c-layouts.org-page>
 {% endblock %}

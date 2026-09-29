@@ -1,0 +1,12 @@
+{% include "partials/org/catalogue_cards.html" %}
+
+<div id="catalogue-more" class="mt-4 flex justify-center" hx-swap-oob="true">
+  {% if catalogue_cursor %}
+    <button type="button"
+            class="inline-flex h-8 cursor-pointer items-center rounded-control border border-border bg-surface px-3 text-small font-medium text-ink hover:bg-surface-subtle"
+            hx-get="{{ integrations_url }}?tab=browse&partial=catalogue_page&category={{ request.GET.category }}&q={{ request.GET.q }}&cursor={{ catalogue_cursor }}"
+            hx-target="#catalogue-items" hx-swap="beforeend">
+      Load more
+    </button>
+  {% endif %}
+</div>

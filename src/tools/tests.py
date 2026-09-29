@@ -115,8 +115,8 @@ class ApprovalIsTheMaximumTests(ResolveFixture):
 
     def test_raising_the_org_level_clamps_a_team_that_had_gone_lower(self):
         # The team settles on 'agent owner' while the org allows it...
-        IntegrationService.set_tool_approval(self.tool, Approval.AGENT_OWNER)
-        IntegrationService.set_team_tool(self.content, self.tool, approval=Approval.AGENT_OWNER)
+        IntegrationService.set_tool_approval(self.tool, Approval.TEAM_MEMBER)
+        IntegrationService.set_team_tool(self.content, self.tool, approval=Approval.TEAM_MEMBER)
         # ...then the org tightens. The team's old choice must not win.
         IntegrationService.set_tool_approval(self.tool, Approval.ORG_ADMIN)
         grant = IntegrationService.resolve(self.reload(), team=self.content)
@@ -138,7 +138,7 @@ class ComposioHandoffTests(ResolveFixture):
         self.draft = IntegrationTool.objects.create(
             integration=self.integration, slug='GMAIL_CREATE_EMAIL_DRAFT',
             name='Create a draft', risk=Risk.WRITE,
-            approval=Approval.AGENT_OWNER, is_enabled=True)
+            approval=Approval.TEAM_MEMBER, is_enabled=True)
         self.off = IntegrationTool.objects.create(
             integration=self.integration, slug='GMAIL_MOVE_TO_TRASH',
             name='Move to trash', risk=Risk.IRREVERSIBLE,
@@ -184,3 +184,107 @@ class ComposioHandoffTests(ResolveFixture):
         # GitHub's 874 actions must not crowd Gmail out entirely.
         self.assertEqual(len(trimmed['github']), 5)
         self.assertEqual(len(trimmed['gmail']), 5)
+
+
+class AccessRequestTests(ResolveFixture):
+    """Approving a team's ask for an app puts them on its availability list."""
+
+    def test_approving_an_app_ask_adds_the_team(self):
+        IntegrationService.set_availability(
+            self.integration, Integration.Availability.SELECTED, [self.sales])
+        req = IntegrationService.request_access(
+            self.org, self.user, team=self.content, integration=self.integration,
+            toolkit_slug='gmail', note='Content needs Gmail')
+        IntegrationService.decide_request(req, True, self.user)
+        self.integration.refresh_from_db()
+        self.assertEqual(self.integration.availability, Integration.Availability.SELECTED)
+        self.assertIn(self.content, list(self.integration.teams.all()))
+        self.assertIn(self.sales, list(self.integration.teams.all()))
+
+    def test_approving_a_tool_ask_turns_it_on_for_the_team(self):
+        IntegrationService.set_tool_enabled(self.tool, False)
+        req = IntegrationService.request_access(
+            self.org, self.user, team=self.content, integration=self.integration,
+            tool=self.tool, toolkit_slug='gmail')
+        IntegrationService.decide_request(req, True, self.user)
+        self.tool.refresh_from_db()
+        self.assertTrue(self.tool.is_enabled)
+        self.assertTrue(IntegrationService.resolve(self.reload(), team=self.content).allowed)
+
+
+class DualLaneTests(ResolveFixture):
+    """Personal and shared are parallel options; enabling one never wipes the other."""
+
+    def test_enable_shared_keeps_personal_connections(self):
+        from tools.models import PersonalConnection
+        PersonalConnection.objects.create(
+            integration=self.integration, user=self.user,
+            connected_account_id='ca_personal')
+        IntegrationService.enable_shared(self.integration)
+        self.integration.refresh_from_db()
+        self.assertTrue(self.integration.shared_enabled)
+        self.assertTrue(
+            PersonalConnection.objects.filter(
+                integration=self.integration, user=self.user).exists())
+
+    def test_set_mode_shared_does_not_wipe_personal(self):
+        from tools.models import PersonalConnection
+        PersonalConnection.objects.create(
+            integration=self.integration, user=self.user,
+            connected_account_id='ca_personal')
+        IntegrationService.set_mode(self.integration, Integration.Mode.SHARED)
+        self.assertTrue(
+            PersonalConnection.objects.filter(
+                integration=self.integration, user=self.user).exists())
+        self.assertTrue(self.integration.shared_enabled)
+
+    def test_enable_shared_seeds_a_separate_tool_lane(self):
+        IntegrationService.enable_shared(self.integration)
+        shared = self.integration.tools.filter(lane=IntegrationTool.Lane.SHARED)
+        self.assertTrue(shared.filter(slug='GMAIL_SEND_EMAIL').exists())
+        personal = self.integration.tools.filter(lane=IntegrationTool.Lane.PERSONAL)
+        self.assertEqual(personal.count(), 1)
+
+    def test_connection_summary_lists_both_when_shared_on(self):
+        self.assertEqual(self.integration.connection_summary, 'Personal')
+        IntegrationService.enable_shared(self.integration)
+        self.integration.refresh_from_db()
+        self.assertEqual(self.integration.connection_summary, 'Personal · Shared')
+
+    def test_account_prefers_personal_then_shared(self):
+        from engine.crewai_tools.composio_provider import _account_for
+        from tools.models import PersonalConnection
+
+        self.integration.shared_enabled = True
+        self.integration.connected_account_id = 'ca_shared'
+        self.integration.save()
+        account, lane = _account_for(self.integration, self.user)
+        self.assertEqual(account, 'ca_shared')
+        self.assertEqual(lane, IntegrationTool.Lane.SHARED)
+
+        PersonalConnection.objects.create(
+            integration=self.integration, user=self.user,
+            connected_account_id='ca_personal')
+        # Refresh prefetch cache
+        integration = (Integration.objects
+                       .prefetch_related('personal_connections')
+                       .get(pk=self.integration.pk))
+        account, lane = _account_for(integration, self.user)
+        self.assertEqual(account, 'ca_personal')
+        self.assertEqual(lane, IntegrationTool.Lane.PERSONAL)
+
+    def test_cannot_disable_last_connection_option(self):
+        self.assertTrue(self.integration.personal_enabled)
+        self.assertFalse(self.integration.shared_enabled)
+        IntegrationService.set_connection_option(
+            self.integration, 'personal', False)
+        self.integration.refresh_from_db()
+        self.assertTrue(self.integration.personal_enabled)
+
+    def test_can_switch_to_shared_only(self):
+        IntegrationService.enable_shared(self.integration)
+        IntegrationService.set_connection_option(
+            self.integration, 'personal', False)
+        self.integration.refresh_from_db()
+        self.assertFalse(self.integration.personal_enabled)
+        self.assertTrue(self.integration.shared_enabled)

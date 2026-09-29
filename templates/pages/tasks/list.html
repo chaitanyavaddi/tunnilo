@@ -13,37 +13,53 @@
   </c-slot>
 
   <c-slot name="main">
-    <c-features.tasks.task-toolbar count="{{ total }}" period="{{ period }}"
-                                  :members="members" :agents="agents"
-                                  :selected_member_ids="selected_member_ids" :selected_agent_ids="selected_agent_ids" />
+    {% comment %}
+    `#main-swap` is sidebar soft-nav. `#tasks-swap` is period/filter/selection
+    changes; the create modal sits outside it so an open draft survives a
+    board redraw, but inside main-swap so sidebar nav replaces the whole page.
+    {% endcomment %}
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <div id="tasks-swap" class="flex min-h-0 flex-1 flex-col">
+        <c-features.tasks.task-toolbar count="{{ total }}" period="{{ period }}"
+                                      :members="members" :agents="agents"
+                                      :selected_member_ids="selected_member_ids" :selected_agent_ids="selected_agent_ids"
+                                      member_label="{{ member_label }}" agent_label="{{ agent_label }}"
+                                      open_filter_menu="{{ open_filter_menu }}" />
 
-    <div class="flex min-h-0 flex-1">
-      <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex min-h-0 flex-1 flex-col">
-          {% for status, label, items, empty_copy in sections %}
-            <c-features.tasks.task-section label="{{ label }}" status="{{ status|dashed }}"
-                                           count="{{ items|length }}">
-              {% for item in items %}
-                <c-features.tasks.task-row :task="item" selected_ref="{{ task.ref }}" />
-              {% empty %}
-                <p class="m-0 px-4 py-6 text-center text-small text-faint">{{ empty_copy }}</p>
+        <div class="relative flex min-h-0 flex-1">
+          <div class="flex min-w-0 flex-1 flex-col">
+            <div class="flex min-h-0 flex-1 flex-col">
+              {% for status, label, items, empty_copy in sections %}
+                <c-features.tasks.task-section label="{{ label }}" status="{{ status|dashed }}"
+                                               count="{{ items|length }}">
+                  {% for item in items %}
+                    <c-features.tasks.task-row :task="item" selected_ref="{{ task.ref }}" />
+                  {% empty %}
+                    <p class="m-0 px-4 py-6 text-center text-small text-faint">{{ empty_copy }}</p>
+                  {% endfor %}
+                </c-features.tasks.task-section>
               {% endfor %}
-            </c-features.tasks.task-section>
-          {% endfor %}
+            </div>
+            <c-features.tasks.quick-composer />
+          </div>
+
+          {% if task %}
+            <c-features.tasks.task-pane :task="task" tab="{{ pane }}" :messages="messages"
+                                        :show_suggestion="show_suggestion"
+                                        :approvals="approvals" :team_agents="team_agents"
+                                        :activity_rows="activity_rows" stream_after="{{ stream_after }}" />
+          {% endif %}
+
+          <div id="tasks-pane-indicator"
+               class="htmx-indicator pointer-events-none absolute inset-y-0 right-0 z-20 flex w-(--pane-w-task) items-center justify-center bg-surface/70">
+            <c-primitives.spinner size="18" label="Loading" />
+          </div>
         </div>
-        <c-features.tasks.quick-composer />
       </div>
 
-      {% if task %}
-        <c-features.tasks.task-pane :task="task" tab="{{ pane }}" :messages="messages"
-                                    :show_suggestion="show_suggestion"
-                                    :approvals="approvals" :team_agents="team_agents"
-                                    :activity_rows="activity_rows" stream_after="{{ stream_after }}" />
-      {% endif %}
+      <c-features.tasks.create-modal :agent_folders="agent_folders" :agent_loose="agent_loose"
+                                     :agent_others="agent_others" draft_key="{{ new_task_draft_key }}" />
     </div>
-
-    <c-features.tasks.create-modal :agent_folders="agent_folders" :agent_loose="agent_loose"
-                                   :agent_others="agent_others" draft_key="{{ new_task_draft_key }}" />
   </c-slot>
 </c-layouts.app-shell>
 {% endblock %}

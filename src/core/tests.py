@@ -70,7 +70,7 @@ class EveryPageRendersTheShell(TestCase):
         view fetched the agent's bench."""
         for pane in ('config', 'test', 'activity'):
             with self.subTest(pane=pane):
-                response = self.get(f'/agents/{self.agent.slug}/', pane=pane)
+                response = self.get(f'/agents/{self.agent.public_id}/', pane=pane)
                 self.assertEqual(response.status_code, 200)
 
     def test_the_operation_editor_renders(self):
@@ -78,7 +78,7 @@ class EveryPageRendersTheShell(TestCase):
         deliberately a list of bare routes anybody can hit."""
         from agents.operations import OperationService
         operation = OperationService.create(self.agent, self.user)
-        response = self.get(f'/agents/{self.agent.slug}/operations/{operation.slug}/')
+        response = self.get(f'/agents/ops/{operation.public_id}/')
         self.assertEqual(response.status_code, 200)
 
     def test_every_page_renders(self):
@@ -101,9 +101,9 @@ class EveryPageRendersTheShell(TestCase):
                 self.assertEqual(self.get(path, rename=key).status_code, 200)
 
     def test_an_agent_page_opens_its_own_shelf(self):
-        """A bare /agents/<slug>/ has to land with the branch expanded, or the
+        """A bare /agents/<uuid>/ has to land with the branch expanded, or the
         selected agent is invisible in the list it is selected in."""
-        response = self.get(f'/agents/{self.agent.slug}/')
+        response = self.get(f'/agents/{self.agent.public_id}/')
         self.assertEqual(response.status_code, 200)
         self.assertIn(f'a-f-{self.agent.folder_id}', response.context['open_keys'])
 

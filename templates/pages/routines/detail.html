@@ -13,6 +13,7 @@
   </c-slot>
 
   <c-slot name="main">
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
     <c-layouts.topbar>
       <c-components.common.breadcrumb :crumbs="crumbs" />
       <c-slot name="right">
@@ -140,6 +141,7 @@
           </c-components.common.empty-state>
         </c-layouts.page-content>
       {% endif %}
+    </div>
     </div>
   </c-slot>
 </c-layouts.app-shell>

@@ -2,8 +2,8 @@
 The whole test-chat pane, for the htmx swaps that replace it wholesale —
 switching conversation, starting a new one, deleting one.
 {% endcomment %}
-<div id="chat-pane" class="flex min-h-0 flex-1 flex-col">
-  <div id="chat-log" class="flex min-h-0 flex-1 flex-col overflow-y-auto bg-surface-subtle scroll-thin">
+<div id="chat-pane" class="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
+  <div id="chat-log" class="min-h-0 flex-1 overflow-y-auto bg-surface-subtle scroll-thin">
     {% for message in chat_messages %}
       {% include "partials/chat/chat_message.html" %}
     {% empty %}

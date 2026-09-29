@@ -1,4 +1,4 @@
-<c-vars label="" value="" icon="" align="right" class="" />
+<c-vars label="" value="" icon="" align="right" class="" open="false" />
 {% comment %}
 A labelled control that opens a panel — the topbar's visibility control, the
 Tasks member and agent filters, the Home period picker.
@@ -6,12 +6,16 @@ Tasks member and agent filters, the Home period picker.
 Distinct from <c-primitives.select>: that one is a soft field inside a
 property row and submits a value with a form. This is a bordered control that
 stands on its own in a toolbar.
+
+`open` starts the panel expanded — Tasks uses it so a multi-select filter can
+survive an htmx board redraw (`?menu=agent`) without snapping shut between
+clicks.
 {% endcomment %}
-<div class="relative shrink-0 {{ class }}" data-open="false"
+<div class="relative shrink-0 {{ class }}" data-open="{{ open }}"
      hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
      {{ attrs }}>
-  <button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ label }}"
+  <button type="button" aria-haspopup="listbox" aria-expanded="{{ open }}" aria-label="{{ label }}"
           class="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink hover:bg-surface-subtle"
           hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
     {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}

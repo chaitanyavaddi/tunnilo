@@ -24,6 +24,8 @@ urlpatterns = [
     # them. See dashboard.org_urls.
     path("org/", include("dashboard.org_urls")),
     path("teams/", include("teams.urls")),
+    path("settings/", include("settings_ui.urls")),
+    path("account/", include("users.urls")),
     path("library/", include("knowledge.urls")),
     path("agents/", include("agents.urls")),
     path("channels/", include("channels.urls")),
@@ -33,6 +35,9 @@ urlpatterns = [
     path("channels/", include("channels.webhook_urls")),
     path("tasks/", include("tasks.urls")),
     path("tools/", include("tools.urls")),
+    # Team-level Integrations (narrowing). Org connect/availability stays at
+    # /org/integrations/ — this is what a team admin opens from the sidebar.
+    path("integrations/", include("dashboard.team_integration_urls")),
     # `flows` keeps the task lifecycle runtime (TaskFlow, FlowClaim, CrewRun)
     # and has no urlconf of its own — Pipeline's screens were replaced by
     # routines, which are a different shape entirely (see routines.models).

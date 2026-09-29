@@ -24,7 +24,8 @@ class Command(BaseCommand):
             integration = IntegrationService.create(org, None, slug)
             if connection.is_active:
                 IntegrationService.mark_connected(
-                    integration, connection.connected_account_id)
+                    integration, connection.connected_account_id, lane='shared')
+                IntegrationService.enable_shared(integration)
 
             legacy = Tool.objects.filter(
                 org=org, kind=Tool.Kind.COMPOSIO, slug=f'composio-{slug}').first()

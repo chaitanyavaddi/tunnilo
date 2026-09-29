@@ -141,7 +141,7 @@ def sidebar(request):
     state = {
         'open_keys': {v for v in request.GET.get('open', '').split(',') if v},
         'rename_key': request.GET.get('rename', ''),
-        'active_agent_slug': '',
+        'active_agent_id': '',
     }
     if not (org and user and getattr(user, 'is_authenticated', False)):
         return {**state, 'sidebar_folders': [], 'sidebar_loose': [], 'sidebar_team': None}

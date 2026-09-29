@@ -23,7 +23,7 @@ With the verb on each control, htmx sends exactly that control's own name and
 value, so the input's `name` IS the field. The CSRF token rides on the header
 (see static/js/app.js), which is why nothing here needs a csrf token tag.
 {% endcomment %}
-{% url 'agents:config' agent.slug as save_url %}
+{% url 'agents:config' agent.public_id as save_url %}
 <div class="flex flex-col gap-2 px-[18px] py-3.5" hx-swap="none">
 
   <div class="flex h-7 shrink-0 items-center justify-between">

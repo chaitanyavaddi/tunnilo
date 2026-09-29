@@ -1,45 +1,18 @@
-{% comment %}
-The app grid on its own, so search can swap it without redrawing the category
-rail beside it — retyping a query must not move the list you are filtering.
-{% endcomment %}
 {% if catalogue_error %}
   <c-components.common.empty-state title="Could not reach Composio" icon="alert"
-    note="{{ catalogue_error }}. The apps you have already connected still work — this only affects browsing for new ones." />
+    note="{{ catalogue_error }}. Apps you have already enabled still work — this only affects browsing for new ones." />
 {% else %}
-  <div class="grid grid-cols-3 content-start gap-3">
-    {% for app in catalogue %}
-      <div class="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-4">
-        <div class="flex items-center gap-2.5">
-          <c-features.org.app-logo :integration="app" size="36" />
-          <div class="flex min-w-0 flex-col">
-            <span class="truncate text-body font-semibold text-ink">{{ app.name }}</span>
-            <span class="truncate text-small text-muted">{{ app.category|default:"App" }}</span>
-          </div>
-        </div>
-
-        <p class="m-0 line-clamp-2 min-h-9 text-small leading-[18px] text-text">{{ app.description }}</p>
-
-        <div class="flex items-center justify-between">
-          <span class="text-small text-muted">{{ app.tools_count }} tool{{ app.tools_count|pluralize }}</span>
-          {% if app.connected %}
-            <a href="{% url 'org_integrations' %}?tab=connected&app={{ app.slug }}"
-               class="inline-flex items-center gap-1.5 text-small font-semibold text-success no-underline">
-              <c-primitives.icon name="check" size="13" />Connected
-            </a>
-          {% else %}
-            <form method="post" action="{% url 'org_integration_connect' %}">
-              {% csrf_token %}
-              <input type="hidden" name="toolkit" value="{{ app.slug }}">
-              <c-primitives.button type="submit" variant="secondary" size="sm">Connect</c-primitives.button>
-            </form>
-          {% endif %}
-        </div>
-      </div>
-    {% empty %}
-      <div class="col-span-3">
-        <c-components.common.empty-state title="Nothing matched" icon="search"
-          note="Try a different word, or clear the category filter." />
-      </div>
-    {% endfor %}
+  <div id="catalogue-items" class="grid grid-cols-3 content-start gap-3">
+    {% include "partials/org/catalogue_cards.html" %}
+  </div>
+  <div id="catalogue-more" class="mt-4 flex justify-center">
+    {% if catalogue_cursor %}
+      <button type="button"
+              class="inline-flex h-8 cursor-pointer items-center rounded-control border border-border bg-surface px-3 text-small font-medium text-ink hover:bg-surface-subtle"
+              hx-get="{{ integrations_url }}?tab=browse&partial=catalogue_page&category={{ request.GET.category }}&q={{ request.GET.q }}&cursor={{ catalogue_cursor }}"
+              hx-target="#catalogue-items" hx-swap="beforeend">
+        Load more
+      </button>
+    {% endif %}
   </div>
 {% endif %}

@@ -10,9 +10,16 @@ TUN005 from TUN050.
 Selected-ness is worked out here, not passed in: cotton's `:attr` evaluates a
 Python expression, so a comparison written at the call site is silently
 dropped.
+
+`qs_set` keeps period/member/agent filters when the selection changes, and
+htmx swaps `#tasks-swap` so the right pane updates without a full reload.
 {% endcomment %}
 {% with selected=task.ref|eq:selected_ref %}
-<a href="?task={{ task.ref }}" {% if selected %}aria-current="page"{% endif %}
+{% qs_set task=task.ref menu='' as task_url %}
+<a href="{{ task_url }}" {% if selected %}aria-current="page"{% endif %}
+   hx-get="{{ task_url }}"
+   hx-target="#tasks-swap" hx-select="#tasks-swap" hx-swap="outerHTML"
+   hx-push-url="{{ task_url }}" hx-indicator="#tasks-pane-indicator"
    class="grid h-[42px] shrink-0 items-center gap-2.5 border-b border-border py-0 pl-[34px] pr-4 no-underline
           {% if selected %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}"
    style="grid-template-columns: 62px minmax(0, 1fr) 96px 22px 48px">

@@ -78,11 +78,20 @@ LOW_WATER_FRACTION = 0.6
 
 CONVERSE_INSTRUCTION = (
     'You are in an ongoing conversation with a user. '
-    'Reply directly to their latest message, in your own voice. '
-    'If they ask you to do something and no tool you have actually does it, '
-    'say so plainly — never claim you did something when no tool call backed it.'
+    'Fulfill their latest request end-to-end when you can: use tools to '
+    'look up whatever the APIs need; do not ask them for provider ids or '
+    'other internals. Reply in your own voice with the outcome. '
+    'If a needed capability is not in your tool list, say so plainly and '
+    'follow your tool guidance (request access) — never claim you did '
+    'something when no tool call backed it.'
 )
-CONVERSE_EXPECTED = 'A direct, helpful reply to the latest user message.'
+CONVERSE_EXPECTED = (
+    'The request carried out with tools where needed, then a short '
+    'user-facing reply. Prefer completing the work over asking the user '
+    'for API ids or similar internals. If a required tool is missing, the '
+    'reply tells them the next step from Request tool access — not a quiz '
+    'for provider fields.'
+)
 
 SUMMARY_INSTRUCTION = (
     'Below is the earlier part of a conversation between a user and an '

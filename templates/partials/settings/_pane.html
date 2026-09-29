@@ -1,0 +1,39 @@
+{% load humanize %}
+{% comment %}
+Inner Settings pane — swapped into #settings-pane by nav HTMX and by domain
+POST handlers that refresh after a save.
+{% endcomment %}
+<div class="flex h-full min-h-0 flex-col">
+  <div class="flex shrink-0 items-start justify-between gap-3 px-6 pb-4 pt-[22px]">
+    <div class="min-w-0">
+      <h2 class="m-0 text-lg font-semibold tracking-[-0.01em] text-ink">{{ pane_title }}</h2>
+      <p class="mt-1 mb-0 text-small text-muted">{{ pane_subtitle }}</p>
+    </div>
+    <div class="flex shrink-0 items-center gap-2">
+      {% if section == 'members' and can_manage_team and team %}
+        <c-primitives.button variant="primary" size="sm" icon="plus"
+                             hx-on:click="document.getElementById('settings-invite').showModal()">
+          Invite to team
+        </c-primitives.button>
+      {% endif %}
+      <c-primitives.icon-button name="x" label="Close settings" variant="ghost" size="md"
+                                hx-on:click="document.getElementById('settings-modal').close()" />
+    </div>
+  </div>
+
+  <div class="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+    {% if is_stub %}
+      {% include "partials/settings/panes/_stub.html" %}
+    {% elif section == 'general' %}
+      {% include "partials/settings/panes/_team_general.html" %}
+    {% elif section == 'members' %}
+      {% include "partials/settings/panes/_team_members.html" %}
+    {% elif section == 'profile' %}
+      {% include "partials/settings/panes/_profile.html" %}
+    {% endif %}
+  </div>
+</div>
+
+{% if section == 'members' and can_manage_team and team %}
+  {% include "partials/settings/_invite_modal.html" %}
+{% endif %}

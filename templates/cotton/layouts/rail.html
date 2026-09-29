@@ -9,17 +9,21 @@ belongs to the team you are inside goes here — Home, Tasks, Routines and
 Library are the sidebar's, and duplicating them would give the same
 destination two different "you are here" states.
 {% endcomment %}
+{% load settings_tags %}
 <nav aria-label="Teams and app"
-     class="flex w-(--rail-w) shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
+     class="flex h-full min-h-0 w-(--rail-w) shrink-0 flex-col items-center gap-2 px-0 pb-1 pt-1.5">
 
   {% comment %}
   The organization tile, and the org switcher hanging off it. It carries the
   same lit treatment a team tile does — white fill, plum letter — because
   "which of these am I inside" is one question, and the org is one of the
   answers, not a separate kind of thing above them.
+
+  No overflow-hidden on the rail itself: org and avatar menus position
+  outside the 64px column (left-13), and clipping them makes open look broken.
   {% endcomment %}
   {% if workspace %}
-  <div class="relative" data-open="false"
+  <div class="relative shrink-0" data-open="false"
        hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
        hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
     <button type="button" aria-haspopup="menu" title="{{ workspace.name }} · Organization"
@@ -58,16 +62,17 @@ destination two different "you are here" states.
       <c-components.common.menu-item icon="plus" href="{{ console_url }}">Create organization</c-components.common.menu-item>
     </div>
   </div>
-  <span aria-hidden="true" class="my-1 h-px w-6.5 bg-white/15"></span>
+  <span aria-hidden="true" class="my-1 h-px w-6.5 shrink-0 bg-white/15"></span>
   {% endif %}
 
+  <div class="flex min-h-0 w-full flex-1 flex-col items-center gap-2 overflow-y-auto overflow-x-visible scroll-thin">
   {% for team in teams %}
     {% if team.slug == active_team_slug %}
       <a href="{% url 'teams:set_current' team.slug %}" aria-label="{{ team.name }}" aria-current="true"
-         class="flex size-10 items-center justify-center rounded-tile border-2 border-white bg-white text-small font-bold text-primary no-underline">{{ team.initials }}</a>
+         class="flex size-10 shrink-0 items-center justify-center rounded-tile border-2 border-white bg-white text-small font-bold text-primary no-underline">{{ team.initials }}</a>
     {% else %}
       <a href="{% url 'teams:set_current' team.slug %}" aria-label="{{ team.name }}"
-         class="relative flex size-10 items-center justify-center rounded-tile bg-on-frame-tile text-small font-semibold text-accent-soft no-underline hover:bg-on-frame-active">
+         class="relative flex size-10 shrink-0 items-center justify-center rounded-tile bg-on-frame-tile text-small font-semibold text-accent-soft no-underline hover:bg-on-frame-active">
         {{ team.initials }}
         {% if team.unread %}
           <span class="absolute -right-[3px] -top-[3px] flex h-4 min-w-4 items-center justify-center rounded-lg border-2 border-frame bg-accent px-1 text-[9px] font-bold text-white">{{ team.unread }}</span>
@@ -76,13 +81,14 @@ destination two different "you are here" states.
     {% endif %}
   {% endfor %}
 
-  <a href="{% url 'teams:create' %}" aria-label="Add a team"
-     class="flex size-10 items-center justify-center rounded-tile border-[1.5px] border-dashed border-white/30 bg-transparent text-on-frame no-underline hover:border-white/50">
+  <button type="button" aria-label="Add a team"
+          class="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-tile border-[1.5px] border-dashed border-white/30 bg-transparent text-on-frame hover:border-white/50"
+          hx-on:click="document.getElementById('new-team').showModal()">
     <c-primitives.icon name="plus" size="16" />
-  </a>
+  </button>
+  </div>
 
-  <span class="flex-1"></span>
-
+  <div class="flex shrink-0 flex-col items-center gap-2">
   <span class="relative">
     <c-primitives.icon-button name="whats-new" label="What's new" variant="on-frame" size="lg" />
     <span class="pointer-events-none absolute right-[7px] top-[7px] size-[7px] rounded-full border-[1.5px] border-frame bg-new-dot"></span>
@@ -99,9 +105,17 @@ destination two different "you are here" states.
   {# Placeholder. DECISIONS section 13: dark theme is out of scope. #}
   <c-primitives.icon-button name="moon" label="Dark mode" variant="on-frame" size="lg" :disabled="True" />
   <c-primitives.icon-button name="help" label="Help and support" variant="on-frame" size="lg" />
-  <c-primitives.icon-button name="settings" label="Settings" variant="on-frame" size="lg" />
+  <c-primitives.icon-button name="settings" label="Settings" variant="on-frame" size="lg"
+                            hx-on:click="document.getElementById('settings-modal').showModal()" />
 
-  <span class="mt-1.5">
-    <c-primitives.avatar name="{{ user.display_name }}" size="lg" presence="online" />
-  </span>
+  {% include "partials/settings/_account_menu.html" %}
+  </div>
 </nav>
+
+{% comment %}
+The rail's dashed + opens this on every screen the rail appears — team app
+and org console alike — so the include lives here rather than in either
+sidebar (same pattern as agents/routines on the team sidebar).
+{% endcomment %}
+{% include "partials/teams/_create_modal.html" %}
+{% settings_modal %}

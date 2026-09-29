@@ -2,8 +2,10 @@
 {% comment %}
 DECISIONS section 11: an empty state invites. A heading that says what is not
 there yet, and one sentence saying how it gets there — never a bare "No data".
+
+flex-1 + justify-center centres this inside a filling table / card body.
 {% endcomment %}
-<div class="flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center {{ class }}" {{ attrs }}>
+<div class="flex flex-1 flex-col items-center justify-center gap-1.5 px-6 py-10 text-center {{ class }}" {{ attrs }}>
   {% if icon %}
     <span class="mb-1 flex size-8 items-center justify-center rounded-control bg-surface-muted text-muted">
       <c-primitives.icon name="{{ icon }}" size="16" />

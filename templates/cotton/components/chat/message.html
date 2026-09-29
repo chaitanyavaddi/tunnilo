@@ -22,7 +22,8 @@ that produced it rather than to "the agent".
         <c-primitives.pill tone="brand" class="h-[18px] px-1.5 text-label">{{ operation }}</c-primitives.pill>
       {% endif %}
     </div>
+    {# Explore trail sits above the reply — same order as the live pending shell. #}
+    {% if extras %}{{ extras }}{% endif %}
     <div class="min-w-0 text-body leading-5 {% if is_error %}text-danger{% else %}text-text{% endif %}">{{ slot }}</div>
-    {% if extras %}<div class="flex flex-col gap-1.5 pt-1">{{ extras }}</div>{% endif %}
   </div>
 </div>

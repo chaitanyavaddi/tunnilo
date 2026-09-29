@@ -120,7 +120,7 @@ class Assignment(TaskFixture):
         task.refresh_from_db()
         self.assertEqual(task.assigned_agents, [self.agent, self.second])
         self.assertIsNone(task.chat.agent)
-        self.assertEqual(task.assignee_label, '2 agents')
+        self.assertEqual(task.assignee_label, 'Scout, Editor')
         self.assertEqual(task.coordination_notes, 'Scout drafts, Editor checks it.')
 
     def test_assigning_replaces_rather_than_adds(self):

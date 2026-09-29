@@ -1,52 +1,30 @@
-<c-vars :agent="None" :operation="None" :tools="[]" :toolkits="[]" />
+<c-vars :agent="None" :operation="None" :tools="[]" :team_apps="[]" />
 {% comment %}
-The Tools tab body: every tool this operation already has, then the "+ Add
-tool" picker — Composio's enabled toolkits (settings.COMPOSIO_TOOLKITS),
-each either already connected (posts straight to this operation) or needing
-a Connect Link first.
+Connected apps for this team only. Connections are managed on Integrations;
+here the author picks which tools this operation may use, then references
+them in the instructions with {{.
 {% endcomment %}
-{% for link in tools %}
-  <c-features.operations.tool-card :link="link" :uses="link.uses"
-                                   :actions="link.actions" :enabled_actions="link.enabled_actions" />
-{% empty %}
-  <c-components.common.empty-state title="No tools yet" icon="tool"
-    note="A tool is something this operation can actually do. Without one it can only write." />
-{% endfor %}
 
-<div class="relative shrink-0" data-open="false"
-     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
-     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
-  <button type="button" aria-haspopup="listbox" aria-expanded="false"
-          class="flex h-8 items-center gap-1.5 rounded-control border border-dashed border-border bg-surface px-2.5 text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
-          hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
-    <c-primitives.icon name="plus" size="14" />Add tool
-  </button>
-  <div role="listbox" aria-label="Add tool"
-       class="absolute left-0 top-full z-50 mt-1 hidden w-[260px] rounded-control border border-border bg-surface py-1.5 shadow-lg [[data-open=true]>&]:block">
-    <p class="m-0 px-3 pb-1.5 text-label font-medium uppercase tracking-[0.06em] text-faint">Composio</p>
-    {% for toolkit in toolkits %}
-      <div class="flex items-center gap-2.5 px-3 py-1.5">
-        <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
-          <c-primitives.icon name="tool" size="14" />
-        </span>
-        <span class="min-w-0 flex-1 truncate text-body text-ink">{{ toolkit.name }}</span>
-        {% if toolkit.connected %}
-          <form method="post" action="{% url 'agents:operation_tool_attach' agent.slug operation.slug %}">
-            {% csrf_token %}
-            <input type="hidden" name="toolkit" value="{{ toolkit.slug }}">
-            <c-primitives.button size="sm" type="submit">Add</c-primitives.button>
-          </form>
-        {% else %}
-          <form method="post" action="{% url 'tools:connect' %}">
-            {% csrf_token %}
-            <input type="hidden" name="toolkit" value="{{ toolkit.slug }}">
-            <input type="hidden" name="next" value="{{ request.path }}">
-            <c-primitives.button size="sm" type="submit">Connect</c-primitives.button>
-          </form>
-        {% endif %}
-      </div>
+<div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-1">
+    <p class="m-0 text-small leading-snug text-muted">
+      Attach apps this operation may use. Default is the entire app — the agent
+      searches for the right action at run time. Pin specific tools only when you
+      need a tighter list. Reference tools in instructions with
+      <span class="font-mono text-primary">{% templatetag openvariable %}</span>.
+    </p>
+    <p class="m-0 text-small leading-snug text-muted">
+      Connect apps in
+      <a href="{% url 'team_integrations' %}?tab=enabled" class="font-medium text-primary no-underline hover:underline">Integrations</a>.
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-2">
+    {% for row in team_apps %}
+      <c-features.operations.platform-card :row="row" :operation="operation" />
     {% empty %}
-      <p class="m-0 px-3 py-1.5 text-small text-muted">No toolkits enabled yet.</p>
+      <c-components.common.empty-state title="No connected apps" icon="tool" class="!py-6"
+        note="Connect an app in Integrations, then come back to add its tools here." />
     {% endfor %}
   </div>
 </div>

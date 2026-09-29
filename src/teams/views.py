@@ -7,12 +7,10 @@ from rules.contrib.views import PermissionRequiredMixin
 
 from core.mixins import OrgMemberRequiredMixin
 from teams.mixins import TeamPermissionRequiredMixin
-from teams.models import TeamMember
-from teams.schemas import TeamCreateSchema, TeamMemberAddSchema
+from teams.schemas import TeamCreateSchema, TeamMemberAddSchema, TeamMemberRoleSchema
 from teams.service import TeamService
 from utils.view_helper import htmx, redirect_to, safe_path
 
-TEMPLATE_LIST   = 'pages/teams/list.html'
 TEMPLATE_CREATE = 'pages/teams/form.html'
 TEMPLATE_DETAIL = 'pages/teams/detail.html'
 TEMPLATE_EDIT   = 'pages/teams/form.html'
@@ -24,13 +22,23 @@ def _team_url(team):
     return reverse('teams:detail', kwargs={'team_slug': team.slug})
 
 
+def _settings_pane_response(request, section: str):
+    """When Settings posts here via HTMX, re-render the pane instead of leaving."""
+    hx = htmx(request)
+    if hx and hx.target == 'settings-pane':
+        from settings_ui.panes import render_pane
+        return render_pane(request, section)
+    return None
+
+
 class TeamListView(OrgMemberRequiredMixin, View):
+    """Legacy /teams/ URL — send people to the org console list instead.
+
+    The teams list used to render inside the team app shell, which made the
+    rail light a team. The real page lives at /org/teams/.
+    """
     def get(self, request):
-        teams = TeamService.get_teams(request.org)
-        my_team_ids = set(
-            TeamMember.objects.filter(user=request.user, team__org=request.org).values_list('team_id', flat=True)
-        )
-        return render(request, TEMPLATE_LIST, {'teams': teams, 'my_team_ids': my_team_ids})
+        return redirect_to(request, reverse('org_teams'))
 
 
 def _form_ctx(team=None, data=None):
@@ -69,7 +77,7 @@ class TeamCreateView(PermissionRequiredMixin, View):
 
         if TeamService.name_taken(request.org, data.name):
             messages.error(request, f'"{data.name}" already exists')
-            return render(request, template, {'data': data})
+            return render(request, template, _form_ctx(data=data))
 
         team, skipped = TeamService.create_team(request.org, request.user, data)
         messages.success(request, f'"{team.name}" created')
@@ -100,9 +108,15 @@ class TeamEditView(TeamPermissionRequiredMixin, View):
     def post(self, request, team_slug):
         data = TeamCreateSchema.from_post(request)
         if not data.is_valid():
+            pane = _settings_pane_response(request, 'general')
+            if pane is not None:
+                return pane
             return render(request, TEMPLATE_EDIT, _form_ctx(self.team, data))
         TeamService.update_team(self.team, data)
         messages.success(request, 'Team updated')
+        pane = _settings_pane_response(request, 'general')
+        if pane is not None:
+            return pane
         return redirect_to(request, _team_url(self.team))
 
 
@@ -112,6 +126,9 @@ class TeamMemberAddView(TeamPermissionRequiredMixin, View):
     def post(self, request, team_slug):
         data = TeamMemberAddSchema.from_post(request)
         if not data.is_valid():
+            pane = _settings_pane_response(request, 'members')
+            if pane is not None:
+                return pane
             return redirect_to(request, _team_url(self.team))
 
         user = User.objects.filter(pk=data.user_id).first()
@@ -121,6 +138,9 @@ class TeamMemberAddView(TeamPermissionRequiredMixin, View):
             messages.success(request, f'{user} added to {self.team.name}')
         else:
             messages.error(request, 'That person must already be an org member, and not already on this team')
+        pane = _settings_pane_response(request, 'members')
+        if pane is not None:
+            return pane
         return redirect_to(request, _team_url(self.team))
 
 
@@ -136,6 +156,37 @@ class TeamMemberRemoveView(TeamPermissionRequiredMixin, View):
         else:
             TeamService.remove_member(self.team, user)
             messages.success(request, f'{user} removed from {self.team.name}')
+        pane = _settings_pane_response(request, 'members')
+        if pane is not None:
+            return pane
+        return redirect_to(request, _team_url(self.team))
+
+
+class TeamMemberRoleView(TeamPermissionRequiredMixin, View):
+    permission_required = 'teams.manage_members'
+
+    def post(self, request, team_slug, user_id):
+        data = TeamMemberRoleSchema.from_post(request)
+        user = User.objects.filter(pk=user_id).first()
+        if not data.is_valid() or not user:
+            pane = _settings_pane_response(request, 'members')
+            if pane is not None:
+                return pane
+            return redirect_to(request, _team_url(self.team))
+
+        if (
+            data.role != 'admin'
+            and TeamService.is_last_admin(self.team, user)
+        ):
+            messages.error(request, 'Cannot demote the last admin — promote someone else first')
+        elif not TeamService.already_member(self.team, user):
+            messages.error(request, 'User is not on this team')
+        else:
+            TeamService.update_member_role(self.team, user, data.role)
+            messages.success(request, f'{user.display_name} is now {data.role}')
+        pane = _settings_pane_response(request, 'members')
+        if pane is not None:
+            return pane
         return redirect_to(request, _team_url(self.team))
 
 
@@ -149,13 +200,21 @@ class TeamDeleteView(TeamPermissionRequiredMixin, View):
 
 
 class SetCurrentTeamView(TeamPermissionRequiredMixin, View):
-    """Persists the sidebar team switcher's pick on OrgMember (DB, not
-    session) — survives refresh/logout/login. teams.view_team already means
-    "is a member of this team", exactly the gate this needs too."""
+    """Persists the team switcher's pick on OrgMember (DB, not session).
+
+    GET for the rail's team tiles (`<a href>`), POST for the sidebar/
+    menus that submit a form. Same effect either way — teams.view_team
+    already means "is a member of this team", which is the gate.
+    """
     permission_required = 'teams.view_team'
 
+    def get(self, request, team_slug):
+        return self._switch(request, request.GET.get('next', ''))
+
     def post(self, request, team_slug):
+        return self._switch(request, request.POST.get('next', ''))
+
+    def _switch(self, request, next_raw):
         TeamService.set_current_team(request.org, request.user, self.team)
-        next_url = (safe_path(request.POST.get('next', ''))
-                    or reverse('dashboard_overview'))
+        next_url = safe_path(next_raw) or reverse('dashboard_overview')
         return redirect_to(request, next_url)

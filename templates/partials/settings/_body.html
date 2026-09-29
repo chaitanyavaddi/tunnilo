@@ -1,0 +1,12 @@
+{% comment %}
+Nav + pane together so HTMX section swaps keep the left-nav active state in sync.
+{% endcomment %}
+<c-features.settings.nav
+  :team="team"
+  :can_manage_team="can_manage_team"
+  section="{{ section }}"
+  :team_nav_items="team_nav_items"
+  :account_nav_items="account_nav_items" />
+<div id="settings-pane" class="flex min-w-0 flex-1 flex-col">
+  {% include "partials/settings/_pane.html" %}
+</div>

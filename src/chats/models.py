@@ -213,6 +213,7 @@ class ChatRunEvent(models.Model):
     class Kind(models.TextChoices):
         STATUS    = 'status',    'Status'
         TOOL_CALL = 'tool_call', 'Tool call'
+        THOUGHT   = 'thought',   'Thought'
         ERROR     = 'error',     'Error'
 
     run   = models.ForeignKey(ChatRun, on_delete=models.CASCADE, related_name='events')

@@ -34,11 +34,13 @@ class AgentService:
     @staticmethod
     def _node(agent) -> Node:
         return Node(
-            key=f'{PREFIX}{agent.slug}',
+            key=f'{PREFIX}{agent.public_id}',
             kind='item',
             label=agent.name,
-            slug=agent.slug,
-            url=reverse('agents:detail', kwargs={'agent_slug': agent.slug}),
+            # `slug` on the node is the opaque id used for selected-state and
+            # drag-move — the URL no longer carries the name slug.
+            slug=str(agent.public_id),
+            url=reverse('agents:detail', kwargs={'public_id': agent.public_id}),
             badge='Draft' if agent.status == Agent.Status.DRAFT else '',
             avatar_seed=agent.name,
             draggable='agent',
@@ -145,11 +147,10 @@ class AgentService:
                 [n for n in tree if n.kind != 'folder'])
 
     @staticmethod
-    def ancestor_keys(org, agent_slug):
-        """Branch keys that must be open for `agent_slug` to be visible — so a
-        bare /agents/<slug>/ URL lands with its branch already expanded even
+    def ancestor_keys(org, agent):
+        """Branch keys that must be open for `agent` to be visible — so a
+        bare /agents/<uuid>/ URL lands with its branch already expanded even
         when ?open= says nothing about it."""
-        agent = Agent.objects.filter(org=org, slug=agent_slug).select_related('folder').first()
         if agent is None:
             return []
         keys = [f'{PREFIX}p-{agent.owner_id or 0}']
@@ -333,32 +334,16 @@ class AgentService:
 
     @staticmethod
     def stats(agent) -> dict:
-        """The three cards under the agent header (DECISIONS section 5).
+        """Counts shown on the agent header's muted meta line.
 
-        The note under each number says what it means rather than repeating
-        it — "1 on", "After publishing" — because a bare 0 on a draft agent
-        reads as a failure rather than as "nothing has happened yet".
+        Operations already sit in the plum pill next to the name; tasks and
+        routine runs trail the role as ·-separated text. The old three
+        cards under the header were dropped as redundant.
         """
-        from agents.models import Operation
         from chats.models import ChatRun
         from tasks.models import TaskAgent
 
-        total = Operation.objects.filter(agent=agent).count()
-        on = Operation.objects.filter(agent=agent, is_enabled=True).count()
-        tasks = TaskAgent.objects.filter(agent=agent).count()
-        runs = ChatRun.objects.filter(agent=agent).count()
-
         return {
-            'operations': {
-                'label': 'Operations', 'value': total,
-                'note': f'{on} on' if total else 'None yet',
-            },
-            'tasks': {
-                'label': 'Tasks handled', 'value': tasks,
-                'note': 'After publishing' if agent.is_draft and not tasks else 'All time',
-            },
-            'runs': {
-                'label': 'Routine runs', 'value': runs,
-                'note': 'Not in a routine' if not runs else 'All time',
-            },
+            'tasks': {'value': TaskAgent.objects.filter(agent=agent).count()},
+            'runs': {'value': ChatRun.objects.filter(agent=agent).count()},
         }

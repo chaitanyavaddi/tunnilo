@@ -45,12 +45,10 @@ class ComposioService:
 
     @staticmethod
     def start_connect(org, toolkit_slug: str, callback_url: str) -> str:
-        """Kicks off OAuth for one toolkit. Returns the Connect Link the
-        browser is sent to; Composio redirects back to `callback_url` with
-        `?status=` and `?connected_account_id=` once the person finishes."""
-        session = _client().sessions.create(user_id=_user_id(org), manage_connections=False)
-        connection_request = session.authorize(toolkit_slug, callback_url=callback_url)
-        return connection_request.redirect_url
+        """Kicks off OAuth for one toolkit. Delegates to `core.composio` so
+        Connect Links stay on one path (the SDK session/authorize round-trip)."""
+        from core.composio import start_connect
+        return start_connect(org, toolkit_slug, callback_url)
 
     @staticmethod
     def complete_connect(org, user, toolkit_slug: str, connected_account_id: str) -> Tool:

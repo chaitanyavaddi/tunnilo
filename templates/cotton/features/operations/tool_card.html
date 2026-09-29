@@ -1,62 +1,43 @@
-<c-vars :link="None" :uses="0" :actions="[]" :enabled_actions="[]" />
+<c-vars :link="None" :uses="0" :enabled_tools="0" :integration="None" />
 {% comment %}
-One tool, as this operation may use it. Run as and Approval live on the
-link, not on the tool: the same "post to Slack" needs nobody's permission for
-a scratch channel and the owner's for an announcement (DECISIONS section 6).
-
-"Used N× in instructions" is counted from the body, not stored — one source
-of truth, so the count cannot disagree with the prose.
-
-A Composio tool gets a third row: its own accordion of actions, each a
-checkbox rather than a switch — a tool is on or off, but which of its
-actions an operation may reach is its own, narrower question (a "Gmail"
-tool card that could only ever send, never read, would need a different
-card for every combination otherwise).
+One app this operation may use, with the team-enabled actions underneath.
+Policy stays on Integrations; here the author only reads risk + approval.
 {% endcomment %}
-<div class="flex flex-col gap-2 rounded-card border border-border bg-surface p-3">
-  <div class="flex items-center gap-2">
-    <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
-      <c-primitives.icon name="tool" size="14" />
-    </span>
+<div class="flex flex-col gap-0 overflow-hidden rounded-card border border-border bg-surface">
+  <div class="flex items-center gap-2 p-3">
+    {% if integration %}
+      <c-features.org.app-logo :integration="integration" size="28" />
+    {% else %}
+      <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
+        <c-primitives.icon name="tool" size="14" />
+      </span>
+    {% endif %}
     <span class="flex min-w-0 flex-1 flex-col">
       <span class="truncate text-body font-medium text-ink">{{ link.tool.name }}</span>
       <span class="truncate text-small text-muted">
-        {{ link.tool.get_kind_display }} · Used {{ uses }}× in instructions
+        {% if enabled_tools %}{{ enabled_tools }} on{% if link.approval_needed %} · {{ link.approval_needed }} need approval{% endif %} · {% endif %}Used {{ uses }}×
       </span>
     </span>
-    <c-primitives.switch name="tool-{{ link.pk }}" label="{{ link.tool.name }} on" :checked="link.is_enabled" />
   </div>
 
-  {% if link.tool.kind == 'composio' %}
-    <details class="group">
-      <summary class="flex cursor-pointer list-none items-center gap-1.5 text-small font-medium text-primary">
-        <c-primitives.icon name="chevron-down" size="12" class="transition-transform group-open:rotate-180" />
-        {{ enabled_actions|length }} of {{ actions|length }} actions enabled
-      </summary>
-      <div class="mt-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5">
-        {% if actions %}
-          <label class="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 hover:bg-surface-subtle">
-            <input type="checkbox" class="size-3.5 shrink-0 cursor-pointer rounded-sm border-border text-primary"
-                   {% if enabled_actions|length == actions|length %}checked{% endif %}
-                   hx-on:change="window.tunnelToggleAllToolActions(this, {{ link.tool.pk }})">
-            <span class="text-small font-medium text-primary">Select all</span>
-          </label>
-        {% endif %}
-        {% for action in actions %}
-          <label class="flex cursor-pointer items-start gap-2 rounded-control px-1.5 py-1 hover:bg-surface-subtle">
-            <input type="checkbox" data-tool-action value="{{ action.slug }}"
-                   class="mt-0.5 size-3.5 shrink-0 cursor-pointer rounded-sm border-border text-primary"
-                   {% if action.slug in enabled_actions %}checked{% endif %}
-                   hx-on:change="window.tunnelToggleToolAction({{ link.tool.pk }}, '{{ action.slug }}', this.checked)">
-            <span class="flex min-w-0 flex-col">
-              <span class="truncate text-small font-medium text-ink">{{ action.name }}</span>
-              {% if action.description %}<span class="truncate text-label text-faint">{{ action.description }}</span>{% endif %}
-            </span>
-          </label>
-        {% empty %}
-          <span class="px-1.5 py-1 text-small text-faint">No actions found for this toolkit.</span>
-        {% endfor %}
-      </div>
-    </details>
+  {% if link.actions_by_risk %}
+    <div class="flex flex-col gap-2 border-t border-border bg-surface-subtle px-3 py-2.5">
+      {% for group in link.actions_by_risk %}
+        <div class="flex flex-col gap-1">
+          <span class="text-label text-muted">
+            {% if group.risk == 'read' %}READ
+            {% elif group.risk == 'write' %}WRITE
+            {% elif group.risk == 'external' %}EXTERNAL
+            {% else %}IRREVERSIBLE{% endif %}
+          </span>
+          {% for action in group.rows %}
+            <div class="flex items-center gap-2 py-0.5">
+              <span class="min-w-0 flex-1 truncate text-small text-ink">{{ action.tool.name }}</span>
+              <span class="shrink-0 text-small text-muted" title="{{ action.tool.slug }}">{{ action.grant.approval_label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
   {% endif %}
 </div>

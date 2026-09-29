@@ -14,48 +14,16 @@ class ToolService:
 
     @staticmethod
     def enabled_slugs(org):
-        """Catalogue slugs this org has switched on.
-
-        Intersected with the catalogue on purpose. A builtin row whose slug
-        predates the catalogue (or was hand-typed) has no card to light up, so
-        counting it would report "1 enabled" against a grid where nothing
-        looks enabled.
-        """
-        from engine.crewai_tools.catalogue import BY_SLUG
-
-        rows = Tool.objects.filter(
-            org=org, kind=Tool.Kind.BUILTIN, is_active=True,
-        ).values_list('slug', flat=True)
-        return [slug for slug in rows if slug in BY_SLUG]
+        """Legacy CrewAI catalogue builtins — retired. Integrations are Composio-only."""
+        return []
 
     @staticmethod
     def enable_catalogue_tool(org, user, entry):
-        """Create (or reactivate) the org's row for a catalogue capability.
-
-        The slug is the catalogue's, never derived from a typed name — that
-        coupling is what made a hand-created builtin silently inert. Name and
-        description seed from the catalogue and remain editable afterwards,
-        since the description is what drives an agent's tool choice.
-        """
-        tool, created = Tool.objects.update_or_create(
-            org=org, slug=entry.slug,
-            defaults={
-                'kind': Tool.Kind.BUILTIN,
-                'is_active': True,
-            },
-        )
-        if created:
-            tool.name = entry.label
-            tool.description = entry.blurb
-            tool.created_by = user
-            tool.save(update_fields=['name', 'description', 'created_by', 'updated_at'])
-        return tool
+        """No-op: CrewAI catalogue builtins are retired in favour of Composio."""
+        return None
 
     @staticmethod
     def disable_catalogue_tool(org, entry):
-        """Deactivate rather than delete: agents keep their attachment, so
-        re-enabling restores the previous wiring instead of silently dropping
-        it from every agent that used it."""
         Tool.objects.filter(org=org, slug=entry.slug, kind=Tool.Kind.BUILTIN).update(
             is_active=False,
         )

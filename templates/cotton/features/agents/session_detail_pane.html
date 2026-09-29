@@ -8,7 +8,8 @@ than adding a fifth pane width to the app.
   <c-slot name="tabs">
     <div class="flex h-12 shrink-0 items-center justify-between border-b border-border px-[18px]">
       <h2 class="m-0 text-heading font-semibold text-ink">Session details</h2>
-      <c-primitives.button size="sm" icon="message-square" href="?tab=workspace&pane=test">Open in test chat</c-primitives.button>
+      <c-primitives.button size="sm" icon="message-square" href="?tab=workspace&pane=test"
+                           data-soft-nav="?tab=workspace&pane=test">Open in test chat</c-primitives.button>
     </div>
   </c-slot>
 
@@ -17,7 +18,7 @@ than adding a fifth pane width to the app.
     <c-components.form.prop-row label="Started by" icon="user" :editable="False">{{ session.started_by.display_name|default:"System" }}</c-components.form.prop-row>
     <c-components.form.prop-row label="When" icon="calendar" :editable="False">{{ session.started_at|date:"M j, g:i A" }}</c-components.form.prop-row>
     <c-components.form.prop-row label="Operation" icon="operations" :editable="False">{{ session.operation.name|default:"None used" }}</c-components.form.prop-row>
-    <c-components.form.prop-row label="Status" icon="circle-dot" :editable="False">
+    <c-components.form.prop-row label="Status" icon="clock" :editable="False">
       <c-primitives.pill tone="{% if session.status == 'succeeded' %}success{% elif session.status == 'failed' %}danger{% else %}neutral{% endif %}">
         {{ session.get_status_display }}
       </c-primitives.pill>

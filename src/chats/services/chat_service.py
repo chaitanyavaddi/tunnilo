@@ -85,12 +85,19 @@ class ChatService:
             run.reply_message_id: run
             for run in chat.runs.exclude(reply_message=None).prefetch_related('events')
         }
+        step_kinds = (ChatRunEvent.Kind.TOOL_CALL, ChatRunEvent.Kind.THOUGHT)
         for message in messages:
             run = runs.get(message.pk)
+            # Unified timeline (tools + plan/thinking) ordered by seq so a
+            # reload matches the live Amazon Q step rail.
             message.tool_calls = [
                 event for event in run.events.all()
-                if event.kind == ChatRunEvent.Kind.TOOL_CALL
+                if event.kind in step_kinds
             ] if run else []
+            message.explore_thoughts = sum(
+                1 for e in message.tool_calls if e.kind == ChatRunEvent.Kind.THOUGHT)
+            message.explore_tools = sum(
+                1 for e in message.tool_calls if e.kind == ChatRunEvent.Kind.TOOL_CALL)
         return messages
 
     @staticmethod

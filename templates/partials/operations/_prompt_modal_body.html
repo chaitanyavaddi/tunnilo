@@ -1,0 +1,12 @@
+{% comment %}
+What CrewAI receives for this operation as an inline SKILL.md — frontmatter
+plus the instructions with {{tool:…}} expanded and runtime tool guidance
+appended (never shown in the authoring editor). Superuser debug surface only.
+{% endcomment %}
+<p class="m-0 text-small text-muted">
+  Assembled skill document for <span class="font-medium text-ink">{{ operation.name }}</span>.
+  Tagged as <span class="font-mono">&lt;operation_instructions&gt;</span> plus
+  <span class="font-mono">&lt;tool_guidance&gt;</span> (search-when-unsure / allowlist).
+  Agent role / goal / backstory are separate.
+</p>
+<pre class="m-0 max-h-[min(70vh,560px)] overflow-auto rounded-card border border-border bg-surface-subtle p-3 text-[12px] leading-5 text-ink whitespace-pre-wrap break-words font-mono">{{ prompt }}</pre>

@@ -10,86 +10,104 @@
 
   <c-slot name="sidebar">
     <c-layouts.sidebar :team="team" :teams="user_teams" :folders="sidebar_folders" :loose_agents="sidebar_loose"
-                       active="agents" active_agent_slug="{{ active_agent_slug }}"
+                       active="agents" active_agent_id="{{ active_agent_id }}"
                        :open_keys="open_keys" />
   </c-slot>
 
   <c-slot name="main">
-    <c-layouts.topbar>
-      <c-components.common.breadcrumb :crumbs="crumbs" />
-      <c-slot name="right">
-        <c-components.common.dropdown label="Visibility" value="{{ agent.get_visibility_display }}" icon="lock">
-          <c-components.common.menu-item icon="lock">Private</c-components.common.menu-item>
-          <c-components.common.menu-item icon="users">Team</c-components.common.menu-item>
-          <c-components.common.menu-item icon="globe">Organization</c-components.common.menu-item>
-        </c-components.common.dropdown>
+    {% comment %}
+    `#main-swap` is the htmx region for soft-nav from the sidebar. The sidebar
+    sits outside it on purpose — open folders and the agent list must not
+    redraw when only the page body changes.
+    {% endcomment %}
+    <div id="main-swap" class="flex min-h-0 flex-1 flex-col">
+      <c-layouts.topbar>
+        <c-components.common.breadcrumb :crumbs="crumbs" />
+        <c-slot name="right">
+          <c-components.common.dropdown label="Visibility" value="{{ agent.get_visibility_display }}" icon="lock">
+            <c-components.common.menu-item icon="lock">Private</c-components.common.menu-item>
+            <c-components.common.menu-item icon="users">Team</c-components.common.menu-item>
+            <c-components.common.menu-item icon="globe">Organization</c-components.common.menu-item>
+          </c-components.common.dropdown>
 
-        <c-primitives.divider orientation="vertical" />
+          <c-primitives.divider orientation="vertical" />
 
-        {% comment %}
-        Three states, not the one "Saved" this used to say regardless of
-        whether the agent was live: a draft that autosaves is fine to call
-        Saved, but a *published* agent whose config has since changed is
-        answering in Slack with an older version of itself, and the old copy
-        said "Saved" through that too (DECISIONS revisited — see item 8).
-        {% endcomment %}
-        <span id="agent-save-state">
-          {% include "partials/agents/_save_state.html" %}
-        </span>
+          {% comment %}
+          Three states, not the one "Saved" this used to say regardless of
+          whether the agent was live: a draft that autosaves is fine to call
+          Saved, but a *published* agent whose config has since changed is
+          answering in Slack with an older version of itself, and the old copy
+          said "Saved" through that too (DECISIONS revisited — see item 8).
+          {% endcomment %}
+          <span id="agent-save-state">
+            {% include "partials/agents/_save_state.html" %}
+          </span>
 
-        {# The one filled button on this view (DECISIONS 11). #}
-        <form id="agent-publish-form" method="post" action="{% url 'agents:publish' agent.slug %}">
-          {% csrf_token %}
-          <c-primitives.button id="agent-publish-btn" type="submit" variant="primary" icon="globe">
-            {% if agent.is_live %}
-              {% if agent.needs_republish %}Publish changes{% else %}Unpublish{% endif %}
-            {% else %}Publish{% endif %}
-          </c-primitives.button>
-        </form>
-
-        <c-components.common.menu label="More" align="right">
-          <c-components.common.menu-item icon="pencil">Rename</c-components.common.menu-item>
-          <c-components.common.menu-item icon="folder">Move to folder</c-components.common.menu-item>
-          <form method="post" action="{% url 'agents:delete' agent.slug %}">
+          {# The one filled button on this view (DECISIONS 11). #}
+          <form id="agent-publish-form" method="post" action="{% url 'agents:publish' agent.public_id %}">
             {% csrf_token %}
-            <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete agent</c-components.common.menu-item>
+            <c-primitives.button id="agent-publish-btn" type="submit" variant="primary" icon="globe">
+              {% if agent.is_live %}
+                {% if agent.needs_republish %}Publish changes{% else %}Unpublish{% endif %}
+              {% else %}Publish{% endif %}
+            </c-primitives.button>
           </form>
-        </c-components.common.menu>
-      </c-slot>
-    </c-layouts.topbar>
 
-    <div class="flex min-h-0 flex-1">
-      <c-layouts.page-content>
-        <c-features.agents.agent-header :agent="agent" :operation_count="operation_count" />
+          <c-components.common.menu label="More" align="right">
+            <c-components.common.menu-item icon="pencil">Rename</c-components.common.menu-item>
+            <c-components.common.menu-item icon="folder">Move to folder</c-components.common.menu-item>
+            <form method="post" action="{% url 'agents:delete' agent.public_id %}">
+              {% csrf_token %}
+              <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete agent</c-components.common.menu-item>
+            </form>
+          </c-components.common.menu>
+        </c-slot>
+      </c-layouts.topbar>
 
-        <c-components.common.tabs label="Agent">
-          <c-components.common.tab label="Workspace" name="workspace" active="{{ tab }}"
-                                   onclick="location.search='?tab=workspace'" />
-          <c-components.common.tab label="Logs" name="logs" active="{{ tab }}"
-                                   onclick="location.search='?tab=logs'" />
-          <c-components.common.tab label="Configuration" name="config" active="{{ tab }}"
-                                   onclick="location.search='?tab=config'" />
-        </c-components.common.tabs>
+      <div class="flex min-h-0 flex-1">
+        <c-layouts.page-content>
+          <c-features.agents.agent-header :agent="agent" :operation_count="operation_count" :stats="stats" />
 
-        {% if tab == 'config' %}
-          <div class="max-w-[640px]">
-            <c-features.agents.config-pane :agent="agent" :models="models" />
-          </div>
-        {% elif tab == 'logs' %}
-          <c-features.agents.session-list :agent="agent" :sessions="sessions" :selected="selected_session" />
+          <c-components.common.tabs label="Agent">
+            <c-components.common.tab label="Workspace" name="workspace" active="{{ tab }}"
+                                     data-soft-nav="?tab=workspace" />
+            <c-components.common.tab label="Logs" name="logs" active="{{ tab }}"
+                                     data-soft-nav="?tab=logs" />
+            <c-components.common.tab label="Configuration" name="config" active="{{ tab }}"
+                                     data-soft-nav="?tab=config" />
+          </c-components.common.tabs>
+
+          {% if tab == 'config' %}
+            <div class="max-w-[640px]">
+              <c-features.agents.config-pane :agent="agent" :models="models" />
+            </div>
+          {% elif tab == 'logs' %}
+            <c-features.agents.session-list :agent="agent" :sessions="sessions" :selected="selected_session" />
+          {% else %}
+            <c-features.agents.operations-card :agent="agent" :operations="operations" />
+            <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
+          {% endif %}
+        </c-layouts.page-content>
+
+        {% if tab == 'logs' and selected_session %}
+          <c-features.agents.session-detail-pane :session="selected_session" :agent="agent" />
         {% else %}
-          <c-features.agents.agent-stats :stats="stats" />
-          <c-features.agents.operations-card :agent="agent" :operations="operations" />
-          <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
+          <c-features.agents.test-chat-pane :agent="agent" />
         {% endif %}
-      </c-layouts.page-content>
+      </div>
 
-      {% if tab == 'logs' and selected_session %}
-        <c-features.agents.session-detail-pane :session="selected_session" :agent="agent" />
-      {% else %}
-        <c-features.agents.test-chat-pane :agent="agent" />
-      {% endif %}
+      {% comment %}
+      Inside the swap so Create operation posts to the agent just loaded,
+      not the one that was on screen when the page first opened.
+      {% endcomment %}
+      {% include "partials/operations/_create_modal.html" %}
     </div>
   </c-slot>
 </c-layouts.app-shell>
+{% endblock %}
+
+{% block scripts %}
+  {% load static %}
+  {# Loaded here so soft-nav onto an operation can init the editor without a full page load. #}
+  <script src="{% static 'js/operation_editor.js' %}" defer></script>
 {% endblock %}

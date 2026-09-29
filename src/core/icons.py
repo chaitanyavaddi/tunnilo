@@ -25,8 +25,10 @@ ICONS = {
     'bell':        '<path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 2h-13zM8 18h4"/>',
     'moon':        '<path d="M16 12.5A6.5 6.5 0 0 1 7.5 4a6.5 6.5 0 1 0 8.5 8.5z"/>',
     'help':        '<circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2v.5M10 14h.01"/>',
-    'settings':    '<circle cx="10" cy="10" r="3"/>'
-                   '<path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>',
+    # Gear — the boards drew a sunburst for Settings, which reads as a theme
+    # toggle next to Dark mode. A cog is what people expect above the avatar.
+    'settings':    '<path d="M8.6 2.8h2.8l.4 2 1.6.9 1.9-.7 1.4 2.4-1.5 1.4v1.8l1.5 1.4-1.4 2.4-1.9-.7-1.6.9-.4 2H8.6l-.4-2-1.6-.9-1.9.7-1.4-2.4 1.5-1.4V9.2L3.3 7.8l1.4-2.4 1.9.7 1.6-.9z"/>'
+                   '<circle cx="10" cy="10" r="2.4"/>',
     'panel-left':  '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M8 3v14"/>',
 
     # ── Sidebar nav ──────────────────────────────────────────────────
@@ -81,6 +83,8 @@ ICONS = {
     # ── Actions ──────────────────────────────────────────────────────
     'search':         '<circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4"/>',
     'pencil':         '<path d="M4 16l1-4 8-8 3 3-8 8zM12 5l3 3"/>',
+    'eye':            '<path d="M1.7 10s3.3-5.5 8.3-5.5S18.3 10 18.3 10s-3.3 5.5-8.3 5.5S1.7 10 1.7 10z"/>'
+                      '<circle cx="10" cy="10" r="2.5"/>',
     'trash':          '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>',
     'x':              '<path d="M5 5l10 10M15 5L5 15"/>',
     'check':          '<path d="M4 10.5l4 4 8-9"/>',

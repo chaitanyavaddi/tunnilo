@@ -51,6 +51,8 @@
   --color-amber-soft: #FFF1D6;
   --color-success: #2C6E48;
   --color-success-soft: #E6F2EA;
+  /* Chat tool-step checks — Amazon Q–style success green, not brand plum. */
+  --color-step-check: #1D8102;
   --color-danger: #B42318;
   --color-danger-soft: #FBEAEA;
   --color-status-done: #3FA36B;

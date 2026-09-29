@@ -1,0 +1,43 @@
+{% comment %}
+Account menu hanging off the rail avatar. Profile / Notifications / … open
+Settings on that section; Sign out hits auth_logout.
+{% endcomment %}
+<div class="relative mt-1.5" data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+  <button type="button" aria-haspopup="menu" aria-label="Your account"
+          class="flex cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+          hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
+    <c-primitives.avatar name="{{ user.display_name }}" src="{{ user.avatar_url }}" size="lg" presence="online" />
+  </button>
+  <div role="menu" aria-label="Your account"
+       class="absolute bottom-0 left-13 z-50 hidden w-[264px] rounded-tile border border-border bg-surface p-1.5 shadow-lg [[data-open=true]>&]:block">
+    <div class="flex items-center gap-2.5 px-2.5 pb-2.5 pt-2">
+      <c-primitives.avatar name="{{ user.display_name }}" src="{{ user.avatar_url }}" size="md" />
+      <div class="flex min-w-0 flex-col">
+        <span class="truncate text-body font-semibold text-ink">{{ user.display_name }}</span>
+        <span class="truncate text-small text-muted">{{ user.email }}</span>
+      </div>
+    </div>
+    <c-primitives.divider class="mx-1 my-1" />
+    <c-components.common.menu-item icon="user"
+      hx-on:click="document.getElementById('settings-modal').showModal(); htmx.ajax('GET', '{% url 'settings_ui:pane' %}?section=profile', {target:'#settings-body', swap:'innerHTML'}); this.closest('[data-open]').dataset.open='false'">
+      Profile
+    </c-components.common.menu-item>
+    <c-components.common.menu-item icon="bell"
+      hx-on:click="document.getElementById('settings-modal').showModal(); htmx.ajax('GET', '{% url 'settings_ui:pane' %}?section=notifications', {target:'#settings-body', swap:'innerHTML'}); this.closest('[data-open]').dataset.open='false'">
+      Notifications
+    </c-components.common.menu-item>
+    <c-components.common.menu-item icon="plug"
+      hx-on:click="document.getElementById('settings-modal').showModal(); htmx.ajax('GET', '{% url 'settings_ui:pane' %}?section=connected', {target:'#settings-body', swap:'innerHTML'}); this.closest('[data-open]').dataset.open='false'">
+      Connected accounts
+    </c-components.common.menu-item>
+    <c-components.common.menu-item icon="sliders"
+      hx-on:click="document.getElementById('settings-modal').showModal(); htmx.ajax('GET', '{% url 'settings_ui:pane' %}?section=preferences', {target:'#settings-body', swap:'innerHTML'}); this.closest('[data-open]').dataset.open='false'">
+      Preferences
+    </c-components.common.menu-item>
+    <c-primitives.divider class="mx-1 my-1" />
+    <c-components.common.menu-item icon="help" href="#">Help and docs</c-components.common.menu-item>
+    <c-components.common.menu-item icon="sign-out" href="{% url 'auth_logout' %}" tone="danger">Sign out</c-components.common.menu-item>
+  </div>
+</div>

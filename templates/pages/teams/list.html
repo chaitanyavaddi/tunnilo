@@ -3,7 +3,8 @@
 {% block body %}
 <c-layouts.app-page active="" title="Teams">
   <c-slot name="actions">
-    <c-primitives.button variant="primary" icon="plus" href="{% url 'teams:create' %}">New team</c-primitives.button>
+    <c-primitives.button variant="primary" icon="plus"
+                         hx-on:click="document.getElementById('new-team').showModal()">New team</c-primitives.button>
   </c-slot>
 
   <c-components.common.card title="Teams" count="{{ teams|length }}" :fills="True">

@@ -16,7 +16,8 @@ would make it a second toolbar.
   <div role="menu" class="absolute left-0 top-full z-50 mt-1 hidden min-w-[220px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
     {% for sibling in siblings %}
       <c-components.common.menu-item icon="operations"
-                                     href="{% url 'agents:operation' agent.slug sibling.slug %}">
+                                     href="{% url 'agents:operation' sibling.public_id %}"
+                                     data-soft-nav>
         {{ sibling.name|default:"Untitled" }}
       </c-components.common.menu-item>
     {% endfor %}

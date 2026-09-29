@@ -46,7 +46,8 @@ Two columns, 1.55 / 1 — the left is what you read, the right is what you check
             <span class="flex items-center gap-2 text-heading font-semibold text-ink">
               Teams <c-primitives.count-chip>{{ counts.teams }}</c-primitives.count-chip>
             </span>
-            <c-primitives.button variant="secondary" size="sm" icon="plus" href="{% url 'teams:create' %}">New team</c-primitives.button>
+            <c-primitives.button variant="secondary" size="sm" icon="plus"
+                                 hx-on:click="document.getElementById('new-team').showModal()">New team</c-primitives.button>
           </div>
 
           <div class="grid h-[34px] grid-cols-[minmax(0,1.5fr)_110px_110px_120px_28px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
@@ -150,9 +151,9 @@ Two columns, 1.55 / 1 — the left is what you read, the right is what you check
             </div>
           {% else %}
             <div class="border-t border-border">
-              <c-components.common.empty-state title="No apps connected" icon="plug"
+              <c-components.common.empty-state title="No apps enabled" icon="plug"
                 note="Connect Gmail, Slack or any of 1,500+ apps for your agents to use.">
-                <c-primitives.button variant="primary" size="sm" icon="plus" href="{% url 'org_integrations' %}?tab=browse">Connect an app</c-primitives.button>
+                <c-primitives.button variant="primary" size="sm" icon="plus" href="{% url 'org_integrations' %}?tab=browse">Enable an app</c-primitives.button>
               </c-components.common.empty-state>
             </div>
           {% endif %}
