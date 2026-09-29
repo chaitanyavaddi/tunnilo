@@ -39,8 +39,10 @@ operation, the durable choice is which **apps** (toolkits) the agent may use:
   as direct tools; search stays on so the agent can still find playbooks or
   request missing tools.
 
-Team/org risk tags and enablement remain the hard gate. Operation pins never
-grant more than the team intersection allows.
+Team/org risk tags and enablement remain the hard gate. To lock down a
+risky action later, disable it (or raise approval) on Integrations — do not
+maintain a long pin list on every operation. Operation pins never grant more
+than the team intersection allows.
 
 ## Approval ladder
 

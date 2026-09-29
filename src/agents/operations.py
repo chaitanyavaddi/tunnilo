@@ -272,12 +272,12 @@ class OperationService:
 
     @staticmethod
     def attach_actions(operation, action_ids: list) -> int:
-        """Attach team-approved Composio actions to this operation.
+        """Pin explicit Composio actions (advanced; prefer attach_platform).
 
-        Actions are IntegrationTool rows. Grouped by toolkit: the composio
-        Tool stub is attached once per app, and `action_slugs` on that link
-        is the union of what the author picked (merged with any prior pick).
-        Returns how many new action slugs were added.
+        Prefer `attach_platform` / `sync_platform_actions(..., mode='app')` for
+        the default whole-app attach. This path narrows a link to the union of
+        posted IntegrationTool slugs (converting a prior null whole-app link
+        into pins). Returns how many new action slugs were added.
         """
         from tools.models import IntegrationTool
 
@@ -310,13 +310,13 @@ class OperationService:
                 continue
             link, _ = OperationTool.objects.get_or_create(
                 operation=operation, tool=stub)
+            # null (whole app) → [] before union; picking pins narrows it.
             slugs = list(link.action_slugs or [])
             before = set(slugs)
             for action in chosen:
                 if action.slug not in before:
                     slugs.append(action.slug)
                     added += 1
-            # null meant "whole app"; picking explicit actions narrows it.
             link.action_slugs = slugs
             link.save(update_fields=['action_slugs'])
         OperationService.refresh_composio_guidance(operation)

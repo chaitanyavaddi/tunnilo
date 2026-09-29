@@ -134,7 +134,8 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
         operation__agent_id=agent_id, operation__is_enabled=True,
         tool__kind=Tool.Kind.COMPOSIO, is_enabled=True,
         action_slugs__isnull=False,
-    )
+    ).select_related('operation', 'tool')
+    pinned_without_slug = None
     for link in on_operation:
         if slug in (link.action_slugs or []):
             return AccessDraft(
@@ -149,6 +150,11 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
                 operation_name=link.operation.name if link.operation_id else '',
                 operation_public_id=str(link.operation.public_id) if link.operation_id else '',
             )
+        toolkit = (link.tool.config or {}).get('toolkit_slug') or ''
+        if not toolkit and link.tool.slug.startswith('composio-'):
+            toolkit = link.tool.slug[len('composio-'):]
+        if toolkit and slug.upper().startswith(toolkit.upper() + '_'):
+            pinned_without_slug = (link, toolkit)
 
     tool = (IntegrationTool.objects
             .filter(integration__org_id=org_id, slug=slug, is_enabled=True)
@@ -183,33 +189,80 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
     if grant.allowed:
         op_name = op_hint.get('operation_name') or 'this operation'
         can_enable = _user_can_configure_agent(user_id, agent)
+        app = tool.integration.toolkit_slug or tool.integration.name
+        if pinned_without_slug is not None:
+            link, toolkit = pinned_without_slug
+            op_name = link.operation.name if link.operation_id else op_name
+            public_id = (str(link.operation.public_id)
+                         if can_enable and link.operation_id else '')
+            if can_enable:
+                speak = (
+                    f'`{label}` is outside the pinned {toolkit} tools on '
+                    f'{op_name}. Open Tools and choose Use entire app '
+                    f'(or pin `{label}`), then ask me again.'
+                )
+                next_step = (
+                    f'Open {op_name} → Tools → Use entire app for {toolkit}, '
+                    f'then retry.'
+                )
+            else:
+                speak = (
+                    f'`{label}` is outside the pinned {toolkit} tools on '
+                    f'{op_name}. Ask the agent owner to open Tools and choose '
+                    f'Use entire app (or pin `{label}`), then try again.'
+                )
+                next_step = (
+                    f'Ask an agent owner to Use entire app for {toolkit} '
+                    f'on {op_name}.'
+                )
+                public_id = ''
+            return AccessDraft(
+                tool_slug=slug, reason=reason, approver='agent editor',
+                can_request=False,
+                can_enable=can_enable,
+                message=(
+                    f'`{label}` is allowed for this team, but {op_name} only '
+                    f'has pinned {toolkit} actions.'
+                ),
+                speak=speak,
+                next_step=next_step,
+                tool_name=label,
+                toolkit_slug=tool.integration.toolkit_slug,
+                integration_id=tool.integration_id, tool_id=tool.pk,
+                org_id=org_id, team_id=getattr(team, 'pk', None),
+                agent_id=agent_id,
+                operation_name=op_name,
+                operation_public_id=public_id,
+            )
+
         if can_enable:
             speak = (
-                f'I can\'t do that yet because `{label}` is not enabled on '
-                f'{op_name}. Please open that operation\'s Tools tab and add '
-                f'`{label}`, then ask me again.'
+                f'I can\'t do that yet because {app} is not on {op_name}. '
+                f'Open that operation\'s Tools tab and choose Use entire app '
+                f'for {app}, then ask me again.'
             )
-            next_step = f'Open {op_name} → Tools → enable `{label}`, then retry.'
+            next_step = (
+                f'Open {op_name} → Tools → Use entire app for {app}, then retry.'
+            )
             public_id = op_hint.get('operation_public_id', '')
         else:
             speak = (
-                f'I can\'t do that yet because `{label}` is not enabled on '
-                f'{op_name}. Ask the agent owner, a team admin, or an org '
-                f'admin to add `{label}` under Tools, then try again.'
+                f'I can\'t do that yet because {app} is not on {op_name}. '
+                f'Ask the agent owner, a team admin, or an org admin to attach '
+                f'{app} under Tools (Use entire app), then try again.'
             )
             next_step = (
-                f'Ask an agent owner / team admin / org admin to enable '
-                f'`{label}` on {op_name}.'
+                f'Ask an agent owner / team admin / org admin to attach '
+                f'{app} on {op_name}.'
             )
-            # No deep-link for members who cannot edit the agent.
             public_id = ''
         return AccessDraft(
             tool_slug=slug, reason=reason, approver='agent editor',
             can_request=False,
             can_enable=can_enable,
             message=(
-                f'`{label}` is allowed for this team but not enabled on '
-                f'{op_name}.'
+                f'`{label}` is allowed for this team but {app} is not attached '
+                f'to {op_name}.'
             ),
             speak=speak,
             next_step=next_step,

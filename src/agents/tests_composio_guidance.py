@@ -184,7 +184,32 @@ class AccessDraftTests(TestCase):
         self.assertEqual(draft.approver, 'agent editor')
         self.assertEqual(draft.operation_name, 'General Support')
         self.assertIn('General Support', draft.speak)
+        self.assertIn('Use entire app', draft.speak)
         self.assertTrue(draft.operation_tools_path.endswith('?tab=tools'))
+
+    def test_pinned_without_slug_points_to_entire_app(self):
+        from skills.models import Skill
+        skill = Skill.objects.create(
+            org=self.org, name='support-pin', slug='support-pin',
+            markdown_body='Help.\n', body_html='<p>Help</p>')
+        op = Operation.objects.create(
+            org=self.org, agent=self.agent, name='General Support',
+            slug='general-support-pin', skill=skill, is_enabled=True)
+        stub = Tool.objects.create(
+            org=self.org, name='Slack', slug='composio-slack',
+            kind=Tool.Kind.COMPOSIO, config={'toolkit_slug': 'slack'})
+        OperationTool.objects.create(
+            operation=op, tool=stub, action_slugs=['SLACK_SEND_MESSAGE'])
+        self.agent.owner = self.user
+        self.agent.save(update_fields=['owner'])
+        draft = draft_access_request(
+            org_id=self.org.pk, team_id=self.team.pk, agent_id=self.agent.pk,
+            user_id=self.user.pk, tool_slug='SLACK_UPDATES_A_SLACK_MESSAGE',
+            reason='edit')
+        self.assertFalse(draft.can_request)
+        self.assertTrue(draft.can_enable)
+        self.assertIn('Use entire app', draft.speak)
+        self.assertIn('pinned', draft.message)
 
     def test_member_cannot_enable_is_told_to_ask_admin(self):
         from agents.models import Operation
@@ -208,6 +233,7 @@ class AccessDraftTests(TestCase):
         self.assertFalse(draft.can_enable)
         self.assertEqual(draft.operation_public_id, '')
         self.assertIn('Ask the agent owner', draft.speak)
+        self.assertIn('Use entire app', draft.speak)
 
     def test_whole_app_already_covers_slug(self):
         from skills.models import Skill
@@ -243,3 +269,43 @@ class AccessDraftTests(TestCase):
         self.assertTrue(out.startswith('ACCESS_REQUEST_DRAFT::'))
         self.assertIn('Tell the user', out)
         self.assertIn('SLACK_UPDATES_A_SLACK_MESSAGE', out)
+
+
+class WholeAppAttachTests(TestCase):
+    def setUp(self):
+        self.org = Organization.objects.create(name='Acme', subdomain='acme-wa')
+        self.team = Team.objects.create(org=self.org, name='Eng', slug='eng')
+        self.agent = Agent.objects.create(
+            org=self.org, team=self.team, name='Bot', slug='bot')
+        skill = Skill.objects.create(
+            org=self.org, name='op', slug='op-wa',
+            markdown_body='Help.\n', body_html='<p>Help</p>')
+        self.op = Operation.objects.create(
+            org=self.org, agent=self.agent, name='Help', slug='help', skill=skill)
+        self.stub = Tool.objects.create(
+            org=self.org, name='Slack', slug='composio-slack',
+            kind=Tool.Kind.COMPOSIO, config={'toolkit_slug': 'slack'})
+
+    def test_attach_platform_sets_null_action_slugs(self):
+        from agents.operations import OperationService
+        link = OperationService.attach_platform(self.op, 'slack')
+        self.assertIsNotNone(link)
+        self.assertIsNone(link.action_slugs)
+
+    def test_sync_mode_app_opens_whole_app(self):
+        from agents.operations import OperationService
+        OperationTool.objects.create(
+            operation=self.op, tool=self.stub,
+            action_slugs=['SLACK_SEND_MESSAGE'])
+        OperationService.sync_platform_actions(
+            self.op, 'slack', [], mode='app')
+        link = OperationTool.objects.get(operation=self.op, tool=self.stub)
+        self.assertIsNone(link.action_slugs)
+
+    def test_append_to_body_lists_whole_apps(self):
+        OperationTool.objects.create(
+            operation=self.op, tool=self.stub, action_slugs=None)
+        body = append_to_body(self.op, 'Help.\n')
+        self.assertIn('available in full', body)
+        self.assertIn('`slack`', body)
+        self.assertNotIn('Pinned actions', body)
