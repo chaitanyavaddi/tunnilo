@@ -1,13 +1,15 @@
-<div class="sticky top-0 z-10 grid grid-cols-[22px_minmax(0,1fr)_84px_118px] items-center gap-2.5 border-t border-border bg-surface-subtle px-4 py-1.5 text-label text-muted">
-  <span></span>
-  <span>TOOL</span>
-  <span>RISK</span>
+{% comment %}
+Team view of org sensitive actions — raise approval, never invent new ones.
+{% endcomment %}
+<div class="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_118px] items-center gap-2.5 border-t border-border bg-surface-subtle px-4 py-1.5 text-label text-muted">
+  <span>SENSITIVE ACTION</span>
   <span>APPROVAL</span>
 </div>
 
 {% for row in pane_tools %}
-  {% include "partials/team/tool_row.html" %}
+  {% include "partials/team/policy_row.html" %}
 {% empty %}
-  <c-components.common.empty-state title="No tools here" icon="tool"
-    note="{% if pane_show == 'enabled' %}Nothing is on for this team yet.{% else %}The organization has not enabled any tools in this app yet.{% endif %}" />
+  <c-components.common.empty-state title="No sensitive actions"
+    icon="key"
+    note="The organization has not marked any {{ selected.name }} actions as sensitive. New tools are allowed by default." />
 {% endfor %}

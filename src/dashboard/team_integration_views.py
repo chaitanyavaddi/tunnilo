@@ -184,7 +184,7 @@ class TeamToolToggleView(CurrentTeamPermissionRequiredMixin, View):
         team_approval = (
             policy.approval if policy and policy.approval is not None
             else tool.approval)
-        return render(request, f'{PARTIALS}tool_row.html', {
+        return render(request, f'{PARTIALS}policy_row.html', {
             'row': TeamToolRow(
                 tool=tool,
                 team_enabled=team_on,

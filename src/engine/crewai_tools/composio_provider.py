@@ -148,8 +148,11 @@ def _toolkit_access(integration, agent, lane='personal'):
     if not links:
         return 'none', None
 
-    # Any null action_slugs → whole-app search for this toolkit.
+    # Any null action_slugs → whole app. If the org disabled some catalogue
+    # rows, pin the allowed set so search cannot surface those.
     if any(link.action_slugs is None for link in links):
+        if integration.tools.filter(lane=lane, is_enabled=False).exists():
+            return 'pinned', team_slugs
         return 'open', None
 
     team_set = set(team_slugs)

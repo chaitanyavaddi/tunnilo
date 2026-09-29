@@ -1,15 +1,15 @@
 <c-vars :row="None" :operation="None" />
 {% comment %}
-One connected team app on the operation Tools tab.
-
-Default: whole app (search discovers actions). Optional: pin specific tools.
+One app attached to this operation. Pencil opens the tools picker; ⋮ for
+connection / remove. data-stack lifts this card above siblings while open.
 {% endcomment %}
 {% with integration=row.integration %}
-<div class="flex flex-col overflow-hidden rounded-card border border-border bg-surface"
-     data-open="false" data-add-tools
+<div class="group/tools relative z-0 flex flex-col rounded-card border border-border bg-surface
+            [[data-open=true]]:z-40 [[data-stack=true]]:z-40"
+     data-open="false" data-add-tools data-stack="false"
      data-whole-app="{% if row.whole_app %}true{% else %}false{% endif %}"
-     hx-on:focusout="const root = this; setTimeout(() => { if (!root.contains(document.activeElement)) root.dataset.open = 'false'; }, 0)"
-     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+     hx-on:focusout="const root = this; setTimeout(() => { if (!root.contains(document.activeElement)) { root.dataset.open = 'false'; if (!root.querySelector('[data-menu][data-open=true]')) root.dataset.stack = 'false'; } }, 0)"
+     hx-on:keydown="if (event.key === 'Escape') { this.dataset.open = 'false'; this.dataset.stack = 'false'; }">
 
   <div class="flex items-center gap-2.5 px-3 py-2.5">
     <c-features.org.app-logo :integration="integration" size="28" />
@@ -17,58 +17,37 @@ Default: whole app (search discovers actions). Optional: pin specific tools.
       <span class="truncate text-body font-medium text-ink">{{ integration.name }}</span>
       <span class="truncate text-small text-muted">
         {% if row.whole_app %}
-          Entire app · search finds actions
-        {% elif row.selected_count %}
-          {{ row.selected_count }} tool{{ row.selected_count|pluralize }} pinned
+          {{ row.enabled_tools }} enabled
         {% else %}
-          {{ row.enabled_tools }} tool{{ row.enabled_tools|pluralize }} available
+          {{ row.selected_count }} of {{ row.enabled_tools }} selected
+        {% endif %}
+        {% if row.sensitive_count %}
+          · {{ row.sensitive_count }} sensitive
         {% endif %}
       </span>
     </span>
-    {% if not row.whole_app and not row.selected_count %}
-      <form method="post" action="{% url 'agents:operation_tool_attach' operation.public_id %}" class="shrink-0">
-        {% csrf_token %}
-        <input type="hidden" name="toolkit" value="{{ integration.toolkit_slug }}">
-        <input type="hidden" name="mode" value="app">
-        <c-primitives.button type="submit" variant="primary" size="sm">
-          Use entire app
-        </c-primitives.button>
-      </form>
-    {% endif %}
-    {% if row.whole_app %}
-      <form method="post" action="{% url 'agents:operation_tool_attach' operation.public_id %}" class="shrink-0">
-        {% csrf_token %}
-        <input type="hidden" name="toolkit" value="{{ integration.toolkit_slug }}">
-        <c-primitives.button type="submit" variant="ghost" size="sm" aria-label="Remove {{ integration.name }}">
-          Remove
-        </c-primitives.button>
-      </form>
-    {% endif %}
-    <c-primitives.button variant="secondary" size="sm"
-                         aria-label="{% if row.whole_app or row.selected_count %}Limit {{ integration.name }} tools{% else %}Pin {{ integration.name }} tools{% endif %}"
-                         aria-haspopup="listbox"
-                         hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'; if (w.dataset.open === 'true') { const q = w.querySelector('[data-tools-search]'); if (q) q.focus(); window.tunnelUpdateAddToolsCount(w); }">
-      {% if row.whole_app or row.selected_count %}Limit tools{% else %}Pin tools{% endif %}
-    </c-primitives.button>
+    <span class="relative z-10 flex shrink-0 items-center gap-1">
+      <c-primitives.icon-button name="pencil" label="Edit {{ integration.name }} tools" variant="ghost" size="sm"
+                                aria-haspopup="listbox"
+                                hx-on:click="const w = this.closest('[data-add-tools]'); document.querySelectorAll('[data-add-tools][data-open=true]').forEach(function(c){ if(c!==w){ c.dataset.open='false'; c.dataset.stack='false'; }}); document.querySelectorAll('[data-menu][data-open=true]').forEach(function(m){ m.dataset.open='false'; }); const open = w.dataset.open !== 'true'; w.dataset.open = open ? 'true' : 'false'; w.dataset.stack = open ? 'true' : 'false'; if (open) { const q = w.querySelector('[data-tools-search]'); if (q) q.focus(); window.tunnelUpdateAddToolsCount(w); }" />
+      <c-components.common.menu label="{{ integration.name }} options" align="right">
+        <c-components.common.menu-item icon="plug"
+          href="{% url 'team_integrations' %}?tab=enabled&app={{ integration.toolkit_slug }}">
+          Connection
+        </c-components.common.menu-item>
+        <form method="post" action="{% url 'agents:operation_tool_attach' operation.public_id %}">
+          {% csrf_token %}
+          <input type="hidden" name="toolkit" value="{{ integration.toolkit_slug }}">
+          <c-components.common.menu-item icon="trash" tone="danger" type="submit">
+            Remove
+          </c-components.common.menu-item>
+        </form>
+      </c-components.common.menu>
+    </span>
   </div>
 
-  {% include "partials/operations/_platform_tools_dropdown.html" with row=row operation=operation %}
-
-  {% if row.whole_app %}
-    <p class="m-0 border-t border-border bg-surface-subtle px-3 py-2 text-small text-muted">
-      All team-enabled {{ integration.name }} actions. The agent searches for the right one at run time.
-    </p>
-  {% elif row.selected_count %}
-    <ul class="m-0 flex list-none flex-col gap-0.5 border-t border-border bg-surface-subtle px-3 py-2">
-      {% for action in row.actions %}
-        {% if action.selected %}
-          <li class="flex items-center gap-2 py-0.5">
-            <span class="min-w-0 flex-1 truncate text-small text-ink">{{ action.tool.name }}</span>
-            <span class="shrink-0 text-label text-muted">{{ action.grant.approval_label }}</span>
-          </li>
-        {% endif %}
-      {% endfor %}
-    </ul>
-  {% endif %}
+  <div class="overflow-hidden rounded-b-card">
+    {% include "partials/operations/_platform_tools_dropdown.html" with row=row operation=operation %}
+  </div>
 </div>
 {% endwith %}

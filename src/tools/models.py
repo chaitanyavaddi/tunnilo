@@ -57,14 +57,14 @@ class Risk(models.TextChoices):
     IRREVERSIBLE = 'irreversible', 'Irreversible'
 
 
-# What a tool defaults to when an integration is first enabled. Reading is
-# free; writing inside the company is a team member's call; anything that
-# leaves the building or cannot be taken back goes up the chain.
+# Catalogue sync defaults: apps-first means new actions are open until an
+# org admin marks them sensitive (IntegrationActionPolicy). Risk is still
+# stored on IntegrationTool for display; it no longer auto-raises approval.
 DEFAULT_APPROVAL = {
     Risk.READ:         Approval.NONE,
-    Risk.WRITE:        Approval.TEAM_MEMBER,
-    Risk.EXTERNAL:     Approval.TEAM_ADMIN,
-    Risk.IRREVERSIBLE: Approval.ORG_ADMIN,
+    Risk.WRITE:        Approval.NONE,
+    Risk.EXTERNAL:     Approval.NONE,
+    Risk.IRREVERSIBLE: Approval.NONE,
 }
 
 
@@ -169,9 +169,11 @@ class IntegrationTool(models.Model):
     name        = models.CharField(max_length=200)
     description = models.TextField(blank=True, default='')
     risk        = models.CharField(max_length=20, choices=Risk.choices, default=Risk.WRITE)
-    approval    = models.IntegerField(choices=Approval.choices, default=Approval.TEAM_MEMBER)
+    # Legacy per-row floor; apps-first policy lives on IntegrationActionPolicy.
+    # Sync writes Approval.NONE; resolve() prefers the sparse exception list.
+    approval    = models.IntegerField(choices=Approval.choices, default=Approval.NONE)
     approver    = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
-    is_enabled  = models.BooleanField(default=False)
+    is_enabled  = models.BooleanField(default=True)
     position    = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -207,6 +209,40 @@ class TeamIntegrationTool(models.Model):
 
     def __str__(self):
         return f'{self.team} · {self.tool.slug}'
+
+
+class IntegrationActionPolicy(models.Model):
+    """Sparse org exception: this action needs approval before use.
+
+    Catalogue rows (IntegrationTool) are a UI cache of Composio's toolkit.
+    Policy lives here so enabling an app does not create 32 Team-member
+    ACL rows. New Composio actions stay open until an admin adds one.
+    """
+    integration = models.ForeignKey(
+        Integration, on_delete=models.CASCADE, related_name='action_policies')
+    action_slug = models.CharField(max_length=200)
+    # Friendly name at the time of pinning — kept when the catalogue drifts.
+    action_name = models.CharField(max_length=200, blank=True, default='')
+    approval    = models.IntegerField(choices=Approval.choices, default=Approval.TEAM_MEMBER)
+    approver    = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='+')
+    # True when sync no longer sees this slug in Composio's catalogue.
+    orphaned    = models.BooleanField(default=False)
+    created_at  = models.DateTimeField(auto_now_add=True)
+    updated_at  = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['action_name', 'action_slug']
+        unique_together = ('integration', 'action_slug')
+        verbose_name_plural = 'integration action policies'
+
+    def __str__(self):
+        return f'{self.integration.toolkit_slug}:{self.action_slug}'
+
+    @property
+    def approval_label(self):
+        return Approval(self.approval).label
 
 
 class PersonalConnection(models.Model):

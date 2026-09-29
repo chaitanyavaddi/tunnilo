@@ -4,19 +4,18 @@ The vertical three-dot menu at the end of a row (DECISIONS section 11 — row
 actions live here, not as inline controls, because turning an operation off is
 not an everyday action).
 
-Open state is the wrapper's own data-open attribute, flipped by hx-live. A
-click anywhere else closes it via the document listener in app.js's
-sibling — here, the blur handler, so no global state is involved.
+Open state lives on data-menu. Toggling also raises the nearest [data-stack]
+ancestor so sibling rows cannot paint over the open panel.
 {% endcomment %}
-<div class="relative shrink-0 {{ class }}" data-open="false"
-     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
-     hx-on:keydown="if (event.key === 'Escape') { this.dataset.open = 'false'; this.querySelector('button').focus() }"
+<div class="relative shrink-0 {{ class }}" data-menu data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) { this.dataset.open = 'false'; const s = this.closest('[data-stack]'); if (s && !s.querySelector('[data-menu][data-open=true], [data-add-tools][data-open=true]')) s.dataset.stack = 'false'; }"
+     hx-on:keydown="if (event.key === 'Escape') { this.dataset.open = 'false'; const s = this.closest('[data-stack]'); if (s) s.dataset.stack = 'false'; this.querySelector('button').focus() }"
      {{ attrs }}>
   <c-primitives.icon-button name="{{ name }}" label="{{ label }}" variant="ghost" size="sm"
                             aria-haspopup="menu"
-                            hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'" />
+                            hx-on:click="event.stopPropagation(); event.preventDefault(); const w = this.closest('[data-menu]'); const open = w.dataset.open !== 'true'; document.querySelectorAll('[data-menu][data-open=true]').forEach(function(m){ if(m!==w){ m.dataset.open='false'; var c=m.closest('[data-stack]'); if(c) c.dataset.stack='false'; }}); w.dataset.open = open ? 'true' : 'false'; const stack = w.closest('[data-stack]'); if (stack) stack.dataset.stack = open ? 'true' : 'false';" />
   <div role="menu" aria-label="{{ label }}"
-       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-50 mt-1 hidden min-w-[172px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-[80] mt-1 hidden min-w-[172px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
     {{ slot }}
   </div>
 </div>

@@ -10,7 +10,7 @@ import json
 from dataclasses import asdict, dataclass
 
 from integrations.service import IntegrationService
-from tools.models import AccessRequest, Integration, IntegrationTool
+from tools.models import AccessRequest, Approval, Integration, IntegrationTool
 
 
 @dataclass
@@ -117,6 +117,17 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
         if not toolkit and link.tool.slug.startswith('composio-'):
             toolkit = link.tool.slug[len('composio-'):]
         if toolkit and slug.upper().startswith(toolkit.upper() + '_'):
+            tool = (IntegrationTool.objects
+                    .filter(integration__org_id=org_id, slug=slug, is_enabled=True)
+                    .select_related('integration').first())
+            if tool is not None:
+                grant = IntegrationService.resolve(tool, team=team)
+                if grant.allowed and grant.approval > Approval.NONE:
+                    return _sensitive_draft(
+                        slug=slug, reason=reason, tool=tool, grant=grant,
+                        org_id=org_id, team_id=getattr(team, 'pk', None),
+                        agent_id=agent_id, op_hint=op_hint,
+                    )
             return AccessDraft(
                 tool_slug=slug, reason=reason, approver='agent editor',
                 can_request=False,
@@ -138,6 +149,17 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
     pinned_without_slug = None
     for link in on_operation:
         if slug in (link.action_slugs or []):
+            tool = (IntegrationTool.objects
+                    .filter(integration__org_id=org_id, slug=slug, is_enabled=True)
+                    .select_related('integration').first())
+            if tool is not None:
+                grant = IntegrationService.resolve(tool, team=team)
+                if grant.allowed and grant.approval > Approval.NONE:
+                    return _sensitive_draft(
+                        slug=slug, reason=reason, tool=tool, grant=grant,
+                        org_id=org_id, team_id=getattr(team, 'pk', None),
+                        agent_id=agent_id, op_hint=op_hint,
+                    )
             return AccessDraft(
                 tool_slug=slug, reason=reason, approver='agent editor',
                 can_request=False,
@@ -186,6 +208,14 @@ def draft_access_request(*, org_id, team_id, agent_id, user_id,
 
     label = tool.name or _tool_label(slug)
     grant = IntegrationService.resolve(tool, team=team)
+    if grant.allowed and grant.approval > Approval.NONE:
+        # On the app but sensitive — still need a human yes (even before
+        # operation attach messaging).
+        return _sensitive_draft(
+            slug=slug, reason=reason, tool=tool, grant=grant,
+            org_id=org_id, team_id=getattr(team, 'pk', None),
+            agent_id=agent_id, op_hint=op_hint,
+        )
     if grant.allowed:
         op_name = op_hint.get('operation_name') or 'this operation'
         can_enable = _user_can_configure_agent(user_id, agent)
@@ -334,6 +364,39 @@ def submit_access_request(*, user, draft: AccessDraft) -> AccessRequest | None:
 
 def _tool_label(slug: str) -> str:
     return (slug or '').replace('_', ' ').strip() or slug
+
+
+def _approval_approver_label(level: int) -> str:
+    if level >= Approval.ORG_ADMIN:
+        return 'org admin'
+    if level >= Approval.TEAM_ADMIN:
+        return 'team admin'
+    return 'team member'
+
+
+def _sensitive_draft(*, slug, reason, tool, grant, org_id, team_id, agent_id,
+                     op_hint) -> AccessDraft:
+    """Action is allowed but marked sensitive — human must approve first."""
+    label = tool.name or _tool_label(slug)
+    approver = _approval_approver_label(grant.approval)
+    return AccessDraft(
+        tool_slug=slug, reason=reason, approver=approver,
+        can_request=True,
+        message=(
+            f'`{label}` is marked sensitive and needs {approver} approval '
+            f'before use.'
+        ),
+        speak=(
+            f'I can\'t run `{label}` yet — it needs {approver} approval. '
+            f'Please send the request below.'
+        ),
+        next_step=f'Click Send request — a {approver} reviews Approvals.',
+        tool_name=label,
+        toolkit_slug=tool.integration.toolkit_slug,
+        integration_id=tool.integration_id, tool_id=tool.pk,
+        org_id=org_id, team_id=team_id, agent_id=agent_id,
+        **op_hint,
+    )
 
 
 def _user_can_configure_agent(user_id, agent) -> bool:

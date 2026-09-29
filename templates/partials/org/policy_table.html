@@ -1,0 +1,21 @@
+{% comment %}
+Sparse sensitive-actions list for one enabled app.
+
+Catalogue tools stay open by default; only exceptions listed here need
+approval. Orphaned rows lost their Composio slug on the last sync.
+{% endcomment %}
+<div class="flex flex-col">
+  <div class="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_118px_28px] items-center gap-2.5 border-t border-border bg-surface-subtle px-4 py-2 text-label text-muted">
+    <span>SENSITIVE ACTION</span>
+    <span>APPROVAL</span>
+    <span aria-hidden="true"></span>
+  </div>
+
+  {% for policy in pane_policies %}
+    {% include "partials/org/policy_row.html" %}
+  {% empty %}
+    <c-components.common.empty-state title="No sensitive actions"
+      icon="key"
+      note="New tools from this app are allowed until you mark them sensitive. Add one below to require approval before agents use it." />
+  {% endfor %}
+</div>

@@ -16,6 +16,12 @@ NEW_FOLDER = 'New folder'
 # state is one shared list in the query string.
 PREFIX = 'a-'
 
+_VISIBILITY_ICON = {
+    Agent.Visibility.PRIVATE: 'lock',
+    Agent.Visibility.TEAM: 'users',
+    Agent.Visibility.ORGANIZATION: 'building',
+}
+
 
 class AgentService:
     @staticmethod
@@ -45,6 +51,8 @@ class AgentService:
             avatar_seed=agent.name,
             draggable='agent',
             folder_id=agent.folder_id,
+            icon=_VISIBILITY_ICON.get(agent.visibility, 'lock'),
+            icon_title=agent.get_visibility_display(),
         )
 
     @staticmethod

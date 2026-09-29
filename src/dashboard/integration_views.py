@@ -18,18 +18,36 @@ from dashboard.org_views import OrgConsoleView
 from integrations.schemas import ConnectionOptionSchema, LaneSelectAllSchema
 from integrations.service import IntegrationService
 from teams.models import Team
-from tools.models import Approval, Integration, IntegrationTool
+from tools.models import Approval, Integration, IntegrationActionPolicy, IntegrationTool
 from utils.view_helper import htmx, redirect_to
 
 PARTIALS = 'partials/org/'
 User = get_user_model()
 
 
+def _policy_pane_context(request, integration, *, lane='personal'):
+    policies = IntegrationService.action_policies(integration)
+    taken = {p.action_slug for p in policies}
+    catalogue = [
+        t for t in integration.tools.filter(lane=lane, is_enabled=True).order_by('name')
+        if t.slug not in taken
+    ]
+    return {
+        'selected': integration,
+        'pane_policies': policies,
+        'pane_catalogue': catalogue,
+        'pane_lane': lane,
+        'approval_choices': Approval.choices,
+        'enabled_count': integration.tools.filter(lane=lane, is_enabled=True).count(),
+    }
+
+
 def _selected(org, slug):
     if not slug:
         return None
     return (Integration.objects.filter(org=org, toolkit_slug=slug)
-            .prefetch_related('tools', 'teams', 'personal_connections').first())
+            .prefetch_related('tools', 'teams', 'personal_connections',
+                              'action_policies').first())
 
 
 def _normalize_tab(raw):
@@ -142,6 +160,7 @@ class IntegrationsView(OrgConsoleView):
         if selected is None:
             return {
                 'pane_tools': [], 'pane_lane': 'personal',
+                'pane_policies': [], 'pane_catalogue': [],
                 'user_connected': False, 'shared_connected': False,
             }
         lane = _lane(request.GET.get('lane'))
@@ -150,20 +169,31 @@ class IntegrationsView(OrgConsoleView):
             or (lane == IntegrationTool.Lane.PERSONAL and selected.personal_enabled)
         )
         if not option_on:
-            tools, enabled_count = [], 0
+            policies, catalogue, enabled_count = [], [], 0
         else:
-            show = request.GET.get('show', 'all')
-            tools = list(selected.tools.filter(lane=lane))
-            if show == 'enabled':
-                tools = [t for t in tools if t.is_enabled]
+            policies = IntegrationService.action_policies(selected)
+            taken = {p.action_slug for p in policies}
+            catalogue = [
+                t for t in selected.tools.filter(lane=lane, is_enabled=True).order_by('name')
+                if t.slug not in taken
+            ]
             query = request.GET.get('tq', '').strip().lower()
             if query:
-                tools = [t for t in tools
-                         if query in t.name.lower() or query in t.slug.lower()]
+                policies = [
+                    p for p in policies
+                    if query in (p.action_name or '').lower()
+                    or query in p.action_slug.lower()
+                ]
+                catalogue = [
+                    t for t in catalogue
+                    if query in t.name.lower() or query in t.slug.lower()
+                ]
             enabled_count = selected.tools.filter(lane=lane, is_enabled=True).count()
 
         return {
-            'pane_tools': tools,
+            'pane_tools': [],
+            'pane_policies': policies if option_on else [],
+            'pane_catalogue': catalogue if option_on else [],
             'pane_lane': lane,
             'pane_show': request.GET.get('show', 'all'),
             'pane_query': request.GET.get('tq', ''),
@@ -316,3 +346,45 @@ class SelectAllView(OrgConsoleView):
             f'/org/integrations/?tab=enabled&app={integration.toolkit_slug}'
             f'&lane={data.lane}',
         )
+
+
+class ActionPolicyAddView(OrgConsoleView):
+    def post(self, request, integration_id):
+        integration = get_object_or_404(Integration, pk=integration_id, org=request.org)
+        lane = _lane(request.POST.get('lane'))
+        slug = (request.POST.get('action_slug') or '').strip()
+        approval = int(request.POST.get('approval') or Approval.TEAM_MEMBER)
+        if slug:
+            IntegrationService.add_action_policy(
+                integration, slug, approval=approval)
+        ctx = _policy_pane_context(request, integration, lane=lane)
+        return render(request, f'{PARTIALS}sensitive_actions.html', ctx)
+
+
+class ActionPolicyApprovalView(OrgConsoleView):
+    def post(self, request, policy_id):
+        policy = get_object_or_404(
+            IntegrationActionPolicy, pk=policy_id, integration__org=request.org)
+        approval = int(request.POST.get('approval') or Approval.TEAM_MEMBER)
+        updated = IntegrationService.set_action_policy_approval(policy, approval)
+        if updated is None:
+            ctx = _policy_pane_context(
+                request, policy.integration,
+                lane=_lane(request.POST.get('lane')))
+            return render(request, f'{PARTIALS}sensitive_actions.html', ctx)
+        return render(request, f'{PARTIALS}policy_row.html', {
+            'policy': updated,
+            'selected': updated.integration,
+            'approval_choices': Approval.choices,
+        })
+
+
+class ActionPolicyRemoveView(OrgConsoleView):
+    def post(self, request, policy_id):
+        policy = get_object_or_404(
+            IntegrationActionPolicy, pk=policy_id, integration__org=request.org)
+        integration = policy.integration
+        lane = _lane(request.POST.get('lane'))
+        IntegrationService.remove_action_policy(integration, policy.action_slug)
+        ctx = _policy_pane_context(request, integration, lane=lane)
+        return render(request, f'{PARTIALS}sensitive_actions.html', ctx)

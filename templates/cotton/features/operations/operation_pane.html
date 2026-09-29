@@ -1,4 +1,4 @@
-<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :team_apps="[]" tab="tools" />
+<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :team_apps="[]" :attached_apps="[]" :available_apps="[]" tab="tools" />
 {% comment %}
 380px: Tools (with a count), Knowledge, Approvals. The Checks card sits
 sticky to the bottom of the pane whichever tab is showing — it is about the
@@ -47,24 +47,38 @@ of somewhere a person could count on finding it.
 
     {% elif tab == 'approvals' %}
       <p class="m-0 text-small text-muted">
-        Approvals are set per tool, on the Tools tab. A tool set to ask pauses the
-        run until the named person says yes.
+        Set on Integrations. If this operation uses one of these actions, the run
+        pauses until that role says yes — even on Entire app.
       </p>
-      {% for link in tools %}
-        {% if link.needs_approval %}
-          <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
-            <c-primitives.icon name="key" size="14" class="text-primary" />
-            <span class="min-w-0 flex-1 truncate text-body text-ink">{{ link.tool.name }}</span>
-            <span class="shrink-0 text-small text-muted">{{ link.get_approval_display }}</span>
-          </div>
-        {% endif %}
-      {% empty %}
+      {% if approval_count %}
+        {% for row in team_apps %}
+          {% if row.attached and row.sensitive_in_scope %}
+            <div class="flex flex-col gap-1.5 rounded-card border border-border bg-surface p-3">
+              <div class="flex items-center gap-2">
+                <c-features.org.app-logo :integration="row.integration" size="22" />
+                <span class="min-w-0 flex-1 truncate text-body font-medium text-ink">{{ row.integration.name }}</span>
+                <span class="shrink-0 text-label text-muted">{{ row.sensitive_in_scope|length }}</span>
+              </div>
+              <ul class="m-0 flex list-none flex-col gap-0.5 p-0">
+                {% for action in row.sensitive_in_scope %}
+                  <li class="flex items-center gap-2 py-0.5">
+                    <span class="min-w-0 flex-1 truncate text-small text-ink">{{ action.tool.name }}</span>
+                    <span class="shrink-0 text-label text-muted">{{ action.approval_label }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
         <c-components.common.empty-state title="Nothing needs approval" icon="key"
-          note="Every tool on this operation runs without asking." />
-      {% endfor %}
+          note="No sensitive actions on the apps attached to this operation." />
+      {% endif %}
 
     {% else %}
-      <c-features.operations.tools-tab :agent="operation.agent" :operation="operation" :tools="tools" :team_apps="team_apps" />
+      <c-features.operations.tools-tab :agent="operation.agent" :operation="operation" :tools="tools"
+                                       :team_apps="team_apps" :attached_apps="attached_apps"
+                                       :available_apps="available_apps" />
     {% endif %}
   </div>
 

@@ -4,7 +4,8 @@ An agent row. 28px when nested under a folder (indented to 35px so the mark
 lines up under the folder's label), 30px when loose.
 
 `node.badge` is the word "Draft" or nothing — a live agent is the normal case
-and does not need saying (DECISIONS section 5).
+and does not need saying (DECISIONS section 5). `node.icon` is the visibility
+glyph: lock / users / building for private / team / organization.
 
 Selected-ness is worked out here rather than passed in, because cotton's
 `:attr` evaluates a Python expression and a Django filter in one is silently
@@ -27,6 +28,11 @@ pages without the swap region the browser navigates normally.
           {% if active %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
   <c-primitives.agent-mark size="18" tone="{% if node.badge %}draft{% else %}live{% endif %}" />
   <span class="min-w-0 flex-1 truncate" data-agent-label>{{ node.label }}</span>
+  {% if node.icon %}
+    <span class="shrink-0 text-muted" title="{{ node.icon_title|default:'' }}">
+      <c-primitives.icon name="{{ node.icon }}" size="12" />
+    </span>
+  {% endif %}
   {% if node.badge %}<span class="shrink-0 text-label font-normal text-muted">{{ node.badge }}</span>{% endif %}
 </a>
 {% endwith %}

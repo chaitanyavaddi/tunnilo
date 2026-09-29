@@ -27,6 +27,8 @@ class Node:
     url: str = ''
     slug: str = ''
     icon: str = ''
+    # Tooltip for a trailing glyph (e.g. agent visibility). Empty when unused.
+    icon_title: str = ''
     badge: str = ''
     avatar_seed: str = ''
     # Where a drag can drop this, and what it is. Empty for a row that cannot

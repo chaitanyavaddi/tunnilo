@@ -1,0 +1,36 @@
+{% comment %}
+One org exception: require approval before this action runs.
+{% endcomment %}
+<div id="policy-{{ policy.pk }}"
+     class="grid min-h-12 grid-cols-[minmax(0,1fr)_118px_28px] items-center gap-2.5 border-t border-border px-4
+            {% if policy.orphaned %}bg-surface-subtle{% endif %}">
+
+  <span class="min-w-0 truncate text-body font-medium text-ink">
+    {{ policy.action_name|default:policy.action_slug }}
+    {% if policy.orphaned %}
+      <c-primitives.pill tone="amber" class="ml-1.5 align-middle">Missing from catalogue</c-primitives.pill>
+    {% endif %}
+  </span>
+
+  <form method="post" action="{% url 'org_action_policy_approval' policy.pk %}"
+        hx-post="{% url 'org_action_policy_approval' policy.pk %}" hx-target="#policy-{{ policy.pk }}" hx-swap="outerHTML">
+    {% csrf_token %}
+    <select name="approval" aria-label="Approval for {{ policy.action_name|default:policy.action_slug }}"
+            onchange="this.form.requestSubmit()"
+            class="h-7 w-[118px] cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+      {% for value, label in approval_choices %}
+        {% if value > 0 %}
+          <option value="{{ value }}" {% if policy.approval == value %}selected{% endif %}>{{ label }}</option>
+        {% endif %}
+      {% endfor %}
+    </select>
+  </form>
+
+  <form method="post" action="{% url 'org_action_policy_remove' policy.pk %}"
+        class="flex items-center justify-center"
+        hx-post="{% url 'org_action_policy_remove' policy.pk %}" hx-target="#policy-table" hx-swap="innerHTML"
+        onsubmit="return confirm('Stop requiring approval for {{ policy.action_name|default:policy.action_slug }}?')">
+    {% csrf_token %}
+    <c-primitives.icon-button name="x" label="Remove {{ policy.action_name|default:policy.action_slug }}" variant="ghost" size="sm" type="submit" />
+  </form>
+</div>

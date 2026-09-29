@@ -15,8 +15,8 @@ from django.utils import timezone
 
 from core import composio
 from tools.models import (
-    DEFAULT_APPROVAL, AccessRequest, Approval, Integration, IntegrationTool,
-    PersonalConnection, Risk, TeamIntegrationTool, Tool,
+    AccessRequest, Approval, Integration, IntegrationActionPolicy,
+    IntegrationTool, PersonalConnection, Risk, TeamIntegrationTool, Tool,
 )
 
 
@@ -142,12 +142,12 @@ class IntegrationService:
 
     @staticmethod
     def sync_tools(integration, *, lane=IntegrationTool.Lane.PERSONAL):
-        """Pull every action for the toolkit into one lane's policy rows.
+        """Pull every action for the toolkit into one lane's catalogue rows.
 
-        New slugs are written (org policy on existing rows is kept). Slugs
-        Composio no longer returns are disabled and stripped from operation
-        allowlists — their catalogue drifts; we catch up on each sync.
-        Shared lane is seeded separately via enable_shared().
+        New slugs are written open (enabled, no approval). Sparse approval
+        lives on IntegrationActionPolicy. Slugs Composio no longer returns
+        are disabled, stripped from operation pins, and mark matching
+        policies orphaned.
         """
         known = set(
             integration.tools.filter(lane=lane).values_list('slug', flat=True))
@@ -163,7 +163,8 @@ class IntegrationService:
                         integration=integration, lane=lane,
                         slug=row['slug'], name=row['name'],
                         description=row['description'], risk=risk,
-                        approval=DEFAULT_APPROVAL[Risk(risk)], position=position,
+                        approval=Approval.NONE, is_enabled=True,
+                        position=position,
                     ))
                     known.add(row['slug'])
                 position += 1
@@ -172,6 +173,11 @@ class IntegrationService:
                 break
         if fresh:
             IntegrationTool.objects.bulk_create(fresh)
+        # Policies whose slug returned to the catalogue are no longer orphaned.
+        if live:
+            IntegrationActionPolicy.objects.filter(
+                integration=integration, action_slug__in=live, orphaned=True,
+            ).update(orphaned=False)
         stale = known - live
         if stale:
             IntegrationService._retire_stale_tools(integration, lane, stale)
@@ -191,6 +197,10 @@ class IntegrationService:
         IntegrationTool.objects.filter(
             integration=integration, lane=lane, slug__in=stale_slugs,
         ).update(is_enabled=False)
+
+        IntegrationActionPolicy.objects.filter(
+            integration=integration, action_slug__in=stale_slugs,
+        ).update(orphaned=True)
 
         stub = Tool.objects.filter(
             org=integration.org,
@@ -472,33 +482,176 @@ class IntegrationService:
 
     @staticmethod
     def team_tool_rows(integration, team, *, show='all', query=''):
-        """Personal-lane tools the org enabled, with this team's narrowing."""
-        tools = list(integration.tools.filter(
-            lane=IntegrationTool.Lane.PERSONAL, is_enabled=True))
-        policies = {
+        """Sensitive actions for this app, with the team's narrowing.
+
+        Apps-first: the team pane only lists org exceptions (and orphaned
+        ones), not the full catalogue spreadsheet.
+        """
+        policies = list(
+            integration.action_policies.order_by('action_name', 'action_slug'))
+        tools_by_slug = {
+            t.slug: t
+            for t in integration.tools.filter(lane=IntegrationTool.Lane.PERSONAL)
+        }
+        team_policies = {
             p.tool_id: p
-            for p in TeamIntegrationTool.objects.filter(team=team, tool__in=tools)
+            for p in TeamIntegrationTool.objects.filter(
+                team=team, tool__integration=integration)
         }
         rows = []
-        for tool in tools:
-            policy = policies.get(tool.pk)
-            team_on = True if policy is None else policy.is_enabled
-            team_approval = (
-                policy.approval if policy and policy.approval is not None
-                else tool.approval)
+        for policy in policies:
+            tool = tools_by_slug.get(policy.action_slug)
+            if tool is None:
+                # Orphaned or not yet synced on personal lane — synthesise a
+                # row so the team can still see / raise the exception.
+                tool = IntegrationTool(
+                    pk=None, integration=integration,
+                    slug=policy.action_slug,
+                    name=policy.action_name or policy.action_slug,
+                    risk=Risk.WRITE, approval=policy.approval, is_enabled=True,
+                )
+                team_on, team_approval = True, policy.approval
+                grant = Grant(True, policy.approval, 'organization')
+            else:
+                tip = team_policies.get(tool.pk)
+                team_on = True if tip is None else tip.is_enabled
+                team_approval = (
+                    tip.approval if tip and tip.approval is not None
+                    else policy.approval)
+                grant = IntegrationService.resolve(tool, team=team)
             rows.append(TeamToolRow(
                 tool=tool,
                 team_enabled=team_on,
                 team_approval=team_approval,
-                grant=IntegrationService.resolve(tool, team=team),
+                grant=grant,
             ))
         if show == 'enabled':
             rows = [r for r in rows if r.team_enabled]
         query = (query or '').strip().lower()
         if query:
             rows = [r for r in rows
-                    if query in r.tool.name.lower() or query in r.tool.slug.lower()]
+                    if query in (r.tool.name or '').lower()
+                    or query in (r.tool.slug or '').lower()]
         return rows
+
+    @staticmethod
+    def catalogue_tool_rows(integration, team=None, *, show='enabled', query=''):
+        """Full personal-lane catalogue for pin pickers (operations Limit tools).
+
+        Unlike `team_tool_rows` (org sensitive exceptions only), this returns
+        every synced action so an operation can pin any of them.
+        """
+        tools = list(
+            integration.tools.filter(lane=IntegrationTool.Lane.PERSONAL)
+            .order_by('name')
+        )
+        team_policies = {}
+        if team is not None:
+            team_policies = {
+                p.tool_id: p
+                for p in TeamIntegrationTool.objects.filter(
+                    team=team, tool__integration=integration)
+            }
+        rows = []
+        for tool in tools:
+            if not tool.is_enabled:
+                continue
+            tip = team_policies.get(tool.pk)
+            team_on = True if tip is None else tip.is_enabled
+            floor = IntegrationService.resolve(tool, team=team)
+            team_approval = (
+                tip.approval if tip and tip.approval is not None
+                else floor.approval)
+            rows.append(TeamToolRow(
+                tool=tool,
+                team_enabled=team_on,
+                team_approval=team_approval,
+                grant=floor,
+            ))
+        if show == 'enabled':
+            rows = [r for r in rows if r.team_enabled]
+        query = (query or '').strip().lower()
+        if query:
+            rows = [r for r in rows
+                    if query in (r.tool.name or '').lower()
+                    or query in (r.tool.slug or '').lower()]
+        return rows
+
+    @staticmethod
+    def action_policies(integration):
+        """Org exceptions for the Integrations sensitive-actions UI."""
+        return list(
+            integration.action_policies.select_related('approver')
+            .order_by('orphaned', 'action_name', 'action_slug'))
+
+    @staticmethod
+    def policy_for(integration, action_slug):
+        return IntegrationActionPolicy.objects.filter(
+            integration=integration, action_slug=action_slug,
+        ).first()
+
+    @staticmethod
+    def add_action_policy(integration, action_slug, *, approval=Approval.TEAM_MEMBER,
+                          approver=None, action_name=''):
+        """Mark one catalogue action as requiring approval."""
+        approval = int(approval)
+        if approval <= Approval.NONE:
+            raise ValueError('Sensitive actions need an approval level above none')
+        slug = (action_slug or '').strip()
+        if not slug:
+            raise ValueError('action_slug required')
+        tool = integration.tools.filter(slug=slug).first()
+        name = action_name or (tool.name if tool else '') or slug
+        policy, created = IntegrationActionPolicy.objects.update_or_create(
+            integration=integration, action_slug=slug,
+            defaults={
+                'action_name': name,
+                'approval': approval,
+                'approver': approver,
+                'orphaned': tool is None,
+            },
+        )
+        if tool is not None and tool.approval != approval:
+            tool.approval = approval
+            tool.save(update_fields=['approval'])
+        return policy
+
+    @staticmethod
+    def remove_action_policy(integration, action_slug):
+        IntegrationActionPolicy.objects.filter(
+            integration=integration, action_slug=action_slug,
+        ).delete()
+        IntegrationTool.objects.filter(
+            integration=integration, slug=action_slug,
+        ).update(approval=Approval.NONE)
+
+    @staticmethod
+    def set_action_policy_approval(policy, approval, *, approver=None):
+        approval = int(approval)
+        if approval <= Approval.NONE:
+            IntegrationService.remove_action_policy(
+                policy.integration, policy.action_slug)
+            return None
+        policy.approval = approval
+        policy.approver = approver
+        policy.save(update_fields=['approval', 'approver', 'updated_at'])
+        IntegrationTool.objects.filter(
+            integration=policy.integration, slug=policy.action_slug,
+        ).update(approval=approval)
+        return policy
+
+    @staticmethod
+    def set_team_tool(team, tool, *, enabled=None, approval=None):
+        if tool.pk is None:
+            raise ValueError('Cannot set team policy on an unsaved catalogue row')
+        policy, _ = TeamIntegrationTool.objects.get_or_create(team=team, tool=tool)
+        if enabled is not None:
+            policy.is_enabled = bool(enabled)
+        if approval is not None:
+            floor = IntegrationService.resolve(tool).approval
+            policy.approval = max(int(approval), floor)
+        policy.save()
+        return policy
 
     @staticmethod
     def pending_toolkit_slugs(org, team):
@@ -551,20 +704,29 @@ class IntegrationService:
             return Grant(False, tool.approval, 'organization',
                          'Not enabled by the organization')
 
-        approval, source = tool.approval, 'organization'
+        # Sparse exception list is the org floor; legacy tool.approval is a
+        # mirror kept for older rows / team policies.
+        policy = None
+        if getattr(tool, 'integration_id', None):
+            policy = IntegrationActionPolicy.objects.filter(
+                integration_id=tool.integration_id, action_slug=tool.slug,
+            ).first()
+        org_approval = (
+            policy.approval if policy is not None else (tool.approval or Approval.NONE))
+        approval, source = org_approval, 'organization'
 
         if team is not None:
             if not IntegrationService._available_to(tool.integration, team):
                 return Grant(False, approval, 'organization',
                              f'{tool.integration.name} is not available to {team.name}')
-            policy = next(
+            tip = next(
                 (p for p in tool.team_policies.all() if p.team_id == team.pk), None)
-            if policy is not None:
-                if not policy.is_enabled:
+            if tip is not None:
+                if not tip.is_enabled:
                     return Grant(False, approval, 'team',
                                  f'Turned off for {team.name}')
-                if policy.approval is not None and policy.approval > approval:
-                    approval, source = policy.approval, 'team'
+                if tip.approval is not None and tip.approval > approval:
+                    approval, source = tip.approval, 'team'
 
         if operation_approval is not None and operation_approval > approval:
             approval, source = operation_approval, 'operation'
@@ -587,7 +749,16 @@ class IntegrationService:
 
     @staticmethod
     def set_tool_approval(tool, approval):
-        tool.approval = int(approval)
+        """Compat: raising approval creates/updates a sparse exception."""
+        approval = int(approval)
+        if approval > Approval.NONE:
+            IntegrationService.add_action_policy(
+                tool.integration, tool.slug,
+                approval=approval, action_name=tool.name,
+            )
+        else:
+            IntegrationService.remove_action_policy(tool.integration, tool.slug)
+        tool.approval = approval
         tool.save(update_fields=['approval'])
         return tool
 
@@ -600,16 +771,6 @@ class IntegrationService:
         else:
             integration.teams.clear()
         return integration
-
-    @staticmethod
-    def set_team_tool(team, tool, *, enabled=None, approval=None):
-        policy, _ = TeamIntegrationTool.objects.get_or_create(team=team, tool=tool)
-        if enabled is not None:
-            policy.is_enabled = bool(enabled)
-        if approval is not None:
-            policy.approval = max(int(approval), tool.approval)
-        policy.save()
-        return policy
 
     @staticmethod
     def request_access(org, user, *, team=None, integration=None, tool=None,

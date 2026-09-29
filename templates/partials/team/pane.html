@@ -51,14 +51,11 @@ detail live here. Policy narrowing is personal-lane tools the org enabled.
     </span>
   </div>
 
-  <div class="mt-1 flex items-center gap-2">
-    <input type="search" name="tq" value="{{ pane_query }}" placeholder="Search {{ selected.name }} tools"
-           aria-label="Search {{ selected.name }} tools"
-           class="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent"
-           hx-get="{% url 'team_integrations' %}?tab=enabled&app={{ selected.toolkit_slug }}&show={{ pane_show }}&partial=tool_table"
-           hx-trigger="input changed delay:250ms, search"
-           hx-target="#tool-table" hx-include="this">
-    <c-components.common.segmented label="Show" name="show" value="{{ pane_show }}" :options="show_options" />
+  <div class="mt-1">
+    <p class="m-0 mb-1 text-label font-medium text-ink">Sensitive actions</p>
+    <p class="m-0 text-small text-muted">
+      Inherited from the organization. You can make approvals stricter, never looser.
+    </p>
   </div>
 </div>
 
@@ -69,6 +66,6 @@ detail live here. Policy narrowing is personal-lane tools the org enabled.
 <div class="flex items-center justify-between gap-2.5 border-t border-border bg-surface-subtle px-5 py-3 text-small text-muted">
   <span>You can make approvals stricter than the organization, never looser.</span>
   <span class="flex items-center gap-1.5">
-    <span class="size-1.5 rounded-full bg-online"></span>{{ enabled_count }} on
+    <span class="size-1.5 rounded-full bg-online"></span>{{ pane_tools|length }} marked
   </span>
 </div>

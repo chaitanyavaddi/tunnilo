@@ -465,6 +465,16 @@
 
   window.tunnelFilterAddTools = window.tunnelFilterPlatformTools;
 
+  window.tunnelFilterAddToolkit = function (root) {
+    if (!root) return;
+    var q = (root.querySelector('[data-toolkit-search]') || {}).value || '';
+    q = q.trim().toLowerCase();
+    root.querySelectorAll('[data-toolkit-row]').forEach(function (row) {
+      var hit = !q || (row.dataset.search || '').indexOf(q) !== -1;
+      row.classList.toggle('hidden', !hit);
+    });
+  };
+
   window.tunnelTogglePlatformTools = function (master) {
     var root = master.closest('[data-add-tools]');
     if (!root) return;
@@ -507,6 +517,44 @@
     row.click();
   });
 
+  /* Integrations pane — searchable sensitive-action picker. */
+  window.tunnelFilterSensitiveActions = function (root) {
+    if (!root) return;
+    var q = (root.querySelector('[data-sensitive-search]') || {}).value || '';
+    q = q.trim().toLowerCase();
+    root.querySelectorAll('[data-sensitive-row]').forEach(function (row) {
+      var hit = !q || (row.dataset.search || '').indexOf(q) !== -1;
+      row.classList.toggle('hidden', !hit);
+    });
+  };
+
+  document.addEventListener('click', function (event) {
+    var row = event.target.closest('[data-sensitive-row]');
+    if (!row) return;
+    var root = row.closest('[data-sensitive-add]');
+    if (!root) return;
+    event.preventDefault();
+    var slug = root.querySelector('[data-sensitive-slug]');
+    var label = root.querySelector('[data-sensitive-label]');
+    var trigger = root.querySelector('[data-sensitive-trigger]');
+    if (slug) slug.value = row.dataset.slug || '';
+    if (label) {
+      label.textContent = row.dataset.name || 'Choose an action…';
+      label.classList.toggle('text-muted', !row.dataset.slug);
+      label.classList.toggle('text-ink', !!row.dataset.slug);
+    }
+    root.dataset.open = 'false';
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    var row = event.target.closest('[data-sensitive-row]');
+    if (!row || !row.closest('[data-sensitive-add]')) return;
+    event.preventDefault();
+    row.click();
+  });
+
   window.tunnelUpdateAddToolsCount = function (root) {
     if (!root) return;
     var boxes = root.querySelectorAll('[data-tool-check]');
@@ -518,7 +566,7 @@
       if (box.checked !== (box.dataset.was === '1')) changed = true;
     });
     var label = root.querySelector('[data-tools-count]');
-    if (label) label.textContent = selected + ' of ' + total + ' pinned';
+    if (label) label.textContent = selected + ' of ' + total + ' selected';
     var add = root.querySelector('[data-tools-add]');
     if (add) {
       if (changed) {

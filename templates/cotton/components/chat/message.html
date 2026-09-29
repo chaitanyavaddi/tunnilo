@@ -24,6 +24,6 @@ that produced it rather than to "the agent".
     </div>
     {# Explore trail sits above the reply — same order as the live pending shell. #}
     {% if extras %}{{ extras }}{% endif %}
-    <div class="min-w-0 text-body leading-5 {% if is_error %}text-danger{% else %}text-text{% endif %}">{{ slot }}</div>
+    <div class="prose-chat min-w-0 text-body leading-5 {% if is_error %}text-danger{% else %}text-text{% endif %}">{{ slot }}</div>
   </div>
 </div>

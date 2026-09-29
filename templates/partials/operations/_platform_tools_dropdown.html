@@ -1,8 +1,9 @@
 {% comment %}
-Per-platform pin picker. Default attach is whole-app; this narrows to pins.
+Org-enabled tools for this app. All selected = all enabled; subset = pins.
+Sensitive rows show who must approve on the fly before the tool runs.
 {% endcomment %}
-<div role="listbox" aria-label="Pin {{ row.integration.name }} tools"
-     class="hidden border-t border-border bg-surface [[data-open=true]>&]:block">
+<div role="listbox" aria-label="Edit {{ row.integration.name }} tools"
+     class="hidden border-t border-border bg-surface-subtle group-data-[open=true]/tools:block">
   <form method="post" action="{% url 'agents:operation_tool_attach' operation.public_id %}"
         class="flex flex-col" data-tools-form>
     {% csrf_token %}
@@ -10,51 +11,55 @@ Per-platform pin picker. Default attach is whole-app; this narrows to pins.
 
     <div class="flex shrink-0 flex-col gap-1.5 border-b border-border px-2.5 py-2">
       <div class="flex items-center gap-2">
-        <input type="search" name="q" value="" placeholder="Search {{ row.integration.name }} tools"
+        <input type="search" name="q" value="" placeholder="Search enabled tools"
                aria-label="Search {{ row.integration.name }} tools" data-tools-search autocomplete="off"
                class="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 font-sans text-body text-ink outline-0 placeholder:text-faint"
                hx-on:input="window.tunnelFilterPlatformTools(this.closest('[data-add-tools]'))"
                hx-on:keydown="if (event.key === 'Enter') event.preventDefault()">
         <c-primitives.button type="submit" size="sm" variant="primary" data-tools-add disabled="">
-          Apply pins
+          Apply
         </c-primitives.button>
       </div>
-      <span class="text-label text-muted" data-tools-count>0 of 0 pinned</span>
-      {% if not row.whole_app %}
-        <button type="submit" name="mode" value="app"
-                class="self-start border-0 bg-transparent p-0 text-label font-medium text-primary hover:underline">
-          Use entire app instead
-        </button>
-      {% endif %}
+      <span class="text-label text-muted" data-tools-count>0 of 0 selected</span>
     </div>
 
-    <div class="max-h-[220px] overflow-y-auto scroll-thin py-1" data-tools-list>
+    {% if row.actions %}
+      <div class="grid grid-cols-[14px_minmax(0,1fr)_118px] items-center gap-2.5 border-b border-border bg-surface-subtle px-2.5 py-1.5 text-label text-muted">
+        <span aria-hidden="true"></span>
+        <span>Action</span>
+        <span>On-the-fly approval</span>
+      </div>
+    {% endif %}
+
+    <div class="max-h-[220px] overflow-y-auto scroll-thin" data-tools-list>
       {% if row.actions %}
         <div role="button" tabindex="0"
-             class="flex h-8 cursor-pointer items-center gap-2.5 px-2.5 hover:bg-surface-subtle"
+             class="flex h-8 cursor-pointer items-center gap-2.5 px-2.5 hover:bg-surface-muted"
              data-platform-toggle>
           <input type="checkbox" tabindex="-1"
                  class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary"
-                 {% if row.selected_count and not row.whole_app and row.selected_count == row.enabled_tools %}checked{% endif %}>
-          <span class="min-w-0 flex-1 truncate text-small font-medium text-ink">Select all</span>
+                 {% if row.whole_app or row.selected_count == row.enabled_tools %}checked{% endif %}>
+          <span class="min-w-0 flex-1 truncate text-small font-medium text-ink">Select all enabled</span>
         </div>
         {% for action in row.actions %}
           <div role="button" tabindex="0" data-tool-row
-               data-search="{{ action.tool.name|lower }} {{ action.tool.slug|lower }}"
-               class="flex h-8 cursor-pointer items-center gap-2.5 px-2.5 hover:bg-surface-subtle">
+               data-search="{{ action.tool.name|lower }}{% if action.approval_label %} {{ action.approval_label|lower }}{% endif %}"
+               class="grid h-8 cursor-pointer grid-cols-[14px_minmax(0,1fr)_118px] items-center gap-2.5 px-2.5 hover:bg-surface-muted">
             <input type="checkbox" name="action" value="{{ action.tool.pk }}"
                    {% if action.selected %}checked{% endif %}
                    data-was="{% if action.selected %}1{% else %}0{% endif %}"
                    tabindex="-1"
                    class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary"
                    data-tool-check>
-            <span class="min-w-0 flex-1 truncate text-small text-ink">{{ action.tool.name }}</span>
-            <span class="shrink-0 text-label text-muted">{{ action.grant.approval_label }}</span>
+            <span class="min-w-0 truncate text-small text-ink">{{ action.tool.name }}</span>
+            <span class="truncate text-label {% if action.sensitive %}text-muted{% else %}text-faint{% endif %}">
+              {% if action.sensitive %}{{ action.approval_label }}{% else %}—{% endif %}
+            </span>
           </div>
         {% endfor %}
       {% else %}
         <p class="m-0 px-3 py-4 text-center text-small text-muted">
-          No tools enabled for this team yet.
+          No tools enabled for this app yet. Turn some on in Integrations.
         </p>
       {% endif %}
     </div>

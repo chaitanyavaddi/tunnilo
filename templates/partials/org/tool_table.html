@@ -1,29 +1,23 @@
 {% comment %}
-The tools table inside the pane. Its own partial so search can swap it without
-touching the app's settings above it.
-
-Select all first, because an app can carry 874 actions (GitHub does) and
-turning them on one at a time is not a workflow anyone should be asked to
-perform.
+Org catalogue: turn tools fully on or off. Approval lives in Sensitive actions.
 {% endcomment %}
-<div class="sticky top-0 z-10 grid grid-cols-[22px_minmax(0,1fr)_84px_118px] items-center gap-2.5 border-t border-border bg-surface-subtle px-4 py-1.5 text-label text-muted">
+<div class="sticky top-0 z-10 grid grid-cols-[22px_minmax(0,1fr)_84px] items-center gap-2.5 border-t border-border bg-surface-subtle px-4 py-1.5 text-label text-muted">
   <form method="post" action="{% url 'org_integration_select_all' selected.pk %}" class="flex">
     {% csrf_token %}
     <input type="hidden" name="lane" value="{{ pane_lane|default:'personal' }}">
     <input type="hidden" name="enabled" value="{% if enabled_count == selected.tools_count %}false{% else %}true{% endif %}">
-    <input type="checkbox" aria-label="Select all tools"
+    <input type="checkbox" aria-label="Enable all tools"
            {% if enabled_count and enabled_count == selected.tools_count %}checked{% endif %}
            onchange="this.form.requestSubmit()"
            class="size-4 cursor-pointer rounded-sm border-border text-primary">
   </form>
   <span>TOOL</span>
   <span>RISK</span>
-  <span>APPROVAL</span>
 </div>
 
 {% for tool in pane_tools %}
   {% include "partials/org/tool_row.html" %}
 {% empty %}
   <c-components.common.empty-state title="No tools here" icon="tool"
-    note="{% if pane_show == 'enabled' %}Nothing is enabled yet — switch to All and tick the ones your agents need.{% else %}This app reported no actions.{% endif %}" />
+    note="{% if pane_show == 'enabled' %}Nothing is enabled yet — switch to All and turn on what agents may use.{% else %}This app reported no actions.{% endif %}" />
 {% endfor %}

@@ -1,0 +1,29 @@
+{% comment %}
+One org sensitive action, optionally raised by this team.
+{% endcomment %}
+<div id="tool-{{ row.tool.pk|default:row.tool.slug }}"
+     class="grid min-h-12 grid-cols-[minmax(0,1fr)_118px] items-center gap-2.5 border-t border-border px-4">
+
+  <span class="min-w-0 truncate text-body font-medium text-ink">{{ row.tool.name }}</span>
+
+  {% if can_manage and row.tool.pk %}
+    <form method="post" action="{% url 'team_tool_approval' row.tool.pk %}"
+          hx-post="{% url 'team_tool_approval' row.tool.pk %}"
+          hx-target="#tool-{{ row.tool.pk }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      <select name="approval" aria-label="Approval for {{ row.tool.name }}"
+              onchange="this.form.requestSubmit()"
+              class="h-7 w-[118px] cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+        {% for value, label in approval_choices %}
+          {% if value >= row.grant.approval %}
+            <option value="{{ value }}" {% if row.team_approval == value %}selected{% endif %}>{{ label }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+    </form>
+  {% else %}
+    <span class="truncate text-small text-muted" title="Set by {{ row.grant.source }}">
+      {{ row.grant.approval_label }}
+    </span>
+  {% endif %}
+</div>

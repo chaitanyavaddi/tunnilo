@@ -31,4 +31,7 @@ urlpatterns = [
     path("integrations/<int:integration_id>/disconnect/",   integrations.DisconnectView.as_view(),   name="org_integration_disconnect"),
     path("integrations/tools/<int:tool_id>/toggle/",        integrations.ToolToggleView.as_view(),   name="org_tool_toggle"),
     path("integrations/tools/<int:tool_id>/approval/",      integrations.ToolApprovalView.as_view(), name="org_tool_approval"),
+    path("integrations/<int:integration_id>/policies/add/", integrations.ActionPolicyAddView.as_view(), name="org_action_policy_add"),
+    path("integrations/policies/<int:policy_id>/approval/", integrations.ActionPolicyApprovalView.as_view(), name="org_action_policy_approval"),
+    path("integrations/policies/<int:policy_id>/remove/",   integrations.ActionPolicyRemoveView.as_view(), name="org_action_policy_remove"),
 ]

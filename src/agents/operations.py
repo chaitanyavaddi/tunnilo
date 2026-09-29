@@ -412,6 +412,22 @@ class OperationService:
             return
 
         ids = [int(raw) for raw in (action_ids or []) if str(raw).isdigit()]
+        enabled_qs = IntegrationTool.objects.filter(
+            is_enabled=True,
+            integration__org=operation.org,
+            integration__toolkit_slug=slug,
+            lane=IntegrationTool.Lane.PERSONAL,
+        )
+        enabled_ids = set(enabled_qs.values_list('pk', flat=True))
+        # Selecting every org-enabled tool is the same as Entire app.
+        if ids and enabled_ids and set(ids) == enabled_ids:
+            link, _ = OperationTool.objects.get_or_create(
+                operation=operation, tool=stub)
+            link.action_slugs = None
+            link.save(update_fields=['action_slugs'])
+            OperationService.refresh_composio_guidance(operation)
+            return
+
         actions = list(
             IntegrationTool.objects.filter(
                 pk__in=ids, is_enabled=True,
@@ -506,6 +522,7 @@ class OperationPicker:
         this tab is for picking tools, not managing connections.
         """
         from integrations.service import IntegrationService
+        from tools.models import Approval
 
         attached_ids = OperationService.attached(operation)[TOOL]
         uses = OperationChecks.tool_uses(operation)
@@ -529,21 +546,35 @@ class OperationPicker:
             ).first()
             if tool is None:
                 continue
-            actions = IntegrationService.team_tool_rows(
+            # Full catalogue for pinning — not the sparse sensitive-exceptions
+            # list (`team_tool_rows`) used on the Integrations pane.
+            actions = IntegrationService.catalogue_tool_rows(
                 integration, agent.team, show='enabled')
             picked = picked_by_tool.get(tool.pk, set())
             whole = tool.pk in whole_app_ids
-            # Whole-app: do not mark every action "selected" in the pin picker —
-            # that would turn Apply into a full pin list. Pins only when listed.
+            # Whole-app = all org-enabled tools selected in the picker UI.
             action_rows = [
                 {
                     'tool': action.tool,
                     'grant': action.grant,
-                    'selected': (not whole) and action.tool.slug in picked,
+                    'selected': whole or action.tool.slug in picked,
+                    'sensitive': action.grant.approval > Approval.NONE,
+                    'approval_label': (
+                        action.grant.approval_label
+                        if action.grant.approval > Approval.NONE else ''
+                    ),
                 }
                 for action in actions
             ]
             on_operation = [a for a in action_rows if a['selected']]
+            sensitive_all = [a for a in action_rows if a['sensitive']]
+            # What the author needs to know will pause for a human yes.
+            if whole:
+                sensitive_in_scope = sensitive_all
+            elif on_operation:
+                sensitive_in_scope = [a for a in on_operation if a['sensitive']]
+            else:
+                sensitive_in_scope = []
             by_risk = {r: [] for r in ('read', 'write', 'external', 'irreversible')}
             for action in on_operation:
                 by_risk.setdefault(action['tool'].risk, []).append(action)
@@ -560,6 +591,8 @@ class OperationPicker:
                 'selected_count': len(action_rows) if whole else len(on_operation),
                 'uses': uses.get(tool.slug, 0),
                 'actions': action_rows,
+                'sensitive_count': len(sensitive_all),
+                'sensitive_in_scope': sensitive_in_scope,
                 'actions_by_risk': [
                     {'risk': risk, 'rows': by_risk[risk]}
                     for risk in ('read', 'write', 'external', 'irreversible')

@@ -276,9 +276,14 @@ class OperationEditorView(OperationPermissionRequiredMixin, View):
             ],
             'tools': tools,
             'team_apps': team_apps,
+            'attached_apps': [row for row in team_apps if row.get('attached')],
+            'available_apps': [row for row in team_apps if not row.get('attached')],
             'knowledge': list(operation.operation_knowledge_links.select_related('source')),
             'checks': OperationChecks.of(operation),
-            'approval_count': sum(1 for link in tools if link.needs_approval),
+            'approval_count': sum(
+                len(row.get('sensitive_in_scope') or [])
+                for row in team_apps if row.get('attached')
+            ),
             'references': OperationPicker.resources(operation),
             'tab': request.GET.get('tab', 'tools'),
         })

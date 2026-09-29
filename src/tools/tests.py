@@ -124,6 +124,42 @@ class ApprovalIsTheMaximumTests(ResolveFixture):
         self.assertEqual(grant.source, 'organization')
 
 
+class SparseActionPolicyTests(ResolveFixture):
+    """Apps-first: open by default; only listed exceptions raise approval."""
+
+    def test_new_tool_defaults_to_no_approval(self):
+        open_tool = IntegrationTool.objects.create(
+            integration=self.integration, slug='GMAIL_FETCH_EMAILS',
+            name='Fetch emails', risk=Risk.READ, is_enabled=True)
+        grant = IntegrationService.resolve(open_tool, team=self.content)
+        self.assertEqual(grant.approval, Approval.NONE)
+
+    def test_exception_raises_org_floor(self):
+        IntegrationService.add_action_policy(
+            self.integration, 'GMAIL_SEND_EMAIL',
+            approval=Approval.ORG_ADMIN, action_name='Send an email')
+        grant = IntegrationService.resolve(self.reload(), team=self.content)
+        self.assertEqual(grant.approval, Approval.ORG_ADMIN)
+        self.assertEqual(grant.source, 'organization')
+
+    def test_removing_exception_opens_the_action(self):
+        IntegrationService.add_action_policy(
+            self.integration, 'GMAIL_SEND_EMAIL', approval=Approval.TEAM_ADMIN)
+        IntegrationService.remove_action_policy(
+            self.integration, 'GMAIL_SEND_EMAIL')
+        grant = IntegrationService.resolve(self.reload(), team=self.content)
+        self.assertEqual(grant.approval, Approval.NONE)
+
+    def test_set_tool_approval_compat_writes_exception(self):
+        IntegrationService.set_tool_approval(self.tool, Approval.ORG_ADMIN)
+        from tools.models import IntegrationActionPolicy
+        self.assertTrue(
+            IntegrationActionPolicy.objects.filter(
+                integration=self.integration, action_slug='GMAIL_SEND_EMAIL',
+                approval=Approval.ORG_ADMIN,
+            ).exists())
+
+
 class ComposioHandoffTests(ResolveFixture):
     """What the CrewAI provider is actually handed.
 

@@ -58,7 +58,7 @@ that connection on/off. When on: Available to → search → tools table.
   <c-components.common.tab label="Personal" name="personal" active="{{ pane_lane }}"
                            onclick="location.search='?tab=enabled&app={{ selected.toolkit_slug }}&lane=personal'">
     {% if selected.personal_enabled and pane_lane == 'personal' %}
-      <c-primitives.count-chip class="ml-1.5">{{ enabled_count }}/{{ selected.tools_count }}</c-primitives.count-chip>
+      <c-primitives.count-chip class="ml-1.5">{{ pane_policies|length }}</c-primitives.count-chip>
     {% elif not selected.personal_enabled %}
       <span class="ml-1.5 text-label text-muted">Off</span>
     {% endif %}
@@ -66,7 +66,7 @@ that connection on/off. When on: Available to → search → tools table.
   <c-components.common.tab label="Shared" name="shared" active="{{ pane_lane }}"
                            onclick="location.search='?tab=enabled&app={{ selected.toolkit_slug }}&lane=shared'">
     {% if selected.shared_enabled and pane_lane == 'shared' %}
-      <c-primitives.count-chip class="ml-1.5">{{ enabled_count }}/{{ selected.tools_count }}</c-primitives.count-chip>
+      <c-primitives.count-chip class="ml-1.5">{{ pane_policies|length }}</c-primitives.count-chip>
     {% elif not selected.shared_enabled %}
       <span class="ml-1.5 text-label text-muted">Off</span>
     {% endif %}
@@ -179,23 +179,21 @@ that connection on/off. When on: Available to → search → tools table.
       </p>
     {% endif %}
 
-    <div class="mt-1 flex items-center gap-2">
-      <input type="search" name="tq" value="{{ pane_query }}" placeholder="Search {{ selected.name }} tools"
-             aria-label="Search {{ selected.name }} tools"
-             class="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0 placeholder:text-muted focus:border-accent"
-             hx-get="{% url 'org_integrations' %}?tab=enabled&app={{ selected.toolkit_slug }}&show={{ pane_show }}&lane={{ pane_lane }}&partial=tool_table"
-             hx-trigger="input changed delay:250ms, search"
-             hx-target="#tool-table" hx-include="this">
-      <c-components.common.segmented label="Show" name="show" value="{{ pane_show }}" :options="show_options" />
+    <div class="mt-1">
+      <p class="m-0 mb-1 text-label font-medium text-ink">Sensitive actions</p>
+      <p class="m-0 text-small text-muted">
+        Agents may use every {{ selected.name }} action by default. Mark only the
+        ones that need a human yes first.
+      </p>
     </div>
   </div>
 
-  <div id="tool-table" class="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-thin">
-    {% include "partials/org/tool_table.html" %}
+  <div id="policy-table" class="flex min-h-0 flex-1 flex-col overflow-y-auto scroll-thin">
+    {% include "partials/org/sensitive_actions.html" %}
   </div>
 
   <div class="flex items-center justify-between gap-2.5 border-t border-border bg-surface-subtle px-5 py-3 text-small text-muted">
-    <span>Teams can make approvals stricter, never looser.</span>
+    <span>Teams can make these approvals stricter, never looser.</span>
     <span class="flex items-center gap-1.5">
       <span class="size-1.5 rounded-full bg-online"></span>Saved
     </span>

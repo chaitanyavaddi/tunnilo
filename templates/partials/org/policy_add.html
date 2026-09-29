@@ -1,0 +1,68 @@
+{% comment %}
+Searchable picker: mark a catalogue action as sensitive.
+{% endcomment %}
+<div class="flex flex-col gap-2 border-t border-border px-4 py-3"
+     data-sensitive-add data-open="false"
+     hx-on:focusout="const root = this; setTimeout(() => { if (!root.contains(document.activeElement)) root.dataset.open = 'false'; }, 0)"
+     hx-on:keydown="if (event.key === 'Escape') { this.dataset.open = 'false'; const t = this.querySelector('[data-sensitive-trigger]'); if (t) t.setAttribute('aria-expanded', 'false'); }">
+
+  <form method="post" action="{% url 'org_action_policy_add' selected.pk %}"
+        class="flex flex-col gap-2"
+        hx-post="{% url 'org_action_policy_add' selected.pk %}"
+        hx-target="#policy-table" hx-swap="innerHTML"
+        hx-on::after-request="if (event.detail.successful) { const r = this.closest('[data-sensitive-add]'); if (r) { r.dataset.open = 'false'; const h = r.querySelector('[data-sensitive-slug]'); if (h) h.value = ''; const l = r.querySelector('[data-sensitive-label]'); if (l) { l.textContent = 'Choose an action…'; l.classList.add('text-muted'); l.classList.remove('text-ink'); } const t = r.querySelector('[data-sensitive-trigger]'); if (t) t.setAttribute('aria-expanded', 'false'); } }">
+    {% csrf_token %}
+    <input type="hidden" name="lane" value="{{ pane_lane|default:'personal' }}">
+    <input type="hidden" name="action_slug" value="" required data-sensitive-slug>
+    <label class="text-label font-medium text-ink">Require approval before…</label>
+    <div class="flex items-center gap-2">
+      <button type="button" data-sensitive-trigger
+              aria-haspopup="listbox" aria-expanded="false"
+              class="flex h-8 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 text-left text-small text-ink"
+              hx-on:click="const r = this.closest('[data-sensitive-add]'); r.dataset.open = r.dataset.open === 'true' ? 'false' : 'true'; this.setAttribute('aria-expanded', r.dataset.open); if (r.dataset.open === 'true') { const q = r.querySelector('[data-sensitive-search]'); if (q) { q.value = ''; window.tunnelFilterSensitiveActions(r); q.focus(); } }">
+        <span class="min-w-0 flex-1 truncate text-muted" data-sensitive-label>Choose an action…</span>
+        <c-primitives.icon name="chevron-down" size="14" class="shrink-0 text-muted" />
+      </button>
+      <select name="approval" aria-label="Approval level"
+              class="h-8 w-[118px] shrink-0 cursor-pointer rounded-control border border-border bg-surface px-2 text-small text-ink outline-0">
+        {% for value, label in approval_choices %}
+          {% if value > 0 %}
+            <option value="{{ value }}" {% if value == 1 %}selected{% endif %}>{{ label }}</option>
+          {% endif %}
+        {% endfor %}
+      </select>
+      <c-primitives.button type="submit" variant="primary" size="sm">Add</c-primitives.button>
+    </div>
+  </form>
+
+  {# Direct child of [data-open] so [[data-open=true]>&]:block applies. #}
+  <div role="listbox" aria-label="Actions to mark sensitive"
+       class="hidden overflow-hidden rounded-control border border-border bg-surface [[data-open=true]>&]:block">
+    <div class="border-b border-border px-2.5 py-2">
+      <input type="search" value="" placeholder="Search actions"
+             aria-label="Search actions" data-sensitive-search autocomplete="off"
+             class="h-8 w-full rounded-control border border-border bg-surface px-2.5 font-sans text-body text-ink outline-0 placeholder:text-faint"
+             hx-on:input="window.tunnelFilterSensitiveActions(this.closest('[data-sensitive-add]'))"
+             hx-on:keydown="if (event.key === 'Enter') event.preventDefault()">
+    </div>
+    <div class="max-h-[220px] overflow-y-auto scroll-thin py-1" data-sensitive-list>
+      {% for tool in pane_catalogue %}
+        <div role="option" tabindex="0" data-sensitive-row
+             data-slug="{{ tool.slug }}"
+             data-name="{{ tool.name }}"
+             data-search="{{ tool.name|lower }} {{ tool.slug|lower }}"
+             class="flex h-8 cursor-pointer items-center px-2.5 text-small text-ink hover:bg-surface-subtle">
+          <span class="min-w-0 flex-1 truncate">{{ tool.name }}</span>
+        </div>
+      {% empty %}
+        <p class="m-0 px-3 py-4 text-center text-small text-muted">
+          Every action is already marked sensitive, or none are available.
+        </p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <p class="m-0 text-label text-muted">
+    New tools from this app are allowed until you mark them sensitive.
+  </p>
+</div>
