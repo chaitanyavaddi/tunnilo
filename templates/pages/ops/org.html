@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Ops{% endblock %}
+
+{% comment %}
+Org-scoped ops — same journey UI as /ops/, locked to this workspace.
+Org admins only (same gate as the rest of /org/).
+{% endcomment %}
+
+{% block body %}
+<c-layouts.org-page active="ops" title="Ops" :counts="counts" :bare="True">
+  <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-6 py-5">
+    {% include "partials/ops/_queue.html" %}
+    {% include "partials/ops/_filters.html" %}
+    {% include "partials/ops/_body.html" %}
+  </div>
+  {% include "partials/ops/_stream.html" %}
+</c-layouts.org-page>
+{% endblock %}

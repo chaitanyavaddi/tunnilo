@@ -1,0 +1,67 @@
+<form method="get" action="{{ ops_form_action|default:request.path }}"
+      class="flex flex-wrap items-end gap-3 rounded-panel border border-border bg-surface p-4 text-ink">
+  {% if not org_locked %}
+    <label class="flex min-w-[140px] flex-1 flex-col gap-1">
+      <span class="text-small text-muted">Organization</span>
+      <select name="org" class="rounded-control border border-border bg-surface px-2 py-1.5 text-small">
+        <option value="">All orgs</option>
+        {% for org in orgs %}
+          <option value="{{ org.pk }}" {% if filters.org_id == org.pk %}selected{% endif %}>{{ org.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+  {% endif %}
+  <label class="flex min-w-[140px] flex-1 flex-col gap-1">
+    <span class="text-small text-muted">Team</span>
+    <select name="team" class="rounded-control border border-border bg-surface px-2 py-1.5 text-small">
+      <option value="">All teams</option>
+      {% for team in teams %}
+        <option value="{{ team.pk }}" {% if filters.team_id == team.pk %}selected{% endif %}>
+          {% if not org_locked %}{{ team.org.name }} · {% endif %}{{ team.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex min-w-[140px] flex-1 flex-col gap-1">
+    <span class="text-small text-muted">Requester</span>
+    <select name="person" class="rounded-control border border-border bg-surface px-2 py-1.5 text-small">
+      <option value="">Anyone</option>
+      {% for person in people %}
+        <option value="{{ person.pk }}" {% if filters.person_id == person.pk %}selected{% endif %}>
+          {{ person.display_name }}
+        </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex min-w-[100px] flex-col gap-1">
+    <span class="text-small text-muted">Status</span>
+    <select name="status" class="rounded-control border border-border bg-surface px-2 py-1.5 text-small">
+      <option value="">Any</option>
+      {% for value, label in statuses %}
+        <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="flex min-w-[100px] flex-col gap-1">
+    <span class="text-small text-muted">Task ref</span>
+    <input type="text" name="ref" value="{{ filters.ref }}" placeholder="TUN006"
+           class="rounded-control border border-border bg-surface px-2 py-1.5 text-small" />
+  </label>
+  <label class="flex min-w-[120px] flex-col gap-1">
+    <span class="text-small text-muted">From</span>
+    <input type="date" name="from"
+           value="{% if filters.date_from %}{{ filters.date_from|date:'Y-m-d' }}{% endif %}"
+           class="rounded-control border border-border bg-surface px-2 py-1.5 text-small" />
+  </label>
+  <label class="flex min-w-[120px] flex-col gap-1">
+    <span class="text-small text-muted">To</span>
+    <input type="date" name="to"
+           value="{% if filters.date_to %}{{ filters.date_to|date:'Y-m-d' }}{% endif %}"
+           class="rounded-control border border-border bg-surface px-2 py-1.5 text-small" />
+  </label>
+  {% if selected_ref %}<input type="hidden" name="task" value="{{ selected_ref }}" />{% endif %}
+  <button type="submit"
+          class="rounded-control bg-primary px-3 py-1.5 text-small font-medium text-white">
+    Apply
+  </button>
+</form>

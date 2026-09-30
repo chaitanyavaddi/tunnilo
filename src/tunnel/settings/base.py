@@ -1,3 +1,4 @@
+import logging
 import os
 
 from ._env import BASE_DIR, env, env_bool, env_flag, env_int, env_optional
@@ -45,6 +46,7 @@ INSTALLED_APPS = [
     "chats",
     "provisioning",
     "orchestration",
+    "ops",
 ]
 
 AUTHENTICATION_BACKENDS = [
@@ -414,7 +416,7 @@ EMAIL_ENABLED = env_flag("EMAIL_ENABLED", default=True)
 REQUIRE_KNOWN_SENDER = env_flag("REQUIRE_KNOWN_SENDER", default=True)
 
 RESERVED_SUBDOMAINS = [
-    "console", "dashboard", "billing", "contact", "me", "api", "admin",
+    "console", "dashboard", "billing", "contact", "me", "api", "admin", "ops",
     "login", "logout", "signup", "register", "auth", "oauth",
     "account", "accounts", "profile", "settings", "config",
     "www", "mail", "email", "smtp", "pop", "imap", "ftp", "sftp",

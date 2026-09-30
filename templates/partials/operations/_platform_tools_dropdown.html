@@ -27,7 +27,7 @@ Sensitive rows show who must approve on the fly before the tool runs.
       <div class="grid grid-cols-[14px_minmax(0,1fr)_118px] items-center gap-2.5 border-b border-border bg-surface-subtle px-2.5 py-1.5 text-label text-muted">
         <span aria-hidden="true"></span>
         <span>Action</span>
-        <span>On-the-fly approval</span>
+        <span class="text-right">On-the-fly approval</span>
       </div>
     {% endif %}
 
@@ -52,7 +52,7 @@ Sensitive rows show who must approve on the fly before the tool runs.
                    class="pointer-events-none size-3.5 shrink-0 rounded-sm border-border accent-primary"
                    data-tool-check>
             <span class="min-w-0 truncate text-small text-ink">{{ action.tool.name }}</span>
-            <span class="truncate text-label {% if action.sensitive %}text-muted{% else %}text-faint{% endif %}">
+            <span class="truncate text-right text-label {% if action.sensitive %}text-muted{% else %}text-faint{% endif %}">
               {% if action.sensitive %}{{ action.approval_label }}{% else %}—{% endif %}
             </span>
           </div>

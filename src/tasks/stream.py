@@ -11,12 +11,15 @@ request happen and re-opening it later can never show different things.
 """
 from django.template.loader import render_to_string
 
+from chats.models import ChatRun, ChatRunEvent
 from core import sse
+from core.conversation import MessageKind
 from events.catalogue import EventType
 from tasks.activity import ActivityFeed
 
 ACTIVITY_ROW  = 'partials/tasks/activity_row.html'
 CHAT_MESSAGE  = 'partials/chat/task_chat_message.html'
+CHAT_PENDING  = 'partials/chat/task_chat_pending.html'
 STREAM_ANCHOR = 'partials/tasks/task_stream.html'
 REFRESH       = 'partials/tasks/task_refresh.html'
 
@@ -45,6 +48,10 @@ class TaskStream:
         # Injected rather than imported: a ticket has no business importing
         # the conversation context to render one of its bubbles.
         self._message_of = message_of
+        # Live Exploring shell for the open crew run, when the chat pane is
+        # watching — keyed by ChatRun id so the final bubble can replace it.
+        self._open_run_id = None
+        self._explore_steps = []
 
     def frames(self, stream):
         """The whole life of one connection.
@@ -78,30 +85,96 @@ class TaskStream:
         yield sse.partial(self._anchor(stream.last_id), target='#task-stream', swap='outerHTML')
 
     def _render(self, event):
-        row, is_new = self.feed.absorb(event)
-        yield sse.partial(
-            render_to_string(ACTIVITY_ROW, {'row': row}),
-            target=ACTIVITY_TARGET if is_new else f'#{row.anchor}',
-            swap='beforeend' if is_new else 'outerHTML',
-        )
-        if is_new:
-            # The tab's "nothing has happened yet" line, now untrue.
-            yield sse.partial('', target='#task-activity-empty', swap='outerHTML')
+        # Activity rows only exist on the Activity tab. Emitting them while the
+        # Chat tab is open targets a missing #task-activity-rows and wastes
+        # bandwidth on a surface that cannot show them.
+        if self.pane == 'activity':
+            row, is_new = self.feed.absorb(event)
+            yield sse.partial(
+                render_to_string(ACTIVITY_ROW, {'row': row}),
+                target=ACTIVITY_TARGET if is_new else f'#{row.anchor}',
+                swap='beforeend' if is_new else 'outerHTML',
+            )
+            if is_new:
+                yield sse.partial('', target='#task-activity-empty', swap='outerHTML')
+            return
 
-        if event.type == EventType.MESSAGE_ADDED and self.pane == 'chat':
+        if event.type == EventType.CREW_STARTED:
+            yield from self._pending(event)
+        elif event.type == EventType.MESSAGE_ADDED:
             yield from self._bubble(event)
+
+    def _pending(self, event):
+        """Open the same Exploring shell test chat uses while the crew works."""
+        run_id = (event.payload or {}).get('run_id')
+        if not run_id:
+            return
+        run = ChatRun.objects.filter(pk=run_id).select_related('agent').first()
+        if run is None:
+            return
+        agent = run.agent or self.task.lead_agent
+        if agent is None:
+            return
+        # Drop any prior pending shell — a structural refresh mid-run can leave
+        # a stale one, and two Exploring cards stacked looks broken.
+        prev = self._open_run_id
+        self._open_run_id = run.pk
+        self._explore_steps = []
+        if prev and prev != run.pk:
+            yield sse.partial('', target=f'#run-{prev}-bubble', swap='delete')
+        yield sse.partial(
+            render_to_string(CHAT_PENDING, {'agent': agent, 'run': run}),
+            target=CHAT_TARGET,
+        )
 
     def _bubble(self, event):
         message = self._message_of(event.payload.get('message_id')) if self._message_of else None
         if message is None:
             return
-        yield sse.partial(
-            render_to_string(CHAT_MESSAGE, {
-                'message': message, 'agent': self.task.lead_agent,
-                'chat': self.task.chat,
-            }),
-            target=CHAT_TARGET,
-        )
+        # Deliberation is the explore rail, not a second chat bubble.
+        if getattr(message, 'kind', None) == MessageKind.THINKING or getattr(message, 'is_thinking', False):
+            return
+
+        self._attach_explore(message)
+        html = render_to_string(CHAT_MESSAGE, {
+            'message': message, 'agent': message.agent or self.task.lead_agent,
+            'chat': self.task.chat,
+        })
+
+        # Always append to #chat-log. Swapping onto #run-N-bubble fails silently
+        # when a structural refresh already removed the pending shell — which is
+        # exactly when status flips to in-progress mid-crew, and is why agent
+        # replies never appeared in the open chat tab.
+        if self._open_run_id is not None:
+            yield sse.partial(
+                '', target=f'#run-{self._open_run_id}-bubble', swap='delete')
+            self._open_run_id = None
+            self._explore_steps = []
+
+        yield sse.partial(html, target=CHAT_TARGET)
+
+    def _attach_explore(self, message):
+        """Stamp tool_calls onto the message the way ChatService.messages does
+        on reload, so the streamed final bubble matches a refresh."""
+        run = ChatRun.objects.filter(
+            reply_message_id=message.pk,
+        ).prefetch_related('events').first()
+        if run is None and self._open_run_id:
+            run = ChatRun.objects.filter(
+                pk=self._open_run_id,
+            ).prefetch_related('events').first()
+        if run is None:
+            message.tool_calls = []
+            message.explore_thoughts = 0
+            message.explore_tools = 0
+            return
+        step_kinds = (ChatRunEvent.Kind.TOOL_CALL, ChatRunEvent.Kind.THOUGHT)
+        steps = [e for e in run.events.all() if e.kind in step_kinds]
+        message.tool_calls = steps
+        message.explore_thoughts = sum(
+            1 for e in steps if e.kind == ChatRunEvent.Kind.THOUGHT)
+        message.explore_tools = sum(
+            1 for e in steps if e.kind == ChatRunEvent.Kind.TOOL_CALL)
 
     def _anchor(self, after_id):
         return render_to_string(STREAM_ANCHOR, {

@@ -45,9 +45,9 @@ class FlowFixture(TestCase):
 
 class TheJourneyHasNoPlanningStep(FlowFixture):
 
-    def test_the_default_steps_are_route_introduce_close_work(self):
+    def test_the_default_steps_are_route_brief_introduce_close_work(self):
         self.assertEqual([s.name for s in DEFAULT_STEPS],
-                         ['routing', 'introduction', 'closure', 'execution'])
+                         ['routing', 'briefing', 'introduction', 'closure', 'execution'])
 
     def test_work_starts_as_soon_as_a_ticket_has_an_owner(self):
         """No gate in front of it. An agent that genuinely cannot start asks
@@ -55,6 +55,7 @@ class TheJourneyHasNoPlanningStep(FlowFixture):
         first was a process."""
         task = self.ticket()
         TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Do the research.')
         self.assertTrue(ExecuteStep().applies_to(_context(task)))
 
     def test_a_finished_ticket_is_never_worked_again(self):
@@ -62,9 +63,28 @@ class TheJourneyHasNoPlanningStep(FlowFixture):
         need-human is a closed request quietly reopening itself."""
         task = self.ticket()
         TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Do the research.')
         TunnelTaskService.close(task)
         self.assertFalse(ExecuteStep().applies_to(_context(task)))
         self.assertFalse(TaskFlowRunner.should_advance(task))
+
+    def test_need_human_waits_unless_the_requester_said_something_new(self):
+        """Delivery parks the ticket on need-human. A duplicate advance must
+        not re-kick the crew and invent a reply to a message nobody sent."""
+        from chats.services import ChatService
+
+        task = self.ticket()
+        TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Do the research.')
+        TunnelTaskService.update_status(task, TunnelTask.Status.NEED_HUMAN)
+        ChatService.add_assistant_message(
+            task.chat, 'Here is what I found.', agent=self.agent, task=task)
+
+        self.assertFalse(ExecuteStep().applies_to(_context(task)))
+
+        ChatService.add_user_message(
+            task.chat, 'Thanks — one more thing?', user=self.user, task=task)
+        self.assertTrue(ExecuteStep().applies_to(_context(task)))
 
 
 class Routing(FlowFixture):
@@ -79,6 +99,7 @@ class Routing(FlowFixture):
         kickoff.assert_not_called()
         task.refresh_from_db()
         self.assertEqual(task.assigned_agents, [self.agent])
+        self.assertTrue(task.brief)
         self.assertTrue(result.advanced)
 
     def test_routing_writes_into_the_conversation_the_ticket_already_had(self):
@@ -92,6 +113,25 @@ class Routing(FlowFixture):
         self.assertEqual(task.chat_id, chat_id)
         self.assertEqual(task.chat.messages.first().content, '@scout please look')
         self.assertTrue(task.chat.messages.filter(role='assistant').exists())
+        self.assertIn('What they asked', task.brief)
+
+    def test_routing_stores_the_managers_brief_for_specialists(self):
+        task = self.ticket('draft the launch note')
+        reply = (
+            '{"target": "agents", "ids": [%d], '
+            '"brief": "**What they asked**\\nDraft the launch note.\\n\\n'
+            '**Plan**\\n1. Scout — draft it.", '
+            '"reasoning": "Scout handles drafting."}' % self.agent.pk
+        )
+        with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
+                   return_value=_outcome(reply)):
+            RoutingStep().run(_context(task))
+
+        task.refresh_from_db()
+        self.assertEqual(task.assigned_agents, [self.agent])
+        self.assertIn('Draft the launch note', task.brief)
+        self.assertIn('Scout handles drafting', task.chat.messages.filter(
+            role='assistant').last().content)
 
     def test_a_ticket_that_already_has_an_owner_is_left_alone(self):
         task = self.ticket()
@@ -151,6 +191,7 @@ class Execution(FlowFixture):
     def test_the_answer_is_posted_and_handed_back_to_the_requester(self):
         task = self.ticket()
         TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Look into it.')
 
         with patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
                    return_value=CrewOutcome(reply='Here is what I found.')):
@@ -166,6 +207,7 @@ class Execution(FlowFixture):
         holding the row it loaded before that happened."""
         task = self.ticket()
         TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Look into it.')
 
         def close_then_answer(*_args, **_kwargs):
             TunnelTaskService.close(TunnelTask.objects.get(pk=task.pk))
@@ -247,6 +289,7 @@ class TheWorkerPath(FlowFixture):
 
         task = self.ticket()
         TunnelTaskService.route_to_agent(task, self.agent)
+        TunnelTaskService.set_brief(task, 'Handle it.')
 
         with patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
                    return_value=_outcome('Here is what happened.')) as kickoff:
@@ -264,8 +307,12 @@ class TheWorkerPath(FlowFixture):
         task = self.ticket()
         with patch('orchestration.crews.routing.TaskRoutingCrew.kickoff',
                    return_value=_outcome(
-                       '{"target": "agents", "ids": [%d], "reasoning": "Theirs."}' % self.agent.pk)):
+                       '{"target": "agents", "ids": [%d], "brief": "Do it.", '
+                       '"reasoning": "Theirs."}' % self.agent.pk)), \
+             patch('orchestration.crews.execution.TaskExecutionCrew.kickoff',
+                   return_value=_outcome('Done.')):
             advance_task(task.pk)
 
         task.refresh_from_db()
         self.assertEqual(task.assigned_agents, [self.agent])
+        self.assertEqual(task.brief, 'Do it.')

@@ -25,4 +25,6 @@ urlpatterns = [
     # would be a contradiction.
     path("console/", include("orgs.urls")),
     path("orgs/", RedirectView.as_view(url="/console/")),
+    # Platform staff control room — cross-org queue + task journey visibility.
+    path("ops/", include("ops.urls")),
 ]

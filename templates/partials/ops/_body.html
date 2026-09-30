@@ -1,0 +1,6 @@
+{# List + detail side by side. Inline grid avoids missing Tailwind utilities. #}
+<div id="ops-body" class="min-h-0 flex-1"
+     style="display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:16px;min-height:560px">
+  {% include "partials/ops/_task_list.html" %}
+  {% include "partials/ops/_detail.html" %}
+</div>

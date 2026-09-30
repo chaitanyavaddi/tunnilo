@@ -40,7 +40,10 @@ on how many clients you happen to have.
       </a>
     </div>
 
-    <div class="flex justify-center pt-2">
+    <div class="flex justify-center gap-4 pt-2">
+      {% if request.user.is_staff or request.user.is_superuser %}
+        <a href="{% url 'ops:dashboard' %}" class="text-small text-on-frame/70 no-underline hover:text-on-frame">Ops</a>
+      {% endif %}
       <a href="{% url 'auth_logout' %}" class="text-small text-on-frame/70 no-underline hover:text-on-frame">Sign out</a>
     </div>
   </div>

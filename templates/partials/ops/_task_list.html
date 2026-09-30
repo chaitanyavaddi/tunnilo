@@ -1,0 +1,32 @@
+<aside id="ops-task-list" class="flex max-h-[70vh] flex-col overflow-hidden rounded-panel border border-border bg-surface text-ink">
+  <div class="border-b border-border px-4 py-3">
+    <p class="m-0 text-small font-medium text-ink">Tasks</p>
+    <p class="m-0 text-small text-muted">{{ snaps|length }} shown · newest activity first</p>
+  </div>
+  <div class="min-h-0 flex-1 overflow-y-auto">
+    {% for snap in snaps %}
+      <a href="?{{ filters.query_string }}{% if filters.query_string %}&{% endif %}task={{ snap.task.ref }}"
+         class="block border-b border-border px-4 py-3 no-underline hover:bg-surface-subtle
+                {% if selected_ref == snap.task.ref %}bg-accent-soft{% endif %}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-small font-semibold text-ink">{{ snap.task.ref }}</span>
+          <span class="text-small text-muted">{{ snap.task.get_status_display }}</span>
+        </div>
+        <p class="m-0 mt-0.5 truncate text-small text-ink">{{ snap.task.title }}</p>
+        <p class="m-0 mt-1 truncate text-small text-muted">
+          {% if not org_locked %}{{ snap.task.org.name }}{% if snap.task.team %} · {% endif %}{% endif %}
+          {% if snap.task.team %}{{ snap.task.team.name }}{% endif %}
+          {% if snap.assignees %} · {% for a in snap.assignees %}{{ a.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        </p>
+        {% if snap.last_event %}
+          <p class="m-0 mt-1 truncate text-small text-faint">{{ snap.last_event }}</p>
+        {% endif %}
+        {% if snap.queue_jobs %}
+          <p class="m-0 mt-1 text-small text-muted">{{ snap.queue_jobs }} queue job{{ snap.queue_jobs|pluralize }}</p>
+        {% endif %}
+      </a>
+    {% empty %}
+      <p class="m-0 px-4 py-8 text-center text-small text-muted">No tasks match these filters.</p>
+    {% endfor %}
+  </div>
+</aside>

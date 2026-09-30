@@ -18,6 +18,8 @@ urlpatterns = [
     path("members/",   org.MembersView.as_view(),   name="org_members"),
     path("approvals/", org.ApprovalsView.as_view(), name="org_approvals"),
     path("audit/",     org.AuditView.as_view(),     name="org_audit"),
+    path("ops/",       org.OpsView.as_view(),       name="org_ops"),
+    path("ops/stream/", org.OpsStreamView.as_view(), name="org_ops_stream"),
     path("billing/",   org.BillingView.as_view(),   name="org_billing"),
 
     path("integrations/",          integrations.IntegrationsView.as_view(),     name="org_integrations"),

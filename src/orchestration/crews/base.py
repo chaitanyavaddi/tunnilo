@@ -117,8 +117,13 @@ class TunnelCrew(ABC):
         """Runs it. Every `engine:*` event for this crew comes out of here."""
         brief = self.brief()
         spec = replace(self.spec(), extra_tools=tuple(self.tools()))
+        # Pending bubble face: a specialist when the ticket has one, else the
+        # chair. Task Manager still chairs hierarchical runs; it should not be
+        # the only face the requester sees while work is happening.
+        roster = [a for a in self.roster() if a is not None]
+        lead = roster[0] if roster else self.chair()
         return CrewRun(self.task.org, task=self.task, chat=self.chat,
-                       actor=self.task.requester).execute(
+                       actor=self.task.requester, lead_agent=lead).execute(
             spec, brief.description, brief.expected_output)
 
     def _spec(self, agents, process, manager) -> CrewSpec:

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Ops · Control room{% endblock %}
+
+{% comment %}
+Platform staff only. Cross-org control room on the main domain.
+{% endcomment %}
+
+{% block body %}
+<div class="flex min-h-screen flex-col bg-surface-subtle text-ink">
+  <header class="border-b border-border bg-surface px-6 py-4">
+    <div class="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
+      <div>
+        <p class="m-0 text-small uppercase tracking-[0.12em] text-muted">Tunnilo</p>
+        <h1 class="m-0 text-title font-semibold text-ink">Ops</h1>
+        <p class="m-0 mt-0.5 text-small text-muted">
+          Queue + task journey · live · staff only
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="{% url 'orgs:list' %}" class="text-small text-muted no-underline hover:text-ink">Console</a>
+        <a href="/admin/django_q/" class="text-small text-muted no-underline hover:text-ink">django-q admin</a>
+        <c-primitives.avatar name="{{ request.user.display_name }}" size="md" />
+      </div>
+    </div>
+  </header>
+
+  <div class="mx-auto flex w-full max-w-[1400px] flex-1 flex-col gap-4 px-6 py-5">
+    {% include "partials/ops/_queue.html" %}
+    {% include "partials/ops/_filters.html" %}
+    {% include "partials/ops/_body.html" %}
+  </div>
+
+  {% include "partials/ops/_stream.html" %}
+</div>
+{% endblock %}

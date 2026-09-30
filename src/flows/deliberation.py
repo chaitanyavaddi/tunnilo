@@ -212,12 +212,17 @@ class CrewOutcome:
     `turns` is the exchange itself — one record per agent that spoke or handed
     work on — kept structured rather than flattened to prose so the thinking
     disclosure can show each speaker with their own face.
+
+    `run` is the ChatRun that captured the explore rail for this kickoff, so
+    the step that posts the reply can finish it against the message and the
+    task chat can stream the same trail test chat shows.
     """
 
-    def __init__(self, reply='', turns=(), error=''):
+    def __init__(self, reply='', turns=(), error='', run=None):
         self.reply = Reply.clean(reply)
         self.turns = tuple(turns)
         self.error = error
+        self.run = run
 
     def __bool__(self) -> bool:
         return bool(self.reply.strip())
@@ -243,18 +248,55 @@ class CrewRun:
     it handed to — which is the real conversation behind the answer. Asking
     the model to summarise its own reasoning gives a tidy paragraph that may
     bear no relation to what happened; this is the transcript.
+
+    When a chat is attached, a ChatRun is opened at CREW_STARTED so the task
+    pane can show a pending Exploring shell (same shape as test chat) and so
+    thoughts/tools survive a reload on the final bubble.
     """
 
-    def __init__(self, org, *, task=None, chat=None, actor=None):
+    def __init__(self, org, *, task=None, chat=None, actor=None, lead_agent=None):
+        self._org = org
+        self._task = task
+        self._chat = chat
+        self._actor = actor
+        self._lead_agent = lead_agent
         self._translator = FrameTranslator(
             org, task=task, chat=chat, actor=actor)
 
     def execute(self, spec, description, expected_output='') -> CrewOutcome:
+        from chats.models import ChatRun, ChatRunEvent
+        from chats.services import ChatRunService
+
         reply, error, steps = '', '', []
-        for frame in run_crew(spec, description, expected_output):
+        run = None
+        seq = 0
+
+        for frame in run_crew(spec, description, expected_output,
+                              user=self._actor):
+            if frame.kind == FrameKind.CREW_STARTED and self._chat is not None:
+                run = self._open_run(spec)
+                if run is not None:
+                    self._translator.bind_run(run)
+
             envelope = self._translator.to_envelope(frame)
             if envelope is not None:
                 EventBus.publish(envelope)
+
+            if frame.kind == FrameKind.THOUGHT and run is not None:
+                meta = frame.meta or {}
+                tool = meta.get('tool') or ''
+                detail = str(meta.get('detail') or '')
+                said = (frame.text or '').strip()
+                if tool:
+                    seq += 1
+                    ChatRunService.record_event(
+                        run, ChatRunEvent.Kind.TOOL_CALL,
+                        label=tool, text=detail, seq=seq)
+                if said:
+                    seq += 1
+                    ChatRunService.record_event(
+                        run, ChatRunEvent.Kind.THOUGHT,
+                        label=frame.label or 'Thought', text=said, seq=seq)
 
             if frame.kind == FrameKind.THOUGHT:
                 steps.append(frame)
@@ -262,7 +304,35 @@ class CrewRun:
                 reply = frame.text
             elif frame.kind == FrameKind.ERROR:
                 error = frame.text
+                if run is not None:
+                    ChatRunService.finish_run(
+                        run, ChatRun.Status.FAILED, error=error or '')
 
         if error and not reply:
             logger.warning('Crew run produced no output: %s', error)
-        return CrewOutcome(reply=reply, turns=Transcript.of(steps, reply), error=error)
+        return CrewOutcome(
+            reply=reply, turns=Transcript.of(steps, reply),
+            error=error, run=run)
+
+    def _open_run(self, spec):
+        """A ChatRun for this kickoff — needs a lead agent because the model
+        requires one. Prefer an explicit lead, then the chat's agent, then
+        the crew chair / first specialist."""
+        from chats.models import ChatRun
+
+        agent = (
+            self._lead_agent
+            or (self._chat.agent if self._chat is not None else None)
+            or getattr(spec, 'manager_agent', None)
+            or (spec.agents[0] if getattr(spec, 'agents', None) else None)
+        )
+        if agent is None or self._chat is None:
+            return None
+        return ChatRun.objects.create(
+            org=self._org,
+            agent=agent,
+            chat=self._chat,
+            started_by=self._actor,
+            source=ChatRun.Source.APP,
+            status=ChatRun.Status.RUNNING,
+        )

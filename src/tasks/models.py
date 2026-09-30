@@ -96,6 +96,11 @@ class TunnelTask(BaseModel):
 
     title    = models.CharField(max_length=300)
     raw_text = models.TextField(blank=True, default='')
+    # Task Manager's expanded brief for whoever is assigned — what the
+    # requester is asking and how to approach it. Canonical ask stays in
+    # `raw_text`; this is the handoff the specialists read, not a rewrite
+    # that replaces the user's words.
+    brief = models.TextField(blank=True, default='')
 
     requester       = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='requested_work_items')
     requester_email = models.CharField(max_length=254, blank=True, default='')

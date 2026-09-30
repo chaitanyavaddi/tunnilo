@@ -1,5 +1,6 @@
 from chats.services import ChatService
 from flows.commands import FlowContext, TaskFlow
+from orchestration.briefing import BriefingStep
 from orchestration.execution import ClosureStep, ExecuteStep
 from orchestration.introduction import IntroductionStep
 from orchestration.routing import RoutingStep
@@ -9,8 +10,9 @@ from tasks.models import TunnelTask
 from tasks.service import TunnelTaskService
 
 # The platform default, in the order the journey actually happens. Routing
-# runs once — it bows out as soon as the request has an owner — and the
-# working step runs on every turn after that.
+# runs once — it bows out as soon as the request has an owner — and writes
+# the Task Manager brief. Briefing fills that handoff when the requester
+# already picked agents themselves. The working step runs on every turn after.
 #
 # Introduction sits between routing and work rather than beside them: a
 # question about this place has nothing to do, so it answers and stops.
@@ -22,7 +24,9 @@ from tasks.service import TunnelTaskService
 # interrogated the requester about work it already knew how to do, which cost
 # a round trip and an apology on nearly every simple ask. An agent that
 # genuinely cannot start without an answer asks for one in its reply.
-DEFAULT_STEPS = (RoutingStep(), IntroductionStep(), ClosureStep(), ExecuteStep())
+DEFAULT_STEPS = (
+    RoutingStep(), BriefingStep(), IntroductionStep(), ClosureStep(), ExecuteStep(),
+)
 
 
 class TaskFlowRunner:

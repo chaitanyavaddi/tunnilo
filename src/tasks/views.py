@@ -182,7 +182,10 @@ def _pane_ctx(request, task):
         # anything has looked would be a lie.
         'show_suggestion': (not task.is_routed
                             and task.status == TunnelTask.Status.NEED_HUMAN),
-        'messages': ChatService.messages(task.chat) if pane == 'chat' and task.chat else [],
+        # Thinking is the explore rail on a ChatRun, not a bubble — same as the
+        # live TaskStream filter.
+        'messages': (ChatService.messages(task.chat, include_thinking=False)
+                     if pane == 'chat' and task.chat else []),
         'activity_rows': ActivityFeed().rows(events) if pane == 'activity' else [],
         'stream_after': events[-1].pk if events else 0,
         'llm_credential_missing': _missing_credential(task),
@@ -388,11 +391,15 @@ class TaskStreamView(OrgMemberRequiredMixin, View):
         after = int(request.GET.get('after') or 0)
         pane = _pick(request.GET.get('pane'), PANES)
         stream = EventStream.for_task(task, after_id=after)
+        # Keep the open tab across structural redraws — without pane= the
+        # board falls back to chat anyway, but an Activity viewer would be
+        # yanked to Chat every time status flipped mid-run.
+        refresh = f"{reverse('tasks:board')}?task={task.ref}&pane={pane}"
         task_stream = TaskStream(
             task, pane=pane,
-            refresh_url=f"{reverse('tasks:board')}?task={task.ref}",
+            refresh_url=refresh,
             message_of=lambda mid: (
-                ChatMessage.objects.select_related('agent', 'user').filter(pk=mid).first()
+                ChatMessage.objects.select_related('agent', 'user', 'chat').filter(pk=mid).first()
                 if mid else None),
         )
         return StreamingHttpResponse(

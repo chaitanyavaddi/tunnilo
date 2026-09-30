@@ -1,6 +1,7 @@
 import re
 
-from chats.services import ChatService
+from chats.models import ChatRun
+from chats.services import ChatService, ChatRunService
 from core.conversation import MessageKind, MessageRole
 from flows.commands import FlowContext, FlowStep, StepResult
 from orchestration.crews import TaskExecutionCrew
@@ -20,6 +21,10 @@ class ExecuteStep(FlowStep):
     The outcome is posted into the conversation by whoever did it; closing the
     ticket is settled against the requester's own confirmation rather than
     against the crew finishing.
+
+    Deliberation lives on the ChatRun explore rail (streamed into the task
+    pane the same way test chat shows Exploring), not as a second THINKING
+    bubble from the Task Manager.
     """
 
     name = 'execution'
@@ -29,7 +34,40 @@ class ExecuteStep(FlowStep):
         # finished ticket advanced by anything else would have the work done
         # over the top of it and land back on need-human, which is a closed
         # request quietly reopening itself.
-        return context.task.status not in TunnelTask.SETTLED
+        task = context.task
+        if task.status in TunnelTask.SETTLED:
+            return False
+        # need-human means we already handed the work back. Re-entering here
+        # only makes sense when the requester said something new — otherwise
+        # a duplicate advance (FlowClaim pending, stale queue) tells the crew
+        # "answer what they replied" when they never did, and the chat fills
+        # with confused apologies.
+        if task.status == TunnelTask.Status.NEED_HUMAN:
+            return self._requester_said_something_new(context)
+        return True
+
+    @staticmethod
+    def _requester_said_something_new(context: FlowContext) -> bool:
+        chat = context.chat or context.task.chat
+        if chat is None:
+            return False
+        last_user = (chat.messages
+                     .filter(role=MessageRole.USER)
+                     .exclude(kind=MessageKind.THINKING)
+                     .order_by('-pk')
+                     .values_list('pk', flat=True)
+                     .first())
+        if last_user is None:
+            return False
+        last_assistant = (chat.messages
+                          .filter(role=MessageRole.ASSISTANT)
+                          .exclude(kind=MessageKind.THINKING)
+                          .order_by('-pk')
+                          .values_list('pk', flat=True)
+                          .first())
+        if last_assistant is None:
+            return True
+        return last_user > last_assistant
 
     def run(self, context: FlowContext) -> StepResult:
         task = context.task
@@ -47,15 +85,21 @@ class ExecuteStep(FlowStep):
 
         if not outcome:
             TunnelTaskService.update_status(task, TunnelTask.Status.FAILED)
+            if outcome is not None and outcome.run is not None:
+                ChatRunService.finish_run(
+                    outcome.run, ChatRun.Status.FAILED,
+                    error=outcome.error or 'No result')
             return StepResult.blocked('The agents ran but produced no result.')
 
-        lead = spec.manager_agent or (spec.agents[0] if spec.agents else None)
-        if outcome.turns:
-            ChatService.add_assistant_message(
-                chat, outcome.deliberation, agent=lead,
-                kind=MessageKind.THINKING, task=task, payload=outcome.payload)
-        ChatService.add_assistant_message(
-            chat, outcome.reply, agent=crew.author(outcome) or lead, task=task)
+        author = crew.author(outcome) or spec.manager_agent or (
+            spec.agents[0] if spec.agents else None)
+        message = ChatService.add_assistant_message(
+            chat, outcome.reply, agent=author, task=task)
+
+        if outcome.run is not None:
+            ChatRunService.finish_run(
+                outcome.run, ChatRun.Status.SUCCEEDED, reply_message=message)
+
         self._settle(task)
         return StepResult.go(outcome.reply)
 

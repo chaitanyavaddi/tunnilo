@@ -16,10 +16,16 @@ class TaskExecutionCrew(AssignedCrew):
         self.delivered = task.status == TunnelTask.Status.NEED_HUMAN
 
     def facts(self) -> str:
+        brief = (self.task.brief or '').strip()
+        ask = (
+            f'Task Manager brief for you:\n{brief}\n\n'
+            if brief else
+            f'What they asked: {self.task.raw_text or self.task.title}\n\n'
+        )
         return (
             f'{self._standing()}{self.facts_coordination()}\n\n'
             f'Request: {self.task.title}\n'
-            f'What they asked: {self.task.raw_text or self.task.title}\n\n'
+            f'{ask}'
             f'The conversation so far:\n'
             f'{self.transcript() or "(nothing yet)"}'
         )

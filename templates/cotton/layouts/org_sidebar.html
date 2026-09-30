@@ -57,6 +57,7 @@ is.
   </c-layouts.sidebar-nav-item>
 
   <c-layouts.sidebar-nav-item href="{% url 'org_approvals' %}" icon="shield" label="Approvals" key="approvals" current="{{ active }}" count="{{ counts.requests|default:'' }}" />
+  <c-layouts.sidebar-nav-item href="{% url 'org_ops' %}" icon="zap" label="Ops" key="ops" current="{{ active }}" />
   <c-layouts.sidebar-nav-item href="{% url 'org_audit' %}" icon="log" label="Audit log" key="audit" current="{{ active }}" />
 
   <c-components.form.section-label class="mt-3.5 flex h-7 items-end px-2.5 pb-1">ORGANIZATION</c-components.form.section-label>

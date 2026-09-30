@@ -8,6 +8,7 @@ once, and `orgs` is an entity app that is not allowed to import them
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.views import View
 
 from agents.models import Agent
@@ -192,6 +193,40 @@ class AuditView(OrgConsoleView):
     def get(self, request):
         return render(request, 'pages/org/audit.html', self.context(
             request, events=EventService.recent(request.org)[:100]))
+
+
+class OpsView(OrgConsoleView):
+    """Org-scoped task journey + queue visibility (this workspace only)."""
+    active, title = 'ops', 'Ops'
+
+    def get(self, request):
+        from ops.views import build_ops_context
+
+        ctx = build_ops_context(
+            request,
+            org_id=request.org.pk,
+            org_locked=True,
+            form_action=reverse('org_ops'),
+            stream_url=reverse('org_ops_stream'),
+        )
+        return render(request, 'pages/ops/org.html', self.context(request, **ctx))
+
+
+class OpsStreamView(OrgConsoleView):
+    """Live SSE for the org Ops page."""
+    active, title = 'ops', 'Ops'
+
+    def get(self, request):
+        from ops.views import build_ops_context, stream_ops
+
+        ctx = build_ops_context(
+            request,
+            org_id=request.org.pk,
+            org_locked=True,
+            form_action=reverse('org_ops'),
+            stream_url=reverse('org_ops_stream'),
+        )
+        return stream_ops(request, ctx)
 
 
 class BillingView(OrgConsoleView):

@@ -194,6 +194,17 @@ class TunnelTaskService:
         return task, created
 
     @staticmethod
+    def set_brief(task, brief: str):
+        """Task Manager's handoff for the specialists on this ticket.
+
+        Does not touch `raw_text` — the requester's words stay the source of
+        truth; the brief is orientation layered on top.
+        """
+        task.brief = (brief or '').strip()
+        task.save(update_fields=['brief', 'updated_at'])
+        return task
+
+    @staticmethod
     def create_ticket(org, team, user, title, description, agents=(), notes=''):
         """A ticket opened straight from the board rather than born from a
         channel mention — same entity, same board, no source thread.

@@ -403,7 +403,7 @@ def run_task(agent, description, expected_output=''):
     yield Frame(kind=FrameKind.AGENT_FINISHED, label=agent.name)
 
 
-def run_crew(spec: CrewSpec, description, expected_output=''):
+def run_crew(spec: CrewSpec, description, expected_output='', *, user=None):
     """A whole group of agents on one piece of work.
 
     Yields the same Frames a single-agent run does, bracketed by CREW_STARTED
@@ -411,6 +411,10 @@ def run_crew(spec: CrewSpec, description, expected_output=''):
     inferring it from the text. Non-streaming underneath: several agents
     talking to each other produce interleaved output that reads as noise, so
     the group's answer arrives whole.
+
+    `user` is the requester the crew acts for — required for Composio apps
+    connected in personal mode (Gmail, Docs, …). Without it, specialists
+    build with no account and report that their tools are missing.
     """
     from engine.adapters import crewai_adapter as adapter
 
@@ -437,7 +441,7 @@ def run_crew(spec: CrewSpec, description, expected_output=''):
         crew_agents = [
             adapter.build_agent(a, streaming=False,
                                 allow_delegation=len(spec.agents) > 1,
-                                extra_tools=extra_tools)
+                                extra_tools=extra_tools, user=user)
             for a in spec.agents
         ]
         # A manager only chairs when the process says so, and the two have to
@@ -454,7 +458,7 @@ def run_crew(spec: CrewSpec, description, expected_output=''):
         # simply will not build. The specialists carry them, which is where
         # they belong anyway — the chair delegates, the doer acts.
         manager = (adapter.build_agent(spec.manager_agent, streaming=False,
-                                       allow_delegation=True)
+                                       allow_delegation=True, user=user)
                    if chaired else None)
         # In a hierarchical crew the manager decides who does what, so the
         # task must not already name an agent — naming one is what makes

@@ -1,4 +1,5 @@
-from chats.services import ChatService
+from chats.services import ChatService, ChatRunService
+from chats.models import ChatRun
 from core.conversation import MessageKind
 from flows.commands import Decision, FlowContext, FlowStep, StepResult
 from orchestration.crews import TaskRoutingCrew
@@ -14,6 +15,28 @@ NOWHERE_TO_PUT_IT = (
     'does this kind of work. Reply with more detail, or name the agent you '
     'want, and I will try again.'
 )
+
+
+def fallback_brief(task, agents, notes='') -> str:
+    """When the crew placed work without a brief, still give specialists
+    a clear handoff built from the original ask — not a second invention."""
+    names = ', '.join(a.name for a in agents)
+    lines = [
+        '**What they asked**',
+        (task.raw_text or task.title or '').strip() or '(no details)',
+        '',
+        '**Who is on it**',
+        names,
+    ]
+    if (notes or '').strip():
+        lines.extend(['', '**How to split it**', notes.strip()])
+    lines.extend([
+        '',
+        '**Plan**',
+        f'1. {names} — take the request above and do the work end to end.',
+        '2. Ask the requester only if something critical is missing.',
+    ])
+    return '\n'.join(lines)
 
 
 class RoutingStep(FlowStep):
@@ -69,6 +92,7 @@ class RoutingStep(FlowStep):
         data = Decision.parse(outcome.reply)
         said = str(data.get('reasoning') or '').strip()
         target = str(data.get('target') or '')
+        brief = str(data.get('brief') or '').strip()
 
         if target == 'introduction':
             # A question about the place, not work to plan. Recorded on the
@@ -84,26 +108,45 @@ class RoutingStep(FlowStep):
             return StepResult.blocked(said or NOWHERE_TO_PUT_IT)
 
         self._assign(context, chat, agents, said, outcome,
-                     notes=str(data.get('notes') or '').strip())
+                     notes=str(data.get('notes') or '').strip(),
+                     brief=brief)
         return StepResult.go(said)
 
-    def _assign(self, context, chat, agents, reasoning, outcome=None, notes=''):
-        """Records the assignment, then has the Task Manager say why it landed
-        there — in that order, so the message the requester reads is already
-        true of the ticket it is about."""
+    def _assign(self, context, chat, agents, reasoning, outcome=None, notes='',
+                brief=''):
+        """Records the assignment and posts the Task Manager's brief.
+
+        Deliberation stays on the ChatRun explore rail — not a second bubble.
+        The public message is the brief specialists will work from, with a
+        short line to the requester about who has it.
+        """
         task = context.task
         TunnelTaskService.assign(task, agents, notes=notes or None)
 
+        brief = (brief or '').strip() or fallback_brief(task, agents, notes)
+        TunnelTaskService.set_brief(task, brief)
+
         manager = PlatformDefaults.task_manager(task.org)
-        if outcome is not None and outcome.turns:
+        spoken = self._spoken(agents, reasoning, brief)
+        message = ChatService.add_assistant_message(
+            chat, spoken, agent=manager, kind=MessageKind.MESSAGE, task=task)
+
+        if outcome is not None and outcome.run is not None:
+            ChatRunService.finish_run(
+                outcome.run, ChatRun.Status.SUCCEEDED, reply_message=message)
+        elif outcome is not None and outcome.turns:
+            # Older path without a ChatRun: keep deliberation auditable as
+            # THINKING, but TaskStream hides it from the open chat log.
             ChatService.add_assistant_message(
                 chat, outcome.deliberation, agent=manager,
                 kind=MessageKind.THINKING, task=task, payload=outcome.payload)
-        ChatService.add_assistant_message(
-            chat, reasoning or self._fallback(agents), agent=manager,
-            kind=MessageKind.MESSAGE, task=task)
 
         context.bind(chat=chat, agents=agents)
+
+    def _spoken(self, agents, reasoning, brief) -> str:
+        """What the requester sees: who has it, then the brief for the crew."""
+        who = reasoning.strip() or self._fallback(agents)
+        return f'{who}\n\n{brief}'.strip()
 
     def _fallback(self, agents) -> str:
         """Said when the crew placed the work but gave no reason for it. Never

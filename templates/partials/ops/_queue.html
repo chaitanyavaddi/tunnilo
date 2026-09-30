@@ -1,0 +1,24 @@
+{# Four equal metric tiles. Inline grid so we don't depend on a rebuilt CSS. #}
+<div id="ops-queue" class="rounded-panel border border-border bg-surface p-3 text-ink"
+     style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+  <div class="rounded-control bg-surface-muted px-3 py-2.5">
+    <p class="m-0 text-small text-muted">Pending in queue</p>
+    <p class="m-0 mt-1 text-heading font-semibold tabular-nums text-ink">{{ queue.pending }}</p>
+    {% if queue.oldest_pending_age %}
+      <p class="m-0 mt-0.5 text-small text-faint">{{ queue.oldest_pending_age }}</p>
+    {% endif %}
+  </div>
+  <div class="rounded-control bg-surface-muted px-3 py-2.5">
+    <p class="m-0 text-small text-muted">Succeeded (1h)</p>
+    <p class="m-0 mt-1 text-heading font-semibold tabular-nums text-ink">{{ queue.succeeded_1h }}</p>
+  </div>
+  <div class="rounded-control bg-surface-muted px-3 py-2.5">
+    <p class="m-0 text-small text-muted">Failed (1h)</p>
+    <p class="m-0 mt-1 text-heading font-semibold tabular-nums {% if queue.failed_1h %}text-danger{% else %}text-ink{% endif %}">{{ queue.failed_1h }}</p>
+  </div>
+  <div class="rounded-control bg-surface-muted px-3 py-2.5">
+    <p class="m-0 text-small text-muted">Tasks claimed now</p>
+    <p class="m-0 mt-1 text-heading font-semibold tabular-nums text-ink">{{ queue.claimed_tasks }}</p>
+    <p class="m-0 mt-0.5 text-small text-faint">flow lock held by a worker</p>
+  </div>
+</div>

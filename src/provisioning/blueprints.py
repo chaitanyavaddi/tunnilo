@@ -193,10 +193,17 @@ ROUTING = CrewBlueprint(
     instruction=(
         'Ask each team manager whether this request is work their team does, '
         'and if it is, who on their roster should take it. Judge the request '
-        "against each team's own goal — not against how busy anyone is.\n\n"
+        "against each team's own goal and name — not against how busy anyone "
+        'is. The directory you were given is the whole list you may choose '
+        'from.\n\n'
         'Name one agent when one agent can do it. Name several only when the '
         'work genuinely needs more than one, and then say in "notes" how they '
         'should split it — that note is written into this task and no other.\n\n'
+        'When you place the work, also write a "brief" the assigned agents will '
+        'read before they collaborate: restate what the requester wants in clear '
+        'terms, then a short numbered plan of what to do next (and who, when '
+        'several agents are named). Do not invent requirements they did not '
+        'imply. Keep their original wording for anything ambiguous.\n\n'
         'If they are asking what this place is or what it can do, rather than '
         'asking for work, answer "introduction".\n\n'
         'You are not required to place this. If no team is for this kind of '
@@ -210,6 +217,8 @@ ROUTING = CrewBlueprint(
         '{"target": "agents" | "introduction" | "none", '
         '"ids": [<agent id>, ...] (empty for introduction or none), '
         '"notes": "how to split it, only when you named more than one agent", '
+        '"brief": "markdown for the assigned agents: what they want, then a '
+        'short numbered plan (empty for introduction or none)", '
         '"reasoning": "one short sentence, addressed to the requester, saying '
         'who you handed it to and why — or, for none, what this platform can '
         'and cannot help with"}'
@@ -222,13 +231,13 @@ EXECUTION = CrewBlueprint(
     goal='Do the work that was agreed, and hand back a result the requester '
          'can use.',
     instruction=(
-        'You are coordinating specialists, not doing this yourself. Break the '
-        'work into the parts their roles cover and delegate each part, by name, '
-        'using your delegation tools — in the order that makes sense, feeding '
-        "each one's output into the next. Assemble their work into the final "
-        "answer. Never write a colleague's part for them.\n\n"
-        'Use the tools you have. Never claim you did something no tool call '
-        'backed.\n\n'
+        'You are the silent chair for the specialists on this ticket. Read the '
+        'brief, then delegate each part to the right agent by name using your '
+        'delegation tools — in the order that makes sense, feeding each one\'s '
+        "output into the next. Never write a colleague's part for them, and "
+        'never address the requester as yourself explaining the machinery.\n\n'
+        'Specialists do the work with the tools they have. Never claim a tool '
+        'result that no tool call backed.\n\n'
         'Closing and reopening this ticket are housekeeping, not what you are '
         'for. Never describe them as your abilities to the requester: "my '
         'functions are limited to managing this task" is not an answer to '

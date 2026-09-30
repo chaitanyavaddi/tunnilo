@@ -1,5 +1,6 @@
-from orchestration.crews.base import TunnelCrew
+from orchestration.crews.base import Brief, TunnelCrew
 from orchestration.crews.roster import Rosters
+from provisioning import blueprints
 from provisioning.defaults import PlatformDefaults
 from provisioning.models import CrewDefinition
 
@@ -36,5 +37,17 @@ class TaskRoutingCrew(TunnelCrew):
             'A new request came in and needs an owner.\n\n'
             f'Title: {self.task.title}\n'
             f'What they asked: {self.task.raw_text or self.task.title}\n\n'
-            f'Who is available, by team:\n\n{self.rosters.as_text()}'
+            f'Who is available, by team:\n\n{self.rosters.as_text()}\n\n'
+            'Pick by name and goal. When you place the work, write a brief the '
+            'assigned agents will read: what the requester wants, then a short '
+            'numbered plan.'
+        )
+
+    def brief(self) -> Brief:
+        # Always use the factory JSON contract (includes `brief`) so orgs whose
+        # stored CrewDefinition predates that field still produce a handoff.
+        contract = blueprints.ROUTING.expected_output
+        return Brief(
+            description=f'{self.facts()}\n\n{self.definition.instruction}\n\n{contract}',
+            expected_output=contract,
         )
