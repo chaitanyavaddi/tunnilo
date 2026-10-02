@@ -1,0 +1,27 @@
+{% load static %}
+<section class="m-section-subtle relative overflow-hidden">
+  <div class="m-wrap pb-10 pt-16">
+    <p class="m-eyebrow">Tunnilo</p>
+    <h1 class="m-display max-w-[28rem]">
+      Your AI rollouts failed. The context is in your people’s heads.
+    </h1>
+    <p class="m-lead max-w-[32rem]">
+      We find where your team loses hours, set up agents that learn how your people already work, and hand them the repetitive parts in Slack. You approve, they do the rest.
+    </p>
+    <div class="m-btn-row">
+      <a href="#" class="m-btn m-btn-primary">
+        Book a setup call
+        <svg class="i size-3.5" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"></path></svg>
+      </a>
+      <a href="#how" class="m-btn m-btn-secondary">See how it works</a>
+    </div>
+  </div>
+  <div class="relative px-10 pb-0">
+    <div class="m-demo m-demo-hero relative z-2">
+      {% include "partials/marketing/_demo_frame.html" with name="DemoHome" scale="0.6667" %}
+    </div>
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 top-1/2 z-0">
+      <img src="{% static 'marketing/svg/illus_002_159994_56653eb8.svg' %}" width="1440" height="300" class="block w-full opacity-80" aria-hidden="true" alt="">
+    </div>
+  </div>
+</section>

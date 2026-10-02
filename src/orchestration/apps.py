@@ -20,6 +20,17 @@ class OrchestrationConfig(AppConfig):
         EventBus.subscribe(TaskScheduleSubscriber(),
                            EventType.TASK_SCHEDULED, EventType.TASK_DELETED)
 
+        from orchestration.routine_scheduling import RoutineScheduleSubscriber
+        from orchestration.routine_chain import RoutineChainSubscriber
+        EventBus.subscribe(
+            RoutineScheduleSubscriber(),
+            EventType.ROUTINE_SCHEDULED,
+            EventType.ROUTINE_DELETED,
+            EventType.ROUTINE_PUBLISHED,
+            EventType.ROUTINE_PAUSED,
+        )
+        EventBus.subscribe(RoutineChainSubscriber(), EventType.TASK_STATUS_CHANGED)
+
         # By path, not by instance: these providers' tools subclass CrewAI's
         # BaseTool, and importing them here would pull that whole tree into
         # every boot. See chats.services.turn_tools.

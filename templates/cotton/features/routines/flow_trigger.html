@@ -1,24 +1,19 @@
 <c-vars :routine="None" />
 {% comment %}
-Where a run starts: the schedule, and the thread it opens.
-
-"Runs start a thread in #content" is one sentence and not two fields, because
-the two facts only mean anything together — a schedule with nowhere to post
-is a routine nobody sees the output of.
+Where a run starts. Edit opens the trigger modal — the card itself stays a summary.
 {% endcomment %}
 <div class="flex gap-3.5">
-  <span class="mt-3 flex size-[26px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary">
+  <span class="mt-2.5 flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted">
     <c-primitives.icon name="calendar" size="14" />
   </span>
-  <div class="flex flex-1 flex-col gap-2 rounded-card border border-border bg-surface px-3.5 py-3">
-    <span class="text-body font-semibold text-ink">{{ routine.schedule_label|default:"No schedule yet" }}</span>
-    <span class="flex items-center gap-1.5 text-small text-muted">
-      <c-primitives.icon name="hash" size="14" />
-      {% if routine.post_channel_name %}
-        Runs start a thread in <span class="font-medium text-ink">#{{ routine.post_channel_name }}</span>
-      {% else %}
-        No channel yet — runs will have nowhere to post
-      {% endif %}
-    </span>
+  <div class="flex flex-1 items-center gap-3 rounded-card border border-dashed border-border bg-surface-subtle px-3.5 py-2.5">
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="text-label font-medium tracking-[0.06em] text-muted">
+        TRIGGER · {% if routine.uses_slack %}SCHEDULE + SLACK{% else %}SCHEDULE{% endif %}
+      </span>
+      <span class="truncate text-body font-semibold text-ink">{{ routine.trigger_label }}</span>
+    </div>
+    <c-primitives.icon-button name="pencil" label="Edit trigger" variant="bordered" size="sm"
+                              href="?routine={{ routine.slug }}&tab=flow&edit=trigger" />
   </div>
 </div>

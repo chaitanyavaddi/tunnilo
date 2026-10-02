@@ -1,0 +1,45 @@
+"""Publish, pause, and run-now for a routine."""
+from django.contrib import messages
+from django.views import View
+from django_q.tasks import async_task
+
+from core.mixins import OrgMemberRequiredMixin
+from routines.service import RoutineService
+from routines.views._helpers import redirect_to_flow, routine_or_404
+
+
+class RoutinePublishView(OrgMemberRequiredMixin, View):
+
+    def post(self, request, slug):
+        routine = routine_or_404(request.org, slug)
+        try:
+            RoutineService.publish(routine, actor=request.user)
+            messages.success(request, f'{routine.name} is live.')
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        return redirect_to_flow(routine)
+
+
+class RoutinePauseView(OrgMemberRequiredMixin, View):
+
+    def post(self, request, slug):
+        routine = routine_or_404(request.org, slug)
+        RoutineService.pause(routine, actor=request.user)
+        messages.success(request, f'{routine.name} is paused.')
+        return redirect_to_flow(routine)
+
+
+class RoutineRunNowView(OrgMemberRequiredMixin, View):
+
+    def post(self, request, slug):
+        routine = routine_or_404(request.org, slug)
+        if not routine.steps.filter(kind='work').exists():
+            messages.error(request, 'Add at least one Task step before running.')
+            return redirect_to_flow(routine)
+        async_task(
+            'routines.tasks.start_routine_run',
+            routine_id=routine.pk,
+            actor_id=request.user.pk,
+        )
+        messages.success(request, 'Run started.')
+        return redirect_to_flow(routine, tab='runs')

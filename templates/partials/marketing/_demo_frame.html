@@ -1,0 +1,12 @@
+{% load static %}
+{# Scaled product board embed (WebHome6 dc-import replacement). #}
+{% with demo_path="marketing/demos/"|add:name|add:".dc.html" %}
+<iframe
+  src="{% static demo_path %}"
+  title="{{ name }}"
+  class="pointer-events-none block h-[900px] w-[1440px] border-0"
+  style="transform: scale({{ scale|default:'0.6667' }}); transform-origin: 0 0;"
+  loading="lazy"
+  tabindex="-1"
+></iframe>
+{% endwith %}

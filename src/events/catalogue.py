@@ -25,6 +25,11 @@ class EventType(models.TextChoices):
     TASK_SCHEDULED      = 'tasks:task_scheduled',      'Task scheduled'
     TASK_BLOCKED        = 'tasks:task_blocked',        'Task blocked'
 
+    ROUTINE_SCHEDULED = 'routines:routine_scheduled', 'Routine scheduled'
+    ROUTINE_DELETED   = 'routines:routine_deleted',   'Routine deleted'
+    ROUTINE_PUBLISHED = 'routines:routine_published', 'Routine published'
+    ROUTINE_PAUSED    = 'routines:routine_paused',    'Routine paused'
+
     CREW_STARTED   = 'engine:crew_started',   'Crew started'
     CREW_FINISHED  = 'engine:crew_finished',  'Crew finished'
     AGENT_STARTED  = 'engine:agent_started',  'Agent started'
@@ -51,6 +56,10 @@ EVENT_ICONS = {
     EventType.TASK_STATUS_CHANGED: 'check',
     EventType.TASK_SCHEDULED:      'calendar',
     EventType.TASK_BLOCKED:        'alert',
+    EventType.ROUTINE_SCHEDULED:   'calendar',
+    EventType.ROUTINE_DELETED:     'trash',
+    EventType.ROUTINE_PUBLISHED:   'check',
+    EventType.ROUTINE_PAUSED:      'clock',
     EventType.CREW_STARTED:        'users',
     EventType.CREW_FINISHED:       'users',
     EventType.AGENT_STARTED:       'bot',

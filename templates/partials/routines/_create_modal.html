@@ -1,8 +1,6 @@
 <c-vars />
 {% comment %}
-Minimal on purpose: a name, and straight into the flow editor to add steps
-and a schedule — asking for those here too would just be re-asking for them
-a second time on the very next screen.
+Name + goal on create. Trigger and steps are set on the flow editor next.
 {% endcomment %}
 <c-components.common.modal id="new-routine" title="New routine" width="440">
   <form method="post" action="{% url 'routines:create' %}" class="flex flex-col gap-3">
@@ -11,7 +9,11 @@ a second time on the very next screen.
       <span class="text-small font-medium text-ink">Name</span>
       <c-primitives.input name="name" placeholder="What does this routine do?" soft="" autofocus="" />
     </label>
-    <p class="m-0 text-small text-muted">You'll add steps and a schedule next.</p>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Goal</span>
+      <c-primitives.textarea name="goal" rows="3" soft=""
+                             placeholder="What should a successful run achieve?" />
+    </label>
   </form>
 
   <c-slot name="footer">

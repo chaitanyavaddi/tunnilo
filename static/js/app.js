@@ -71,6 +71,101 @@
     }).then(function (r) { if (r.ok) location.reload(); });
   };
 
+  /* Routine flow step reorder. HTML5 drag on the step card; the drop target
+   * is the list of [data-step-row] wrappers. After a drop we POST the new
+   * order and let HTMX swap #routine-flow. */
+  var _routineDragId = null;
+
+  window.tunnelRoutineDragStart = function (event, stepId) {
+    _routineDragId = String(stepId);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', _routineDragId);
+    var row = event.target.closest('[data-step-row]');
+    if (row) row.classList.add('opacity-50');
+  };
+
+  window.tunnelRoutineDragEnd = function (event) {
+    _routineDragId = null;
+    document.querySelectorAll('[data-step-row].opacity-50').forEach(function (el) {
+      el.classList.remove('opacity-50');
+    });
+    document.querySelectorAll('[data-step-row].ring-1').forEach(function (el) {
+      el.classList.remove('ring-1', 'ring-accent');
+    });
+  };
+
+  window.tunnelRoutineDragOver = function (event) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    var row = event.target.closest('[data-step-row]');
+    var list = event.currentTarget;
+    if (!row || !list || !_routineDragId) return;
+    document.querySelectorAll('[data-step-row].ring-1').forEach(function (el) {
+      if (el !== row) el.classList.remove('ring-1', 'ring-accent');
+    });
+    row.classList.add('ring-1', 'ring-accent');
+    var dragging = list.querySelector('[data-step-row][data-step-id="' + _routineDragId + '"]');
+    if (!dragging || dragging === row) return;
+    var rect = row.getBoundingClientRect();
+    var before = event.clientY < rect.top + rect.height / 2;
+    if (before) list.insertBefore(dragging, row);
+    else list.insertBefore(dragging, row.nextSibling);
+  };
+
+  window.tunnelRoutineDrop = function (event) {
+    event.preventDefault();
+    var list = event.currentTarget;
+    if (!list) return;
+    var ids = Array.prototype.map.call(
+      list.querySelectorAll('[data-step-row]'),
+      function (el) { return el.getAttribute('data-step-id'); }
+    ).filter(Boolean);
+    var url = list.getAttribute('data-reorder-url');
+    if (!url || !ids.length) return;
+    var body = new URLSearchParams();
+    body.set('order', ids.join(','));
+    fetch(url, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrfToken(),
+        'HX-Request': 'true',
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    }).then(function (r) { return r.text(); }).then(function (html) {
+      var tmp = document.createElement('div');
+      tmp.innerHTML = html.trim();
+      var next = tmp.firstElementChild;
+      var cur = document.getElementById('routine-flow');
+      if (next && cur) cur.replaceWith(next);
+      window.tunnelRoutineBindFlow && window.tunnelRoutineBindFlow();
+    });
+  };
+
+  window.tunnelRoutineBindFlow = function () {
+    var list = document.getElementById('routine-steps');
+    if (!list || list.dataset.bound === '1') return;
+    list.dataset.bound = '1';
+    list.addEventListener('dragover', window.tunnelRoutineDragOver);
+    list.addEventListener('drop', window.tunnelRoutineDrop);
+  };
+
+  document.body.addEventListener('htmx:afterSwap', function (event) {
+    if (event.target && (event.target.id === 'routine-flow' || event.target.querySelector?.('#routine-flow'))) {
+      var list = document.getElementById('routine-steps');
+      if (list) list.dataset.bound = '';
+      window.tunnelRoutineBindFlow && window.tunnelRoutineBindFlow();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      window.tunnelRoutineBindFlow && window.tunnelRoutineBindFlow();
+    });
+  } else {
+    window.tunnelRoutineBindFlow && window.tunnelRoutineBindFlow();
+  }
+
   /* The create-task modal's agent picker: one checkbox is both the value
    * TaskCreateView reads (`name="agents"`) and the thing that drives the
    * visible chip list, so the two can never drift apart the way a hidden

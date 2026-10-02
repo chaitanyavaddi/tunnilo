@@ -33,6 +33,7 @@ class Origin(models.TextChoices):
     WHATSAPP = 'whatsapp', 'WhatsApp'
     TELEGRAM = 'telegram', 'Telegram'
     EMAIL    = 'email',    'Email'
+    ROUTINE  = 'routine',  'Routine'
 
 
 ORIGIN_ICONS = {
@@ -41,6 +42,7 @@ ORIGIN_ICONS = {
     Origin.WHATSAPP: 'message-circle',
     Origin.TELEGRAM: 'send',
     Origin.EMAIL:    'mail',
+    Origin.ROUTINE:  'routines',
 }
 
 

@@ -1,0 +1,38 @@
+<c-vars :routine="None" />
+{% comment %}
+Add a Task or a Wait. The menu must be a direct child of [data-open] so the
+[[data-open=true]>&]:block Tailwind variant can reveal it.
+{% endcomment %}
+<div class="relative pt-3.5" data-open="false"
+     hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+     hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
+  <div class="flex gap-3.5">
+    <span class="w-[26px]"></span>
+    <button type="button"
+            class="flex h-[34px] flex-1 items-center justify-center gap-2 rounded-control border border-dashed border-border bg-transparent text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+            hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open !== 'true' ? 'true' : 'false'">
+      <c-primitives.icon name="plus" size="14" />
+      Add a step
+    </button>
+  </div>
+  <div class="absolute left-[40px] right-0 top-full z-40 mt-1 hidden overflow-hidden rounded-control border border-border bg-surface shadow-lg [[data-open=true]>&]:block">
+    <form method="post" action="{% url 'routines:step_add' routine.slug %}">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="work">
+      <button type="submit" class="flex h-10 w-full items-center gap-2.5 px-3.5 text-left text-body text-ink hover:bg-surface-subtle">
+        <c-features.routines.step-kind-badge kind="work" />
+        Task
+        <span class="text-small text-muted">— agents do the work</span>
+      </button>
+    </form>
+    <form method="post" action="{% url 'routines:step_add' routine.slug %}">
+      {% csrf_token %}
+      <input type="hidden" name="kind" value="wait">
+      <button type="submit" class="flex h-10 w-full items-center gap-2.5 px-3.5 text-left text-body text-ink hover:bg-surface-subtle">
+        <c-features.routines.step-kind-badge kind="wait" />
+        Wait
+        <span class="text-small text-muted">— pause for hours or days</span>
+      </button>
+    </form>
+  </div>
+</div>

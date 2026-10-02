@@ -33,7 +33,7 @@ The product is sold with implementation help (we set up the first agents with th
 | Tool | A connected capability an operation may use (an app integration or custom tool). Configured per operation with Run as and Approval. |
 | Knowledge | Documents in the team Library attached to an operation. |
 | Task | One piece of work, usually started by tagging @Tunnilo in a Slack thread. Routed to one or more agents. |
-| Routine | A scheduled chain of steps. Each step is done by an agent; its output feeds the next step. |
+| Routine | A chain of task templates. Starts from a trigger (schedule or Slack message). Each Work step becomes a real task when the routine runs; an Approval step waits on a person; an End step finishes the run. |
 | Run | One execution of a routine (or of a task step), with a status and a log. |
 | Session | One conversation handled by an agent: a Slack thread, a routine step or a test chat. Shown in Activity. |
 | Task manager | The built-in router that reads an ask and assigns it to the agent(s) whose role and operations fit. |
@@ -53,7 +53,7 @@ The product is sold with implementation help (we set up the first agents with th
 ### Agent groups (and the Content Group screen)
 - Groups of agents with shared group instructions and "how tasks are shared" (best fit / take turns) are **removed entirely**: no model, no page, no sidebar section, no group chip on routine steps, no "Agent groups" nav item, no group activity in Home.
 - Why: collaboration is task-specific. A group couples agents globally, so editing a group silently changes every routine and task that uses it. It also added a second place to write instructions.
-- Replacement: when a task needs several agents, the requester picks them and writes **coordination notes** for the task manager (per task). Routine steps each name one agent.
+- Replacement: when a task needs several agents, the requester picks them and writes **coordination notes** for the task manager (per task). A Work step in a routine uses the same task modal, so it can name one or more agents the same way.
 - The one thing kept from the group screen is its visual language: the header, stat cards, members-style table and the instructions box styling. These now define the look of every entity page.
 
 ### Tabs in the agent page center
@@ -112,12 +112,23 @@ The product is sold with implementation help (we set up the first agents with th
 
 ## 8. Routines
 
-### Routines page (board: `Routines.dc.html`; filled example `DemoRoutines.dc.html`)
-- Three columns: routine list (with on/off per routine and "New routine"), the flow editor, a right pane (320px) with Schedule and Next and recent runs.
-- Header: routine name, Active/Paused pill, one meta line ("Every Monday at 9:00 AM · 3 steps · Owned by …"). Tabs: Flow, Runs, Settings.
-- Flow: Trigger (schedule + where runs post, e.g. "Runs start a thread in #content"), then numbered steps. Each step: title, assignee chip (**one agent**), "Produces <output name>", optional "If stuck, asks <person>". Connectors read "Passes <output> to the next step". Finish step (e.g. "post the digest in the run thread"). "Add a step" at the end.
-- Each run opens a Slack thread; every step becomes a task in it.
-- Top bar: search routines, secondary "Run now", primary "New routine".
+### Routines page (board: `Routines.dc.html`; filled example `DemoRoutines.dc.html`; trigger modal `RoutinesTrigger.dc.html`)
+- Three columns: routine list (rectangular cards: name + truncated goal; dashed "Add a routine" under the list), the flow editor, a right pane (360px) for editing the selected step or trigger.
+- Create asks for **Name** and **Goal**. Goal is the why; shown under the name in the list and on Settings.
+- Header: routine name, Active/Paused pill, meta line, goal. Tabs: Flow, Runs, Settings.
+- Top bar: search, **Run now**, **Publish** (or **Pause** when active). Publish requires ≥1 Task step and a usable trigger.
+- Flow reads top to bottom: **Trigger** → numbered Task/Wait steps → "Add a step". No End node.
+- **Trigger:** Schedule with optional Slack on-demand. Edit opens in the right pane.
+- **Step kinds:** Task (Work) and Wait. Tools stay on operations.
+- Connectors read "Passes \<Hands over\> to the next step". At run time the prior step's outcome summary (+ Bunny URI) seeds the next task brief.
+- Each run creates a `RoutineRun`; every Work step becomes a `TunnelTask` (`origin=routine`) linked via `routine_run` / `routine_step`.
+
+### Publish, schedule, and artifacts
+- **Publish** → `status=active` and, when the trigger uses a schedule with cron, a django-q `Schedule` named `routine:{pk}` calling `routines.tasks.run_scheduled_routine`. **Pause** clears that Schedule.
+- **Run now** enqueues `routines.tasks.start_routine_run` regardless of Active.
+- Preference lives on the Routine; orchestration’s `RoutineScheduler` mirrors `TaskScheduler` via `ROUTINE_SCHEDULED` / publish / pause / delete events. Schedule rows exist only when Active + schedule trigger + non-empty cron. `next_run_at` is written on sync.
+- Step outcomes are written to Bunny under `{org_id}/tasks/{task_id}/…` (also `teams/` and `persons/` prefixes for library and personal files). Orchestration stores pointers + short summaries only — never durable blobs on the web box.
+- **boat.dev (later):** heavy crew work moves to one VM per org (or per team when large). Shared contract is DB + Bunny URLs; no local-disk outcomes. Until then, shared django-q `qcluster` runs everything.
 
 ## 9. Approvals and suggestions (ivory)
 
@@ -138,7 +149,7 @@ The product is sold with implementation help (we set up the first agents with th
 
 - One filled primary button per view. Everything else is secondary, a link or an icon button.
 - Row actions: vertical three-dot menu at the end of the row.
-- Entity page layout: page padding 20px 24px, 16px between blocks, header then stat cards then cards. Right panes: 380px default, 440px on Agent details, 420px on Tasks, 320px on Routines.
+- Entity page layout: page padding 20px 24px, 16px between blocks, header then stat cards then cards. Right panes: 380px default, 440px on Agent details, 420px on Tasks, 360px on Routines (step editor).
 - Tables: 48px card header (title, count chip, action), 34px column header (11px uppercase, `surface-subtle`), 52px rows with a 32px icon tile and a two-line cell.
 - Property panes: label and icon on the left, value on the right; editable values sit in a soft field (`surface-subtle` with a faint border); dropdowns show a chevron; read-only meta is plain text.
 - Copy: sentence case, no em dashes, verbs on buttons, empty states invite ("No runs yet" + one sentence).
@@ -169,5 +180,7 @@ The product is sold with implementation help (we set up the first agents with th
 | Create task modal | TaskModal | |
 | Home brief | HomeBrief | DemoHome |
 | Routines | Routines | DemoRoutines |
+| Routine step edit modal | DemoRoutines (modal open) | |
+| Routine trigger modal | RoutinesTrigger | |
 
 Do not build from: Group (dropped), AgentConfig (superseded by the Config tab), DemoInterview (onboarding, later), any Web* board (marketing site).

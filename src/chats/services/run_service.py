@@ -15,8 +15,13 @@ class ChatRunService:
         # TEST, not APP: trying something out is not work the agent did, and
         # counting it as such put every experiment in Recent runs beside real
         # tickets (item 4 feedback).
-        source = (ChatRun.Source.TEST if chat.kind == Chat.Kind.DIRECT
-                  else ChatRun.Source.APP)
+        # Routine-born tickets tag their chat runs so Logs can filter them.
+        if chat.kind == Chat.Kind.DIRECT:
+            source = ChatRun.Source.TEST
+        elif getattr(getattr(chat, 'task', None), 'origin', None) == 'routine':
+            source = ChatRun.Source.ROUTINE
+        else:
+            source = ChatRun.Source.APP
         return ChatRun.objects.create(
             org=chat.org,
             agent=chat.agent,

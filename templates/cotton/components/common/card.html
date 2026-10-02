@@ -4,8 +4,7 @@ The standard card: a 48px header carrying a title, an optional count chip and
 one action, then the body (DECISIONS section 11).
 
 `fills` makes it take the remaining height of the page column and scroll its
-own body — what the Operations card does, so the Recent runs card below it
-stays visible.
+own body — what the Operations card does on the agent Workspace tab.
 {% endcomment %}
 <section class="flex flex-col overflow-hidden rounded-card border border-border bg-surface {% if fills %}min-h-0 flex-1{% endif %} {{ class }}" {{ attrs }}>
   {% if title or actions %}

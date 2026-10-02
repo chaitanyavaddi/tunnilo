@@ -18,25 +18,58 @@
       <c-components.common.breadcrumb :crumbs="crumbs" />
       <c-slot name="right">
         <c-components.common.search-field placeholder="Search routines" />
-        {% if routine %}<c-primitives.button size="sm" icon="play-circle">Run now</c-primitives.button>{% endif %}
-        <c-primitives.button variant="primary" icon="plus"
-                             hx-on:click="document.getElementById('new-routine').showModal()">New routine</c-primitives.button>
+        {% if routine %}
+          <form method="post" action="{% url 'routines:run_now' routine.slug %}" class="m-0">
+            {% csrf_token %}
+            <c-primitives.button size="sm" icon="play-circle" type="submit">Run now</c-primitives.button>
+          </form>
+          {% if routine.is_active %}
+            <form method="post" action="{% url 'routines:pause' routine.slug %}" class="m-0">
+              {% csrf_token %}
+              <c-primitives.button size="sm" type="submit">Pause</c-primitives.button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'routines:publish' routine.slug %}" class="m-0"
+                  {% if publish_errors %}title="{{ publish_errors.0 }}"{% endif %}>
+              {% csrf_token %}
+              <c-primitives.button size="sm" variant="primary" type="submit"
+                                   {% if publish_errors %}disabled{% endif %}>Publish</c-primitives.button>
+            </form>
+          {% endif %}
+        {% endif %}
       </c-slot>
     </c-layouts.topbar>
 
     <div class="flex min-h-0 flex-1">
-      {# Column one: the routines themselves, with on/off per routine. #}
-      <div class="flex w-[228px] shrink-0 flex-col gap-px overflow-y-auto border-r border-border bg-surface-subtle p-2 scroll-thin">
-        {% for item in routines %}
-          <a href="?routine={{ item.slug }}"
-             class="flex h-(--nav-row-h) items-center gap-2 rounded-field px-2.5 text-body no-underline
-                    {% if routine and item.slug == routine.slug %}bg-accent-soft font-medium text-ink{% else %}text-text hover:bg-surface-muted{% endif %}">
-            <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
-            <span class="min-w-0 flex-1 truncate">{{ item.name }}</span>
-          </a>
-        {% empty %}
-          <p class="m-0 px-2.5 py-3 text-small text-muted">No routines yet.</p>
-        {% endfor %}
+      {# Column one: routine cards + dashed add. #}
+      <div class="flex w-[280px] shrink-0 flex-col border-r border-border bg-surface-subtle">
+        <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2 scroll-thin">
+          {% for item in routines %}
+            <a href="?routine={{ item.slug }}"
+               class="flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2.5 no-underline
+                      {% if routine and item.slug == routine.slug %}border-accent-soft-border bg-accent-soft{% else %}border-border bg-surface hover:bg-surface-muted{% endif %}">
+              <span class="flex min-w-0 items-center gap-2">
+                <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
+                <span class="min-w-0 flex-1 truncate text-body font-medium text-ink">{{ item.name }}</span>
+              </span>
+              {% if item.goal %}
+                <span class="line-clamp-2 pl-5 text-small text-muted">{{ item.goal }}</span>
+              {% else %}
+                <span class="pl-5 text-small text-faint">No goal yet</span>
+              {% endif %}
+            </a>
+          {% empty %}
+            <p class="m-0 px-2.5 py-3 text-small text-muted">No routines yet.</p>
+          {% endfor %}
+        </div>
+        <div class="shrink-0 border-t border-border p-2">
+          <button type="button"
+                  class="flex h-[34px] w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-border bg-transparent text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+                  hx-on:click="document.getElementById('new-routine').showModal()">
+            <c-primitives.icon name="plus" size="14" />
+            Add a routine
+          </button>
+        </div>
       </div>
 
       {% if routine %}
@@ -50,11 +83,17 @@
             {% endif %}
           </div>
           <p class="m-0 text-small text-muted">{{ routine.meta_line }}</p>
+          {% if routine.goal %}
+            <p class="m-0 text-small text-muted">{{ routine.goal }}</p>
+          {% endif %}
 
           <c-components.common.tabs label="Routine" class="-mx-6 px-6">
-            <c-components.common.tab label="Flow" name="flow" active="{{ tab }}" />
-            <c-components.common.tab label="Runs" name="runs" active="{{ tab }}" />
-            <c-components.common.tab label="Settings" name="settings" active="{{ tab }}" />
+            <c-components.common.tab label="Flow" name="flow" active="{{ tab }}"
+                                     data-soft-nav="?routine={{ routine.slug }}&tab=flow" />
+            <c-components.common.tab label="Runs" name="runs" active="{{ tab }}"
+                                     data-soft-nav="?routine={{ routine.slug }}&tab=runs" />
+            <c-components.common.tab label="Settings" name="settings" active="{{ tab }}"
+                                     data-soft-nav="?routine={{ routine.slug }}&tab=settings" />
           </c-components.common.tabs>
 
           {% if tab == 'runs' %}
@@ -64,7 +103,7 @@
                   <c-features.routines.run-row :run="run" />
                 {% empty %}
                   <c-components.common.empty-state title="No runs yet" icon="clock"
-                    note="Each run opens a thread and turns every step into a task inside it." />
+                    note="Each run opens a thread and turns every Work step into a task inside it." />
                 {% endfor %}
               </div>
             </c-components.common.card>
@@ -78,6 +117,9 @@
                 <c-components.form.prop-row label="Team" icon="users" :editable="False">
                   {{ routine.team.name }}
                 </c-components.form.prop-row>
+                <c-components.form.prop-row label="Goal" icon="target" :editable="False">
+                  {{ routine.goal|default:"None yet" }}
+                </c-components.form.prop-row>
                 <c-components.form.prop-row label="Description" icon="align-left" :editable="False">
                   {{ routine.description|default:"None yet" }}
                 </c-components.form.prop-row>
@@ -85,59 +127,19 @@
             </c-components.common.card>
 
           {% else %}
-            {% comment %}
-            The flow reads top to bottom as one chain: trigger, then a numbered
-            step per task, with the connector between saying what travels down
-            it. DECISIONS section 8.
-            {% endcomment %}
-            <div class="flex flex-col">
-              <c-features.routines.flow-trigger :routine="routine" />
-              {% for step in routine.steps.all %}
-                <c-features.routines.flow-connector output="{{ step.previous_output }}" />
-                <c-features.routines.flow-step :step="step" :number="forloop.counter" />
-              {% endfor %}
-              <c-features.routines.flow-connector output="{{ routine.last_output }}" :final="True" />
-              <c-features.routines.flow-finish :routine="routine" />
-
-              <div class="flex gap-3.5 pt-3.5">
-                <span class="w-[26px]"></span>
-                <c-primitives.button icon="plus" class="flex-1">Add a step</c-primitives.button>
-              </div>
-            </div>
+            {% include "partials/routines/_flow.html" %}
           {% endif %}
         </c-layouts.page-content>
 
-        <c-layouts.right-pane width="320" label="Schedule and runs">
-          {% comment %}
-          Stacked rather than label-left: at 320px a 116px label column leaves
-          no room for a date, and every value here was ellipsised.
-          {% endcomment %}
-          <div class="flex flex-col gap-3.5 px-[18px] py-3.5">
-            <c-components.form.section-label>SCHEDULE</c-components.form.section-label>
-            {% for row in schedule_rows %}
-              <div class="flex flex-col gap-1">
-                <span class="flex items-center gap-1.5 text-small text-muted">
-                  <c-primitives.icon name="{{ row.icon }}" size="14" />{{ row.label }}
-                </span>
-                <span class="text-body text-ink">{{ row.value }}</span>
-              </div>
-            {% endfor %}
-
-            <c-primitives.divider />
-            <c-components.form.section-label>RECENT RUNS</c-components.form.section-label>
-            {% for run in runs|slice:":5" %}
-              <c-features.routines.run-row :run="run" class="border-0 px-0 py-0" />
-            {% empty %}
-              <span class="text-small text-faint">No runs yet.</span>
-            {% endfor %}
-          </div>
+        <c-layouts.right-pane width="360" label="Step editor">
+          {% include "partials/routines/_editor_pane.html" %}
         </c-layouts.right-pane>
       {% else %}
         <c-layouts.page-content class="items-center justify-center">
           <c-components.common.empty-state title="No routines on this team yet" icon="routines"
-            note="A routine is a set of tasks run in order on a schedule. Each step is done by one agent, and its output feeds the next.">
+            note="A routine is a chain of tasks. Set a trigger, then add Task and Wait steps.">
             <c-primitives.button variant="primary" icon="plus" class="mt-3"
-                               hx-on:click="document.getElementById('new-routine').showModal()">New routine</c-primitives.button>
+                               hx-on:click="document.getElementById('new-routine').showModal()">Add a routine</c-primitives.button>
           </c-components.common.empty-state>
         </c-layouts.page-content>
       {% endif %}

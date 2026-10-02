@@ -1,10 +1,8 @@
 """The agent pages.
 
-Config-first: the centre column is the agent's operations and its recent runs,
-and everything you set lives in the right pane (DECISIONS section 5). There
-are no Workspace / Logs / Configuration tabs in the centre any more, and no
-read-only config with an Edit button — config is always editable and saves
-itself.
+Config-first: the centre column is the agent's operations on Workspace, its
+runs on the Runs tab, and everything you set lives in the right pane
+(DECISIONS section 5). Config is always editable and saves itself.
 
 Views assemble plain context and hand it to a page, which composes components
 (FRONTEND.md rule 3). Anything that looks like it wants to build markup
@@ -65,9 +63,13 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
         team = agent.team
         operations = list(OperationService.rows(agent))
         tab = request.GET.get('tab', 'workspace')
-        if tab not in ('workspace', 'config', 'logs'):
+        # Old bookmarks used ?tab=logs.
+        if tab == 'logs':
+            tab = 'runs'
+        if tab not in ('workspace', 'config', 'runs'):
             tab = 'workspace'
-        selected_session = _selected_session(request, agent) if tab == 'logs' else None
+        on_runs = tab == 'runs'
+        selected_session = _selected_session(request, agent) if on_runs else None
         return render(request, 'pages/agents/detail.html', {
             'title': agent.name,
             'active': 'agents',
@@ -86,17 +88,18 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'stats': AgentService.stats(agent),
             'operations': operations,
             'operation_count': len(operations),
-            'runs': _recent_runs(agent),
             'models': available_models(),
             'model_label': _model_label(agent.llm_model),
             'model_options': [{'value': m, 'label': _model_label(m)} for m in available_models()],
             'visibility_options': _choices(Agent.Visibility),
             'approval_options': _choices(Agent.Approvals),
             'on_off': [{'value': 'true', 'label': 'On'}, {'value': 'false', 'label': 'Off'}],
-            'sessions': _sessions(agent) if tab == 'logs' else [],
+            # Runs list is fetched only on the Runs tab — Workspace does not
+            # pay for a query it will not render.
+            'sessions': _sessions(agent) if on_runs else [],
             'selected_session': selected_session,
             # The right pane is the test bench, always — visiting a session
-            # from Logs is the one time it is swapped for that session's own
+            # from Runs is the one time it is swapped for that session's own
             # detail instead (AgentActivity board), so this still has to
             # exist even when nothing will render it.
             **_test_chat(request, agent),
@@ -172,26 +175,8 @@ def _test_chat(request, agent) -> dict:
     }
 
 
-def _recent_runs(agent, limit=6):
-    """The Recent runs card. Empty is the normal state for a draft, and the
-    card says so rather than showing an empty table.
-
-    Test-chat runs are excluded: trying something on the bench is not work
-    the agent did for anybody, and listing it here beside real tickets made
-    the card read as busier than the agent actually was (item 4 feedback).
-    The Logs tab still shows them, which is where looking at your own
-    experiments belongs.
-    """
-    from chats.models import ChatRun
-    return (ChatRun.objects.filter(agent=agent)
-            .exclude(source=ChatRun.Source.TEST)
-            .select_related('chat', 'operation', 'started_by')
-            .order_by('-started_at')[:limit])
-
-
 def _sessions(agent, limit=100):
-    """The Logs tab's own list — every run, not just the header card's
-    recent six (AgentActivity board)."""
+    """The Runs tab's list — every run for this agent (AgentActivity board)."""
     from chats.models import ChatRun
     return (ChatRun.objects.filter(agent=agent)
             .select_related('chat', 'operation', 'started_by')
@@ -200,7 +185,7 @@ def _sessions(agent, limit=100):
 
 def _selected_session(request, agent):
     """Whichever row `?session=` names. Falls back to nothing rather than
-    the first row — Logs opens on the list, not with a row pre-picked, so a
+    the first row — Runs opens on the list, not with a row pre-picked, so a
     stale `?session=` from a different agent can't leak a run in here."""
     session_id = request.GET.get('session', '')
     if not session_id.isdigit():

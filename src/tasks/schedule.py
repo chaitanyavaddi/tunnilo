@@ -39,25 +39,28 @@ class CronExpression:
 
     @classmethod
     def from_schedule(cls, kind, time=None, weekday=None, day_of_month=None,
-                      custom='') -> 'CronExpression':
+                      custom='', weekdays=None) -> 'CronExpression':
         if kind == ScheduleKind.CUSTOM:
             return cls(custom.strip())
         if kind == ScheduleKind.NONE or time is None:
             return cls('')
 
         minute, hour = time.minute, time.hour
-        if kind == ScheduleKind.DAILY:
+        days = _normalize_weekdays(weekdays, weekday)
+
+        if kind == ScheduleKind.DAILY or days == list(range(7)):
             return cls(f'{minute} {hour} * * *')
-        if kind == ScheduleKind.WEEKLY:
-            day = CRON_WEEKDAY.get(weekday if weekday is not None else 0, 1)
-            return cls(f'{minute} {hour} * * {day}')
+        if kind == ScheduleKind.WEEKLY or days:
+            cron_days = ','.join(str(CRON_WEEKDAY[d]) for d in days) if days else str(
+                CRON_WEEKDAY.get(weekday if weekday is not None else 0, 1))
+            return cls(f'{minute} {hour} * * {cron_days}')
         if kind == ScheduleKind.MONTHLY:
             return cls(f'{minute} {hour} {day_of_month or 1} * *')
         return cls('')
 
     @classmethod
     def describe(cls, kind, time=None, weekday=None, day_of_month=None,
-                 custom='') -> str:
+                 custom='', weekdays=None) -> str:
         """The same schedule in the words the UI shows next to the dropdown."""
         if kind == ScheduleKind.NONE:
             return 'Does not repeat'
@@ -66,12 +69,36 @@ class CronExpression:
         if time is None:
             return 'Not scheduled'
 
-        clock = time.strftime('%H:%M')
-        if kind == ScheduleKind.DAILY:
+        clock = time.strftime('%-I:%M %p')
+        days = _normalize_weekdays(weekdays, weekday)
+
+        if kind == ScheduleKind.DAILY or days == list(range(7)):
             return f'Every day at {clock}'
+        if days:
+            labels = [dict(WEEKDAY_LABELS)[d] for d in days if d in dict(WEEKDAY_LABELS)]
+            if len(labels) == 1:
+                return f'Every {labels[0]} at {clock}'
+            if len(labels) == 2:
+                return f'Every {labels[0]} and {labels[1]} at {clock}'
+            # Mon–Fri style when contiguous weekdays, else a short list.
+            if days == [0, 1, 2, 3, 4]:
+                return f'Weekdays at {clock}'
+            if days == [5, 6]:
+                return f'Weekends at {clock}'
+            short = ', '.join(label[:3] for label in labels)
+            return f'{short} at {clock}'
         if kind == ScheduleKind.WEEKLY:
             label = dict(WEEKDAY_LABELS).get(weekday if weekday is not None else 0, 'Monday')
             return f'Every {label} at {clock}'
         if kind == ScheduleKind.MONTHLY:
             return f'Day {day_of_month or 1} of every month at {clock}'
         return 'Not scheduled'
+
+
+def _normalize_weekdays(weekdays, weekday) -> list[int]:
+    """Stable, unique, sorted weekday ints from a list or legacy single day."""
+    if weekdays:
+        return sorted({int(d) for d in weekdays if d is not None and 0 <= int(d) <= 6})
+    if weekday is not None:
+        return [int(weekday)]
+    return []

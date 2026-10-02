@@ -6,6 +6,26 @@
  * page that needs markup which is not a component makes the component.
  */
 
+/* ── Modal dialog ───────────────────────────────────────────────────
+   Native <dialog>.showModal() puts the element in the top layer. Do not use
+   inset-0 on the dialog itself — that stretches the box to the viewport and
+   leaves the panel visually stuck at the top. Centre with top/left + translate.
+   Backdrop blur is spelled here because Tailwind's ::backdrop utilities are
+   easy to miss in the top layer, and a single rule keeps every modal consistent. */
+dialog.tunnel-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-height: calc(100vh - 32px);
+}
+dialog.tunnel-modal::backdrop {
+  background: rgba(28, 25, 23, 0.35);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
 /* ── Switch (role="switch") ──────────────────────────────────────────
    A real <button role="switch" aria-checked>, styled off its own ARIA state
    so the thumb position and the track colour cannot disagree with what a

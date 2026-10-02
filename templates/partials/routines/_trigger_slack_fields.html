@@ -1,0 +1,17 @@
+{% comment %}
+Slack trigger fields — channel only. Shown for slack and both.
+Mention match is fixed; no "Starts when" picker.
+{% endcomment %}
+<div class="flex flex-col gap-2.5 rounded-card border border-dashed border-border bg-surface p-3.5
+            [[data-kind=schedule]_&]:hidden">
+  <span class="text-label font-medium tracking-[0.06em] text-muted">SLACK</span>
+  <input type="hidden" name="slack_match" value="mention">
+
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Channel</span>
+    <c-primitives.input name="post_channel_name" soft=""
+                        value="{{ routine.post_channel_name }}"
+                        placeholder="qa-alerts" />
+    <span class="text-small text-muted">Starts when @Tunnilo is mentioned here.</span>
+  </label>
+</div>

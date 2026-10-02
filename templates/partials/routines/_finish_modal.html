@@ -1,0 +1,45 @@
+{% comment %}
+End card editor — what happens to the final handoff.
+{% endcomment %}
+{% if edit_finish and routine %}
+<c-components.common.modal id="edit-finish" title="Edit end" width="480" :open="True">
+  <form method="post" action="{% url 'routines:finish_update' routine.slug %}"
+        class="flex flex-col gap-3" id="edit-finish-form">
+    {% csrf_token %}
+    <fieldset class="flex flex-col gap-1.5 border-0 p-0">
+      <legend class="mb-1.5 text-small font-medium text-ink">When the routine finishes</legend>
+      <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+        <span class="flex items-center gap-2">
+          <input type="radio" name="finish_mode" value="post_thread" class="sr-only"
+                 {% if routine.finish_mode == 'post_thread' %}checked{% endif %}>
+          <span class="text-body font-medium text-ink">Post in the run thread</span>
+        </span>
+        <span class="text-small text-muted">Leave the final handoff in the Slack thread this run opened</span>
+      </label>
+      <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+        <span class="flex items-center gap-2">
+          <input type="radio" name="finish_mode" value="post_channel" class="sr-only"
+                 {% if routine.finish_mode == 'post_channel' %}checked{% endif %}>
+          <span class="text-body font-medium text-ink">Post in the channel</span>
+        </span>
+        <span class="text-small text-muted">Post the result as a top-level message in the channel</span>
+      </label>
+      <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+        <span class="flex items-center gap-2">
+          <input type="radio" name="finish_mode" value="quiet" class="sr-only"
+                 {% if routine.finish_mode == 'quiet' %}checked{% endif %}>
+          <span class="text-body font-medium text-ink">Stop quietly</span>
+        </span>
+        <span class="text-small text-muted">No final post — the last step's handoff is enough</span>
+      </label>
+    </fieldset>
+  </form>
+
+  <c-slot name="footer">
+    <span class="flex-1"></span>
+    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.getElementById('edit-finish-form').requestSubmit()">Save end</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>
+{% endif %}

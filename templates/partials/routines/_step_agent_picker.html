@@ -1,0 +1,46 @@
+{% comment %}
+Who works on a Work step — one agent, chosen from the same shelves the
+task modal uses. Single select (radio) because a routine step names one
+agent for handoff attribution.
+{% endcomment %}
+<fieldset class="flex flex-col gap-1.5 border-0 p-0">
+  <legend class="mb-1.5 text-small font-medium text-ink">Who works on it</legend>
+  <div class="max-h-[200px] overflow-y-auto rounded-control border border-border bg-surface-subtle p-1.5 scroll-thin">
+    {% for name, agents in agent_folders %}
+      <p class="m-0 px-2 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">{{ name }}</p>
+      {% for agent in agents %}
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-field px-2 text-body text-ink hover:bg-surface">
+          <input type="radio" name="agent" value="{{ agent.pk }}" class="size-3.5 accent-primary"
+                 {% if step.agent_id == agent.pk %}checked{% endif %}>
+          <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endfor %}
+    {% if agent_loose %}
+      <p class="m-0 px-2 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Your agents</p>
+      {% for agent in agent_loose %}
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-field px-2 text-body text-ink hover:bg-surface">
+          <input type="radio" name="agent" value="{{ agent.pk }}" class="size-3.5 accent-primary"
+                 {% if step.agent_id == agent.pk %}checked{% endif %}>
+          <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endif %}
+    {% if agent_others %}
+      <p class="m-0 px-2 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Team agents</p>
+      {% for agent in agent_others %}
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-field px-2 text-body text-ink hover:bg-surface">
+          <input type="radio" name="agent" value="{{ agent.pk }}" class="size-3.5 accent-primary"
+                 {% if step.agent_id == agent.pk %}checked{% endif %}>
+          <c-primitives.agent-mark size="18" tone="{% if agent.is_live %}live{% else %}draft{% endif %}" />
+          <span class="min-w-0 truncate">{{ agent.name }}</span>
+        </label>
+      {% endfor %}
+    {% endif %}
+    {% if not agent_folders and not agent_loose and not agent_others %}
+      <p class="m-0 px-2 py-3 text-small text-muted">No agents yet. Create one first.</p>
+    {% endif %}
+  </div>
+</fieldset>

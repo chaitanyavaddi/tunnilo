@@ -1,0 +1,26 @@
+{% comment %}
+Shared fields for Work and Approval step modals: title, description, Hands over.
+{% endcomment %}
+<label class="flex flex-col gap-1.5">
+  <span class="text-small font-medium text-ink">Title</span>
+  <c-primitives.input name="title" value="{{ step.title }}" placeholder="What needs doing?" soft="" autofocus="" />
+</label>
+
+<label class="flex flex-col gap-1.5">
+  <span class="flex items-center justify-between">
+    <span class="text-small font-medium text-ink">Description</span>
+    <span class="text-label text-faint">Optional · can stay vague</span>
+  </span>
+  <c-primitives.textarea name="instructions" rows="3" soft=""
+                         value="{{ step.instructions }}"
+                         placeholder="Add details the agent will need. Prior handoffs arrive automatically." />
+</label>
+
+<label class="flex flex-col gap-1.5">
+  <span class="flex items-center justify-between">
+    <span class="text-small font-medium text-ink">Hands over</span>
+    <span class="text-label text-faint">Named for the next step</span>
+  </span>
+  <c-primitives.input name="produces" value="{{ step.produces }}" placeholder="e.g. Failure list" soft="" />
+  <span class="text-small text-muted">The next step receives this outcome automatically. Keep it short and concrete.</span>
+</label>

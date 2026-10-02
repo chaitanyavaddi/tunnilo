@@ -19,6 +19,7 @@ urlpatterns = [
     # to be reachable on the bare domain and not only under an org subdomain.
     path("channels/", include("channels.webhook_urls")),
     path("", include("website.urls")),
+    path("", include("marketing.urls")),
     path("", include("authentication.urls")),
     # The console — every workspace you belong to, on the main domain. Absent
     # from tunnel.urls_org on purpose: a console rendered inside one tenant

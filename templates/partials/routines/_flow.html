@@ -1,0 +1,21 @@
+{% comment %}
+The flow column: trigger → steps → add. Steps are drag-reorderable; the
+list posts its new order via HTMX after a drop.
+{% endcomment %}
+<div id="routine-flow" class="flex flex-col">
+  <c-features.routines.flow-trigger :routine="routine" />
+  <div id="routine-steps"
+       class="flex flex-col"
+       data-reorder-url="{% url 'routines:step_reorder' routine.slug %}"
+       hx-on:dragover="window.tunnelRoutineDragOver(event)"
+       hx-on:drop="window.tunnelRoutineDrop(event)">
+    {% for step in routine.steps.all %}
+      <div class="flex flex-col" data-step-row data-step-id="{{ step.pk }}">
+        <c-features.routines.flow-connector output="{{ step.previous_output }}" />
+        <c-features.routines.flow-step :step="step" :number="forloop.counter"
+                                      :total="routine.steps.count" />
+      </div>
+    {% endfor %}
+  </div>
+  <c-features.routines.add-step-menu :routine="routine" />
+</div>

@@ -60,7 +60,7 @@ The CSRF token is attached by static/js/app.js, on htmx:config:request.
 Not hx-headers here: it is not inherited from <body> in htmx 4, so the
 declarative version silently sends nothing. app.js has the full note.
 {% endcomment %}
-<body class="bg-frame font-sans text-body text-text antialiased">
+<body class="{% block body_class %}bg-frame font-sans text-body text-text antialiased{% endblock %}">
   {% block body %}{% endblock %}
   {% block scripts %}{% endblock %}
 </body>

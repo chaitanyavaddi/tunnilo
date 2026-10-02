@@ -1,0 +1,32 @@
+{% comment %}
+Right-pane editor for a step or the trigger. Falls back to schedule summary
+when nothing is selected for edit.
+{% endcomment %}
+<div id="routine-editor-pane" class="flex min-h-0 flex-1 flex-col">
+  {% if edit_step %}
+    {% include "partials/routines/_step_editor.html" %}
+  {% elif edit_trigger %}
+    {% include "partials/routines/_trigger_editor.html" %}
+  {% else %}
+    <div class="flex flex-col gap-3.5 px-[18px] py-3.5">
+      <c-components.form.section-label>EDIT</c-components.form.section-label>
+      <p class="m-0 text-small text-muted">
+        Select a step or the trigger in the flow to edit it here.
+      </p>
+      {% if schedule_rows %}
+        <c-primitives.divider />
+        <c-components.form.section-label>
+          {% if routine.is_slack_trigger %}TRIGGER{% else %}SCHEDULE{% endif %}
+        </c-components.form.section-label>
+        {% for row in schedule_rows %}
+          <div class="flex flex-col gap-1">
+            <span class="flex items-center gap-1.5 text-small text-muted">
+              <c-primitives.icon name="{{ row.icon }}" size="14" />{{ row.label }}
+            </span>
+            <span class="text-body text-ink">{{ row.value }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

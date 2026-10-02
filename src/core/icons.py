@@ -93,6 +93,12 @@ ICONS = {
     'dots-vertical':  '<circle cx="10" cy="5" r="1.2" fill="currentColor"/>'
                       '<circle cx="10" cy="10" r="1.2" fill="currentColor"/>'
                       '<circle cx="10" cy="15" r="1.2" fill="currentColor"/>',
+    'grip-vertical':  '<circle cx="7" cy="5" r="1.2" fill="currentColor"/>'
+                      '<circle cx="13" cy="5" r="1.2" fill="currentColor"/>'
+                      '<circle cx="7" cy="10" r="1.2" fill="currentColor"/>'
+                      '<circle cx="13" cy="10" r="1.2" fill="currentColor"/>'
+                      '<circle cx="7" cy="15" r="1.2" fill="currentColor"/>'
+                      '<circle cx="13" cy="15" r="1.2" fill="currentColor"/>',
 
     # ── Ivory and status ─────────────────────────────────────────────
     # DECISIONS section 9: the ivory surfaces are marked with a sparkle. The

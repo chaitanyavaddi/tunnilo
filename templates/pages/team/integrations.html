@@ -33,8 +33,8 @@ Team Integrations — Enabled + Browse. Org enables/connects; this team narrows.
         </c-slot>
       </c-layouts.topbar>
 
-      <div class="flex min-h-0 flex-1 flex-col">
-        <div class="flex items-center gap-3.5 px-6 pt-5">
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div class="flex shrink-0 items-center gap-3.5 px-6 pt-5">
           <span class="flex size-11 items-center justify-center rounded-mark border border-accent-soft-border bg-accent-soft text-primary">
             <c-primitives.icon name="plug" size="20" />
           </span>
@@ -50,7 +50,7 @@ Team Integrations — Enabled + Browse. Org enables/connects; this team narrows.
         </div>
 
         {% if not can_manage %}
-          <div class="mx-6 mt-3.5 flex items-start gap-2.5 rounded-card border border-ivory-border bg-ivory px-4 py-3 text-body text-ink">
+          <div class="mx-6 mt-3.5 flex shrink-0 items-start gap-2.5 rounded-card border border-ivory-border bg-ivory px-4 py-3 text-body text-ink">
             <c-primitives.icon name="sparkle" size="16" class="mt-0.5 shrink-0 text-primary" />
             <span>
               You can look, but only a team admin can turn tools on or ask for a new app.
@@ -66,7 +66,7 @@ Team Integrations — Enabled + Browse. Org enables/connects; this team narrows.
           </div>
         {% endif %}
 
-        <div id="integrations-swap" class="flex min-h-0 flex-1">
+        <div id="integrations-swap" class="flex min-h-0 flex-1 overflow-hidden">
           {% include "partials/team/board.html" %}
         </div>
       </div>

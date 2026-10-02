@@ -107,6 +107,17 @@ class TunnelTask(BaseModel):
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.IN_QUEUE)
 
+    # Born from a routine run: which run and which Work step template made this
+    # ticket. Null for board/Slack tickets that are not part of a chain.
+    routine_run  = models.ForeignKey(
+        'routines.RoutineRun', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='tasks',
+    )
+    routine_step = models.ForeignKey(
+        'routines.RoutineStep', on_delete=models.SET_NULL,
+        null=True, blank=True, related_name='run_tasks',
+    )
+
     # Scheduling. The user picks a kind and a time; `cron_expression` is what
     # that choice compiles to (see tasks.schedule.CronExpression) and the only
     # field the runner reads.
@@ -250,3 +261,4 @@ class TaskAgent(models.Model):
 # Approvals live in their own module for readability but must be importable
 # from here, which is where Django looks for this app's models.
 from tasks.approvals import ApprovalRequest, ApprovalService  # noqa: E402,F401
+from tasks.artifacts import TaskArtifact, ArtifactStore  # noqa: E402,F401

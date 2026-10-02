@@ -71,8 +71,8 @@
           <c-components.common.tabs label="Agent">
             <c-components.common.tab label="Workspace" name="workspace" active="{{ tab }}"
                                      data-soft-nav="?tab=workspace" />
-            <c-components.common.tab label="Logs" name="logs" active="{{ tab }}"
-                                     data-soft-nav="?tab=logs" />
+            <c-components.common.tab label="Runs" name="runs" active="{{ tab }}"
+                                     data-soft-nav="?tab=runs" />
             <c-components.common.tab label="Configuration" name="config" active="{{ tab }}"
                                      data-soft-nav="?tab=config" />
           </c-components.common.tabs>
@@ -81,15 +81,14 @@
             <div class="max-w-[640px]">
               <c-features.agents.config-pane :agent="agent" :models="models" />
             </div>
-          {% elif tab == 'logs' %}
+          {% elif tab == 'runs' %}
             <c-features.agents.session-list :agent="agent" :sessions="sessions" :selected="selected_session" />
           {% else %}
             <c-features.agents.operations-card :agent="agent" :operations="operations" />
-            <c-features.agents.recent-runs-card :runs="runs" :agent="agent" />
           {% endif %}
         </c-layouts.page-content>
 
-        {% if tab == 'logs' and selected_session %}
+        {% if tab == 'runs' and selected_session %}
           <c-features.agents.session-detail-pane :session="selected_session" :agent="agent" />
         {% else %}
           <c-features.agents.test-chat-pane :agent="agent" />

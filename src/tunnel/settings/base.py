@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "users",
     "settings_ui",
     "website",
+    "marketing",
     "authentication",
     "dashboard",
     "orgs",

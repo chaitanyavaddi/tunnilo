@@ -1,0 +1,24 @@
+{% load static %}
+<section class="m-section-ink border-t" style="border-color:rgba(255,255,243,0.08)">
+  <div class="m-wrap">
+    <div class="grid items-end gap-8 grid-cols-[1fr_auto]">
+      <div>
+        <p class="m-step-label">Step 04 / 05</p>
+        <h2 class="m-display m-display-on-ink">4. You approve, agents handle the rest.</h2>
+        <p class="m-lead m-lead-on-ink">A daily brief shows what agents did and what needs you. Nothing sensitive happens without one tap.</p>
+      </div>
+      <p class="m-goal text-right">Goal: you review, never redo</p>
+    </div>
+    <div class="m-demo m-demo-step">
+      {% include "partials/marketing/_demo_frame.html" with name="DemoHome" scale="0.722" %}
+    </div>
+    <ul class="m-chips">
+      <li><svg class="i" viewBox="0 0 20 20"><path d="M3 10l7-6 7 6v7a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z"></path></svg>A daily brief</li>
+      <li><svg class="i" viewBox="0 0 20 20"><path d="M2 10s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"></path><circle cx="10" cy="10" r="2.5"></circle></svg>Logs for every run</li>
+      <li><svg class="i" viewBox="0 0 20 20"><circle cx="7" cy="12" r="3.5"></circle><path d="M9.5 9.5L16 3M13 6l2 2"></path></svg>Approvals in one place</li>
+      <li><svg class="i" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3"></circle><path d="M4 17c0-3 2.7-5 6-5s6 2 6 5"></path></svg>A named owner</li>
+      <li><svg class="i" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="8" rx="2"></rect><path d="M7 9V6a3 3 0 0 1 6 0v3"></path></svg>Who can use it</li>
+      <li><svg class="i" viewBox="0 0 20 20"><path d="M4 16V9M10 16V4M16 16v-5"></path></svg>Hours saved, tracked</li>
+    </ul>
+  </div>
+</section>

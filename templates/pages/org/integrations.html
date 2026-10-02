@@ -14,8 +14,8 @@ and push the URL once rendered.
                          href="{% url 'org_integrations' %}?tab=browse">Enable an app</c-primitives.button>
   </c-slot>
 
-  <div class="flex min-h-0 flex-1 flex-col">
-    <div class="flex items-center gap-3.5 px-6 pt-5">
+  <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div class="flex shrink-0 items-center gap-3.5 px-6 pt-5">
       <span class="flex size-11 items-center justify-center rounded-mark border border-accent-soft-border bg-accent-soft text-primary">
         <c-primitives.icon name="plug" size="20" />
       </span>
@@ -30,7 +30,7 @@ and push the URL once rendered.
       </div>
     </div>
 
-    <div id="integrations-swap" class="flex min-h-0 flex-1">
+    <div id="integrations-swap" class="flex min-h-0 flex-1 overflow-hidden">
       {% include "partials/org/board.html" %}
     </div>
   </div>

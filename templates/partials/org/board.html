@@ -2,8 +2,8 @@
 Everything below the page title that changes with tab/category — HTMX target
 for tab switches and category clicks. Pushes URL via hx-push-url on the links.
 {% endcomment %}
-<div class="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto px-6 py-5 scroll-thin">
-  <div class="flex items-center gap-2.5">
+<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-hidden px-6 py-5">
+  <div class="flex shrink-0 items-center gap-2.5">
     <div role="radiogroup" aria-label="View"
          class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-subtle p-0.5">
       {% for option in tab_options %}
@@ -38,7 +38,9 @@ for tab switches and category clicks. Pushes URL via hx-push-url on the links.
   {% if tab == 'browse' %}
     {% include "partials/org/browse.html" %}
   {% else %}
-    {% include "partials/org/connected.html" %}
+    <div class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto scroll-thin">
+      {% include "partials/org/connected.html" %}
+    </div>
   {% endif %}
 </div>
 

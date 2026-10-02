@@ -1,0 +1,18 @@
+{% comment %}
+Who approves an Approval step — people on this team.
+{% endcomment %}
+<fieldset class="flex flex-col gap-1.5 border-0 p-0">
+  <legend class="mb-1.5 text-small font-medium text-ink">Who approves</legend>
+  <div class="max-h-[200px] overflow-y-auto rounded-control border border-border bg-surface-subtle p-1.5 scroll-thin">
+    {% for member in team_members %}
+      <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-field px-2 text-body text-ink hover:bg-surface">
+        <input type="radio" name="approver" value="{{ member.user_id }}" class="size-3.5 accent-primary"
+               {% if step.approver_id == member.user_id %}checked{% endif %}>
+        <c-primitives.avatar name="{{ member.user.display_name }}" size="xs" />
+        <span class="min-w-0 truncate">{{ member.user.display_name }}</span>
+      </label>
+    {% empty %}
+      <p class="m-0 px-2 py-3 text-small text-muted">No team members to pick.</p>
+    {% endfor %}
+  </div>
+</fieldset>

@@ -1,0 +1,22 @@
+{% comment %}
+In-pane trigger editor.
+{% endcomment %}
+<div class="flex min-h-0 flex-1 flex-col">
+  <div class="flex items-center justify-between gap-2 border-b border-border px-[18px] py-3">
+    <span class="text-body font-medium text-ink">Edit trigger</span>
+    <c-primitives.icon-button name="x" label="Close editor" size="sm"
+                              href="?routine={{ routine.slug }}&tab=flow" />
+  </div>
+  <form method="post" action="{% url 'routines:trigger_update' routine.slug %}"
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[18px] py-3.5 scroll-thin"
+        id="edit-trigger-form">
+    {% csrf_token %}
+    <input type="hidden" name="trigger_kind" value="schedule">
+    {% include "partials/routines/_trigger_schedule_fields.html" %}
+  </form>
+  <div class="flex items-center justify-end gap-2 border-t border-border px-[18px] py-3">
+    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.getElementById('edit-trigger-form').requestSubmit()">Save trigger</c-primitives.button>
+  </div>
+</div>

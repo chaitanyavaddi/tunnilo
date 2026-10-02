@@ -1,0 +1,133 @@
+{% comment %}
+Edit one routine step. Task steps mirror New task: title, description, agents,
+orchestration prompt for the task manager, plus Hands over. Wait steps are
+amount + unit in one row.
+{% endcomment %}
+{% if edit_step %}
+<c-components.common.modal id="edit-step"
+  title="{% if edit_step.is_wait %}Edit wait{% else %}Edit task{% endif %}"
+  width="560">
+  <form method="post" action="{% url 'routines:step_update' routine.slug edit_step.pk %}"
+        class="flex flex-col gap-3" id="edit-step-form"
+        data-multi="{% if edit_step.assigned_agents|length > 1 %}many{% else %}one{% endif %}"
+        hx-on:submit="const d=this.querySelector('[data-description-editor]'); if(d){ const h=this.querySelector('[name=instructions]'); if(h) h.value = d.innerText; }">
+    {% csrf_token %}
+
+    {% if edit_step.is_wait %}
+      <div class="flex flex-wrap items-end gap-2">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Wait for</span>
+          <select name="wait_amount"
+                  class="h-9 min-w-[88px] rounded-control border border-border bg-surface px-3 text-body text-ink outline-0">
+            <option value="1" {% if edit_step.wait_amount == 1 %}selected{% endif %}>1</option>
+            <option value="2" {% if edit_step.wait_amount == 2 or not edit_step.wait_amount %}selected{% endif %}>2</option>
+            <option value="3" {% if edit_step.wait_amount == 3 %}selected{% endif %}>3</option>
+            <option value="4" {% if edit_step.wait_amount == 4 %}selected{% endif %}>4</option>
+            <option value="6" {% if edit_step.wait_amount == 6 %}selected{% endif %}>6</option>
+            <option value="8" {% if edit_step.wait_amount == 8 %}selected{% endif %}>8</option>
+            <option value="12" {% if edit_step.wait_amount == 12 %}selected{% endif %}>12</option>
+            <option value="24" {% if edit_step.wait_amount == 24 %}selected{% endif %}>24</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Unit</span>
+          <select name="wait_unit"
+                  class="h-9 min-w-[120px] rounded-control border border-border bg-surface px-3 text-body text-ink outline-0">
+            <option value="hours" {% if edit_step.wait_unit == 'hours' or not edit_step.wait_unit %}selected{% endif %}>Hours</option>
+            <option value="days" {% if edit_step.wait_unit == 'days' %}selected{% endif %}>Days</option>
+          </select>
+        </label>
+      </div>
+    {% else %}
+      <label class="flex flex-col gap-1.5">
+        <span class="text-small font-medium text-ink">Title</span>
+        <c-primitives.input name="title" value="{{ edit_step.title }}" placeholder="What needs doing?" soft="" autofocus="" />
+      </label>
+
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-small font-medium text-ink">Description</span>
+          <span class="text-label text-faint">Optional</span>
+        </div>
+        <div class="flex flex-col overflow-hidden rounded-control border border-border bg-surface-subtle">
+          <div data-description-editor contenteditable="true" role="textbox" aria-multiline="true"
+               aria-label="Description" data-placeholder="Add details the agents will need."
+               class="prose-instructions min-h-[84px] flex-1 px-3 py-2 text-body leading-5 text-ink outline-0">{{ edit_step.instructions }}</div>
+          <input type="hidden" name="instructions" value="">
+        </div>
+      </div>
+
+      <fieldset class="flex flex-col gap-1.5 border-0 p-0">
+        <legend class="mb-1.5 text-small font-medium text-ink">Who works on it</legend>
+        <div class="flex flex-col gap-1.5">
+          <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="mode" value="auto" class="sr-only"
+                     {% if not edit_step.assigned_agents %}checked{% endif %}
+                     hx-on:change="this.closest('form').dataset.multi = 'one'; this.closest('form').querySelectorAll('[name=agents]').forEach(i => i.checked = false); window.tunnelSyncAgentChips(this.closest('form'))">
+              <span class="text-body font-medium text-ink">Automatic</span>
+            </span>
+            <span class="text-small text-muted">The task manager picks the best agent</span>
+          </label>
+          <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
+            <span class="flex items-center gap-2">
+              <input type="radio" name="mode" value="choose" class="sr-only"
+                     {% if edit_step.assigned_agents %}checked{% endif %}
+                     hx-on:change="window.tunnelSyncAgentChips(this.closest('form'))">
+              <span class="text-body font-medium text-ink">Choose agents</span>
+            </span>
+            <span class="text-small text-muted">Pick one or more yourself</span>
+          </label>
+        </div>
+
+        <div class="hidden flex-wrap items-center gap-1.5 [form:has(input[value=choose]:checked)_&]:flex">
+          <div data-agent-chips class="flex flex-wrap items-center gap-1.5"></div>
+          <c-features.tasks.agent-picker :folder_rows="agent_folders" :loose="agent_loose" :others="agent_others" />
+        </div>
+      </fieldset>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="flex items-center justify-between">
+          <span class="text-small font-medium text-ink">Orchestration prompt</span>
+          <span class="text-label text-faint">For the task manager</span>
+        </span>
+        <c-primitives.textarea name="coordination_notes" rows="3" soft=""
+                               value="{{ edit_step.coordination_notes }}"
+                               placeholder="How should the task manager brief and coordinate agents for this step?" />
+      </label>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="flex items-center justify-between">
+          <span class="text-small font-medium text-ink">Hands over</span>
+          <span class="text-label text-faint">Named for the next step</span>
+        </span>
+        <c-primitives.input name="produces" value="{{ edit_step.produces }}" placeholder="e.g. Failure list" soft="" />
+      </label>
+    {% endif %}
+  </form>
+
+  <c-slot name="footer">
+    <form method="post" action="{% url 'routines:step_delete' routine.slug edit_step.pk %}" class="mr-auto">
+      {% csrf_token %}
+      <c-primitives.button type="submit" variant="ghost" class="text-danger">Delete step</c-primitives.button>
+    </form>
+    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button variant="primary" type="submit"
+                         hx-on:click="document.getElementById('edit-step-form').requestSubmit()">Save step</c-primitives.button>
+  </c-slot>
+</c-components.common.modal>
+<script>
+  (function () {
+    var form = document.getElementById('edit-step-form');
+    if (!form || !window.tunnelSyncAgentChips) return;
+    var selected = {{ edit_step.assigned_agents|length }};
+    {% for agent in edit_step.assigned_agents %}
+    (function () {
+      var input = form.querySelector('input[name=agents][value="{{ agent.pk }}"]');
+      if (input) input.checked = true;
+    })();
+    {% endfor %}
+    if (selected) window.tunnelSyncAgentChips(form);
+  })();
+</script>
+{% endif %}

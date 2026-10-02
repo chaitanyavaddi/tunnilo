@@ -1,14 +1,14 @@
 <c-vars :agent="None" :sessions="[]" :selected="None" />
 {% comment %}
-The Logs tab (AgentActivity board): every session this agent has run,
+The Runs tab (AgentActivity board): every session this agent has run,
 newest first. Clicking a row opens its detail in the right pane, in place of
 the test chat that sits there the rest of the time.
 {% endcomment %}
-<c-components.common.card title="Sessions" count="{{ sessions|length }}" :fills="True">
+<c-components.common.card title="Runs" count="{{ sessions|length }}" :fills="True">
   <c-components.table.table cols="120px 100px minmax(0, 1fr) minmax(0, 1fr) 110px">
     <c-components.table.head :columns="[{'label':'When'},{'label':'Source'},{'label':'Started by'},{'label':'Operation'},{'label':'Status'}]" />
     {% for session in sessions %}
-      <a href="?tab=logs&session={{ session.pk }}" data-soft-nav role="row"
+      <a href="?tab=runs&session={{ session.pk }}" data-soft-nav role="row"
          class="grid h-(--row-h) shrink-0 items-center gap-2.5 border-t border-border py-0 pl-4 pr-3 no-underline
                 {% if selected and selected.pk == session.pk %}bg-accent-soft{% else %}hover:bg-surface-subtle{% endif %}"
          style="grid-template-columns: var(--cols)">
@@ -21,7 +21,7 @@ the test chat that sits there the rest of the time.
         </c-primitives.pill>
       </a>
     {% empty %}
-      <c-components.common.empty-state title="No sessions yet" icon="clock"
+      <c-components.common.empty-state title="No runs yet" icon="clock"
         note="Every Slack thread, routine step and test chat this agent handles shows up here." />
     {% endfor %}
   </c-components.table.table>

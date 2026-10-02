@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tunnilo{% endblock %}
+
+{% block body_class %}bg-surface font-sans text-text antialiased{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="marketing min-h-screen bg-surface">
+  {% include "partials/marketing/_banner.html" %}
+  {% include "partials/marketing/_header.html" %}
+  <main>
+    {% include "partials/marketing/_hero.html" %}
+    {% include "partials/marketing/_trusted.html" %}
+    {% include "partials/marketing/_pain.html" %}
+    {% include "partials/marketing/_cost.html" %}
+    {% include "partials/marketing/_how_intro.html" %}
+    {% include "partials/marketing/_step_01.html" %}
+    {% include "partials/marketing/_step_02.html" %}
+    {% include "partials/marketing/_step_03.html" %}
+    {% include "partials/marketing/_step_04.html" %}
+    {% include "partials/marketing/_step_05.html" %}
+    {% include "partials/marketing/_how_we_work.html" %}
+    {% include "partials/marketing/_platform.html" %}
+    {% include "partials/marketing/_use_cases.html" %}
+    {% include "partials/marketing/_stories.html" %}
+    {% include "partials/marketing/_pricing.html" %}
+    {% include "partials/marketing/_faq.html" %}
+    {% include "partials/marketing/_cta.html" %}
+  </main>
+  {% include "partials/marketing/_footer.html" %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  function num(sel) {
+    var el = document.querySelector('[data-cost="' + sel + '"]');
+    return el ? (parseFloat(el.value) || 0) : 0;
+  }
+  function update() {
+    var total = Math.round(num('rate') * num('people') * num('hours') * 4.33);
+    var out = document.querySelector('[data-cost-total]');
+    if (out) out.textContent = total.toLocaleString('en-US');
+  }
+  document.querySelectorAll('[data-cost]').forEach(function (el) {
+    el.addEventListener('input', update);
+    el.addEventListener('change', update);
+  });
+  update();
+})();
+</script>
+{% endblock %}

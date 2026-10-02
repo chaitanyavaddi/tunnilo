@@ -1,8 +1,10 @@
 {% comment %}
 Browse tab: primary Composio categories with counts, then the toolkit grid.
+Header/tabs stay put; only the cards column scrolls. Category rail is fixed
+to the viewport height and scrolls on its own if the list is long.
 {% endcomment %}
-<div class="flex min-h-0 gap-5">
-  <nav aria-label="Categories" class="flex w-47 shrink-0 flex-col gap-0.5 max-h-[70vh] overflow-y-auto scroll-thin">
+<div class="flex min-h-0 flex-1 gap-5">
+  <nav aria-label="Categories" class="flex w-47 shrink-0 flex-col gap-0.5 overflow-y-auto scroll-thin">
     <c-components.form.section-label class="px-2.5 pb-2">CATEGORIES</c-components.form.section-label>
 
     <a href="{{ integrations_url }}?tab=browse"
@@ -28,7 +30,7 @@ Browse tab: primary Composio categories with counts, then the toolkit grid.
     {% endfor %}
   </nav>
 
-  <div id="catalogue" class="min-w-0 flex-1">
+  <div id="catalogue" class="min-h-0 min-w-0 flex-1 overflow-y-auto scroll-thin">
     {% include "partials/org/catalogue.html" %}
   </div>
 </div>

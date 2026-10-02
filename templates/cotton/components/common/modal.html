@@ -1,19 +1,22 @@
-<c-vars title="" id="modal" width="560" :open="False" />
 {% comment %}
 A real <dialog>, so Escape, the top layer and the backdrop are the platform's
-rather than ours. Opened with .showModal() from an hx-on: on whatever
-triggers it.
+rather than ours. Opened with .showModal() — never the bare `open` attribute,
+which is non-modal and has no backdrop.
+
+Centering and backdrop blur live in components.css (.tunnel-modal) so every
+modal is vertically and horizontally centred with a blurred page behind it.
+overflow-visible on the dialog so dropdown menus (days, agents) are not clipped.
 {% endcomment %}
-<dialog id="{{ id }}" {% if open %}open{% endif %} aria-labelledby="{{ id }}-title"
-        class="m-auto rounded-panel border border-border bg-surface p-0 text-text backdrop:bg-ink/25"
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title"
+        class="tunnel-modal z-50 overflow-visible rounded-panel border border-border bg-surface p-0 text-text shadow-xl"
         style="width: {{ width }}px; max-width: calc(100vw - 32px)" {{ attrs }}>
-  <div class="flex h-12 items-center justify-between border-b border-border pl-5 pr-3">
+  <div class="flex h-12 shrink-0 items-center justify-between border-b border-border pl-5 pr-3">
     <h2 id="{{ id }}-title" class="m-0 text-heading font-semibold text-ink">{{ title }}</h2>
     <c-primitives.icon-button name="x" label="Close" variant="ghost" size="sm"
                               hx-on:click="this.closest('dialog').close()" />
   </div>
-  <div class="flex flex-col gap-3 px-5 py-4">{{ slot }}</div>
+  <div class="flex max-h-[calc(100vh-140px)] flex-col gap-3 overflow-y-auto px-5 py-4">{{ slot }}</div>
   {% if footer %}
-    <div class="flex items-center justify-end gap-2 border-t border-border px-5 py-3">{{ footer }}</div>
+    <div class="flex shrink-0 items-center justify-end gap-2 border-t border-border px-5 py-3">{{ footer }}</div>
   {% endif %}
 </dialog>
