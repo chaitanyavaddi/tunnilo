@@ -1,4 +1,4 @@
-<c-vars :operation="None" :tools="[]" :knowledge="[]" :checks="[]" :approval_count="0" :team_apps="[]" :attached_apps="[]" :available_apps="[]" tab="tools" />
+<c-vars :operation="None" :tools="[]" :knowledge="[]" :knowledge_available="[]" :knowledge_scopes="[]" knowledge_accept="" :checks="[]" :approval_count="0" :team_apps="[]" :attached_apps="[]" :available_apps="[]" tab="tools" />
 {% comment %}
 380px: Tools (with a count), Knowledge, Approvals. The Checks card sits
 sticky to the bottom of the pane whichever tab is showing — it is about the
@@ -30,6 +30,7 @@ of somewhere a person could count on finding it.
   <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
   <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-visible px-[18px] pt-3.5 scroll-thin">
     {% if tab == 'knowledge' %}
+      {% url 'agents:operation_knowledge_attach' operation.public_id as attach_url %}
       {% for link in knowledge %}
         <div class="flex items-center gap-2 rounded-card bg-surface p-3 shadow-border">
           <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
@@ -37,13 +38,52 @@ of somewhere a person could count on finding it.
           </span>
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="truncate text-body font-medium text-ink">{{ link.source.name }}</span>
-            <span class="truncate text-small text-muted">{{ link.source.get_source_type_display }}</span>
+            <span class="truncate text-small text-muted">
+              {{ link.source.get_level_display }} · {{ link.source.get_source_type_display }}
+            </span>
           </span>
+          <form method="post" action="{{ attach_url }}" class="shrink-0">
+            {% csrf_token %}
+            <input type="hidden" name="source" value="{{ link.source.pk }}">
+            <c-primitives.icon-button name="x" variant="ghost" size="sm" label="Remove from this operation" type="submit" />
+          </form>
         </div>
       {% empty %}
         <c-components.common.empty-state title="Nothing attached" icon="library"
-          note="Attach a document from the Library and this operation can read it." />
+          note="Add a document from the library, or upload one below." />
       {% endfor %}
+
+      {% if knowledge_available %}
+        <form method="post" action="{{ attach_url }}" class="flex items-center gap-2">
+          {% csrf_token %}
+          <select name="source" required aria-label="Add from library"
+                  class="h-[30px] min-w-0 flex-1 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+            <option value="">Add from library…</option>
+            {% for source in knowledge_available %}
+              <option value="{{ source.pk }}">{{ source.name }} — {{ source.get_level_display }}</option>
+            {% endfor %}
+          </select>
+          <c-primitives.button type="submit">Add</c-primitives.button>
+        </form>
+      {% endif %}
+
+      <form method="post" enctype="multipart/form-data"
+            action="{% url 'agents:operation_knowledge_upload' operation.public_id %}"
+            class="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-border">
+        {% csrf_token %}
+        <span class="text-small font-medium text-ink">Upload a document</span>
+        <input type="file" name="file" accept="{{ knowledge_accept }}"
+               class="min-w-0 text-small text-text file:mr-2 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-2 file:py-0.5 file:text-small file:text-ink">
+        <select name="scope" aria-label="Who can use it"
+                class="h-[30px] w-full cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+          {% for option in knowledge_scopes %}
+            <option value="{{ option.value }}">{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        <div class="flex justify-end">
+          <c-primitives.button variant="primary" type="submit">Upload and attach</c-primitives.button>
+        </div>
+      </form>
 
     {% elif tab == 'approvals' %}
       <p class="m-0 text-small text-muted">

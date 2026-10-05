@@ -2297,8 +2297,14 @@
   .file\:bg-surface-subtle::file-selector-button {
     background-color: var(--color-surface-subtle);
   }
+  .file\:px-2::file-selector-button {
+    padding-inline: calc(var(--spacing) * 2);
+  }
   .file\:px-2\.5::file-selector-button {
     padding-inline: calc(var(--spacing) * 2.5);
+  }
+  .file\:py-0\.5::file-selector-button {
+    padding-block: calc(var(--spacing) * 0.5);
   }
   .file\:py-1::file-selector-button {
     padding-block: var(--spacing);

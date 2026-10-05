@@ -306,3 +306,55 @@ class UploadPages(LibraryFixture):
         response = self.client.get('/library/', headers={'host': 'acme.lvh.me:8000'})
         self.assertContains(response, 'Sales')
         self.assertNotContains(response, 'Legal')
+
+
+class OperationKnowledgeTab(LibraryFixture):
+    """Attaching and uploading from inside an operation."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch('knowledge.files.r2')
+        self.r2 = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.r2.configured.return_value = True
+        self.operation = OperationService.create(self.seller, self.admin)
+        # Editing an agent needs a seat on its team, org role or not.
+        TeamMember.objects.create(team=self.sales, user=self.admin, role=TeamMember.Role.ADMIN)
+        self.client.force_login(self.admin)
+        self.base = f'/agents/ops/{self.operation.public_id}'
+
+    def post(self, path, data):
+        return self.client.post(f'{self.base}/{path}', data, headers={'host': 'acme.lvh.me:8000'})
+
+    def test_an_upload_defaults_to_this_agent_only_and_is_attached(self):
+        upload = SimpleUploadedFile('notes.txt', b'Private notes')
+        self.post('knowledge/upload/', {'file': upload})
+        source = KnowledgeSource.objects.get(original_name='notes.txt')
+        self.assertEqual((source.level, source.agent), (Level.AGENT, self.seller))
+        self.assertTrue(self.operation.operation_knowledge_links.filter(source=source).exists())
+        self.assertEqual(self.visible(self.closer), set())
+
+    def test_an_upload_can_go_to_the_agents_team_library(self):
+        upload = SimpleUploadedFile('pricing.csv', b'a,b\n1,2')
+        self.post('knowledge/upload/', {'file': upload, 'scope': 'team'})
+        source = KnowledgeSource.objects.get(original_name='pricing.csv')
+        self.assertEqual((source.level, source.team), (Level.TEAM, self.sales))
+
+    def test_attaching_another_teams_file_is_refused(self):
+        contracts = self.file('contracts', level=Level.TEAM, team=self.legal)
+        self.post('knowledge/attach/', {'source': contracts.pk})
+        self.assertFalse(self.operation.operation_knowledge_links.exists())
+
+    def test_attach_then_detach(self):
+        handbook = self.file('handbook')
+        self.post('knowledge/attach/', {'source': handbook.pk})
+        self.assertTrue(self.operation.operation_knowledge_links.filter(source=handbook).exists())
+        self.post('knowledge/attach/', {'source': handbook.pk})
+        self.assertFalse(self.operation.operation_knowledge_links.exists())
+
+    def test_the_knowledge_tab_renders(self):
+        self.file('handbook')
+        response = self.client.get(f'{self.base}/', {'tab': 'knowledge'},
+                                   headers={'host': 'acme.lvh.me:8000'})
+        self.assertContains(response, 'Upload and attach')
+        self.assertContains(response, 'handbook')

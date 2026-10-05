@@ -71,6 +71,9 @@
 
         <c-features.operations.operation-pane :operation="operation" :tools="tools"
                                               :knowledge="knowledge" :checks="checks"
+                                              :knowledge_available="knowledge_available"
+                                              :knowledge_scopes="knowledge_scopes"
+                                              knowledge_accept="{{ knowledge_accept }}"
                                               :approval_count="approval_count" :team_apps="team_apps"
                                               :attached_apps="attached_apps" :available_apps="available_apps"
                                               tab="{{ tab }}" />
