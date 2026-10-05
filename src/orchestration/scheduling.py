@@ -1,5 +1,6 @@
 from django_q.models import Schedule
 
+from core.queues import BACKGROUND
 from events.commands import Subscriber
 from tasks.models import TunnelTask
 
@@ -50,6 +51,7 @@ class TaskScheduler:
                 schedule_type=Schedule.CRON,
                 cron=task.cron_expression,
                 repeats=-1,
+                cluster=BACKGROUND,
             ),
         )
         return schedule

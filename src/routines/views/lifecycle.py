@@ -4,6 +4,7 @@ from django.views import View
 from django_q.tasks import async_task
 
 from core.mixins import OrgMemberRequiredMixin
+from core.queues import BACKGROUND
 from routines.service import RoutineService
 from routines.views._helpers import redirect_to_flow, routine_or_404
 
@@ -40,6 +41,7 @@ class RoutineRunNowView(OrgMemberRequiredMixin, View):
             'routines.tasks.start_routine_run',
             routine_id=routine.pk,
             actor_id=request.user.pk,
+            cluster=BACKGROUND,
         )
         messages.success(request, 'Run started.')
         return redirect_to_flow(routine, tab='runs')

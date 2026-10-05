@@ -99,11 +99,26 @@ Q_CLUSTER = {
     "orm": "default",
     "workers": int(os.environ.get("Q_WORKERS", "4")),
     "max_rss": int(os.environ.get("Q_MAX_RSS_MB", "500")) * 1024,
-    "timeout": 90,
-    "retry": 120,
+    # Per-service, because the two clusters want opposite things: chat replies
+    # should fail fast, a routine step may legitimately run for minutes.
+    # `retry` must stay above `timeout` — it is how long an unacknowledged job
+    # waits before the broker hands it to another worker, and a job still
+    # running when that fires would be run twice.
+    "timeout": int(os.environ.get("Q_TIMEOUT", "90")),
+    "retry": int(os.environ.get("Q_RETRY", "120")),
     "queue_limit": 50,
     "bulk": 10,
+    # django-q2 pops this when Q_CLUSTER_NAME names a different cluster and
+    # raises KeyError if it is missing, which would stop the background worker
+    # from starting at all. Empty: per-cluster tuning comes from the Q_* env
+    # vars the compose file sets, not from here.
+    "ALT_CLUSTERS": {},
 }
+# Which queue this cluster drains is `Q_CLUSTER_NAME` in the environment (a
+# django-q convention — no code reads it). Unset, it drains the default,
+# interactive queue; the background worker sets it to core.queues.BACKGROUND.
+# Both keep `name` above, which only salts the signed payloads and so must
+# match across clusters.
 
 ROOT_URLCONF = "tunnel.urls"
 

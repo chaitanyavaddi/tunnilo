@@ -5,6 +5,7 @@ from django_q.tasks import async_task
 
 from core.conversation import MessageKind, MessageRole
 from events.commands import Subscriber
+from orchestration.queues import queue_for_task
 from tasks.models import TunnelTask
 
 
@@ -20,7 +21,8 @@ class TaskIntakeSubscriber(Subscriber):
         if not envelope.task_id:
             return
         transaction.on_commit(
-            partial(async_task, 'orchestration.tasks.advance_task', task_id=envelope.task_id))
+            partial(async_task, 'orchestration.tasks.advance_task', task_id=envelope.task_id,
+                    cluster=queue_for_task(envelope.task_id)))
 
 
 class InboundMessageSubscriber(Subscriber):
@@ -52,7 +54,8 @@ class AmendedRequestSubscriber(Subscriber):
         if not envelope.payload.get('amended') or not envelope.task_id:
             return
         transaction.on_commit(
-            partial(async_task, 'orchestration.tasks.advance_task', task_id=envelope.task_id))
+            partial(async_task, 'orchestration.tasks.advance_task', task_id=envelope.task_id,
+                    cluster=queue_for_task(envelope.task_id)))
 
 
 class ChatReplySubscriber(Subscriber):
@@ -78,7 +81,8 @@ class ChatReplySubscriber(Subscriber):
         if task_id is None:
             return
         transaction.on_commit(
-            partial(async_task, 'orchestration.tasks.advance_task', task_id=task_id))
+            partial(async_task, 'orchestration.tasks.advance_task', task_id=task_id,
+                    cluster=queue_for_task(task_id)))
 
     def _task_for(self, chat_id):
         if not chat_id:

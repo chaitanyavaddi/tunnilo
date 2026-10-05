@@ -9,6 +9,7 @@ from django_q.tasks import async_task
 from channels.inbound import InboundMessage
 from flows.commands import FlowClaim
 from orchestration.intake import ChannelIntake
+from orchestration.queues import queue_for_task
 from orchestration.service import TaskFlowRunner
 from tasks.models import TunnelTask
 
@@ -31,7 +32,8 @@ def advance_task(task_id: int):
         TaskFlowRunner.advance(task)
     finally:
         if FlowClaim.release(task):
-            async_task('orchestration.tasks.advance_task', task_id=task_id)
+            async_task('orchestration.tasks.advance_task', task_id=task_id,
+                       cluster=queue_for_task(task_id))
 
 
 def _load(task_id: int):

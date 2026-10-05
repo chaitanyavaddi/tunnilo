@@ -45,14 +45,47 @@ services:
     labels:
       - "traefik.http.middlewares.force-https-proto.headers.customrequestheaders.X-Forwarded-Proto=https"
 
-  # Drains django-q2's ORM-broker queue (see Q_CLUSTER in
-  # tunnel/settings/base.py) — same image as `web`, just a different
-  # command, so it shares migrations/dependencies without a second build.
-  # No ports/Traefik labels: it's not HTTP-facing.
+  # Drains the INTERACTIVE queue of django-q2's ORM broker (see Q_CLUSTER in
+  # tunnel/settings/base.py): chat replies and anything a person is waiting on.
+  # Same image as `web`, just a different command, so it shares migrations and
+  # dependencies without a second build. No ports/Traefik labels: not
+  # HTTP-facing.
+  #
+  # Each worker is a process holding CrewAI (~400-500MB), so Q_WORKERS is a
+  # memory budget, not a throughput dial. On an 8GB host with Postgres and web
+  # alongside, 6 + 3 below is about the ceiling; raise it only after reading
+  # real RSS under load.
   worker:
     build: .
     command: ["qcluster"]
     restart: unless-stopped
+    environment:
+      Q_WORKERS: ${Q_WORKERS_INTERACTIVE:-6}
+      Q_TIMEOUT: ${Q_TIMEOUT_INTERACTIVE:-90}
+      Q_RETRY: ${Q_RETRY_INTERACTIVE:-120}
+    env_file:
+      - path: .env.docker
+        required: false
+      - path: .env
+        required: false
+    networks:
+      - dokploy-network
+
+  # Drains the BACKGROUND queue: routine runs, scheduled tickets and the
+  # tickets a routine opens. Separate so a 9am burst of routines queues behind
+  # itself instead of in front of someone's chat. Its timeout is long because a
+  # research step can run for minutes — on the interactive 90s it would be
+  # killed mid-step. retry stays above timeout so a step still running is never
+  # handed to a second worker.
+  worker-background:
+    build: .
+    command: ["qcluster"]
+    restart: unless-stopped
+    environment:
+      Q_CLUSTER_NAME: background
+      Q_WORKERS: ${Q_WORKERS_BACKGROUND:-3}
+      Q_TIMEOUT: ${Q_TIMEOUT_BACKGROUND:-900}
+      Q_RETRY: ${Q_RETRY_BACKGROUND:-960}
     env_file:
       - path: .env.docker
         required: false

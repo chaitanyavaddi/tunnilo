@@ -5,6 +5,7 @@ from croniter import croniter
 from django.utils import timezone
 from django_q.models import Schedule
 
+from core.queues import BACKGROUND
 from events.commands import Subscriber
 from routines.models import Routine
 
@@ -60,6 +61,7 @@ class RoutineScheduler:
                 schedule_type=Schedule.CRON,
                 cron=routine.cron_expression,
                 repeats=-1,
+                cluster=BACKGROUND,
             ),
         )
         next_at = RoutineScheduler.next_fire(routine.cron_expression)

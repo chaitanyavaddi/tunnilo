@@ -52,7 +52,8 @@ python manage.py migrate --noinput
 # The ceiling above this is Postgres: CONN_MAX_AGE keeps a connection per
 # thread, so workers x threads has to stay comfortably under the server's
 # max_connections (100 by default) with room for the django-q worker's own.
-# 3 x 12 = 36 leaves plenty. Streaming threads are almost entirely asleep, so
+# 3 x 24 = 72 streams, plus ~20 django-q connections (workers, pushers, monitors), which is why the
+# Postgres behind this needs max_connections raised to ~200 (docs/deploy.md). Streaming threads are almost entirely asleep, so
 # they cost connections and memory rather than CPU.
 # --max-requests is the web half of the same problem django-q solves with
 # max_rss: a worker that has once imported CrewAI keeps it for the life of the
@@ -64,7 +65,7 @@ exec gunicorn tunnel.wsgi:application \
     --bind 0.0.0.0:8000 \
     --worker-class gthread \
     --workers "${GUNICORN_WORKERS:-3}" \
-    --threads "${GUNICORN_THREADS:-12}" \
+    --threads "${GUNICORN_THREADS:-24}" \
     --timeout "${GUNICORN_TIMEOUT:-180}" \
     --max-requests "${GUNICORN_MAX_REQUESTS:-400}" \
     --max-requests-jitter "${GUNICORN_MAX_REQUESTS_JITTER:-50}" \

@@ -155,10 +155,36 @@ open task pane and group channel holds one gunicorn thread for the life of its
 SSE connection (up to 15 minutes), and does not give it back between events
 the way the polling it replaced did.
 
-`GUNICORN_THREADS` defaults to 12, so 3 × 12 = 36 concurrent. Raise
-`GUNICORN_WORKERS`/`GUNICORN_THREADS` together if people run out, keeping the
-product under Postgres' `max_connections` — `CONN_MAX_AGE` keeps a connection
-per thread, and the django-q worker needs its own.
+`GUNICORN_THREADS` defaults to 24, so 3 × 24 = 72 concurrent streams — about
+what a 250–300 person organisation holds open at peak. Raise
+`GUNICORN_WORKERS`/`GUNICORN_THREADS` together if people run out. Every thread
+keeps a Postgres connection (`CONN_MAX_AGE`), and the django-q clusters need
+roughly 20 more, so **set Postgres `max_connections` to about 200** (the
+default 100 is exceeded by 72 + 20 plus admin and migration sessions).
+
+### Workers
+
+Two django-q clusters, same image, different queue:
+
+| service | queue | default `Q_WORKERS` | timeout / retry |
+|---|---|---|---|
+| `worker` | interactive (chat, anything a person waits on) | 6 | 90s / 120s |
+| `worker-background` | `background` (routines, scheduled tickets, tickets a routine opens) | 3 | 900s / 960s |
+
+Each worker process holds CrewAI at roughly 400–500MB, so the worker count is
+a memory budget: on an 8GB host that also runs Postgres and web, 9 is about
+the ceiling. Tune with `Q_WORKERS_INTERACTIVE` / `Q_WORKERS_BACKGROUND` after
+looking at real RSS under load (`docker stats`). Add capacity by running a
+second host with only the two worker services, not by raising these past what
+memory allows.
+
+Jobs are routed in code with `cluster=` (see `core/queues.py` and
+`orchestration/queues.py`). Both workers must be redeployed together with `web`.
+
+The broker stays the database (ORM), deliberately: an unacknowledged job is
+re-delivered after `retry`, so a worker killed mid-step by a deploy does not
+lose the step. Redis's broker in django-q2 pops a job on read and has no such
+acknowledgement.
 
 ## Environment
 
