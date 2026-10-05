@@ -9,10 +9,11 @@ NAME = 'knowledge:refresh_due'
 
 
 def create(apps, schema_editor):
+    from core.queues import BACKGROUND
     Schedule = apps.get_model('django_q', 'Schedule')
     Schedule.objects.update_or_create(name=NAME, defaults=dict(
         func='knowledge.tasks.refresh_due', schedule_type='H', repeats=-1,
-        cluster='background'))
+        cluster=BACKGROUND))
 
 
 def remove(apps, schema_editor):

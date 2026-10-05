@@ -126,7 +126,7 @@ def operation_refs_json(resources):
         for tool, on in resources.get('tools', [])
     ] + [
         {'kind': 'knowledge', 'slug': source.slug, 'name': source.name,
-         'detail': source.get_source_type_display(), 'on': on}
+         'detail': source.type_label, 'on': on}
         for source, on in resources.get('knowledge', [])
     ]
     return json.dumps(rows)

@@ -23,12 +23,7 @@ from utils.view_helper import safe_path
 from agents.service import AgentService
 from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
-from knowledge import files
-from knowledge.access import LibraryAccess, Scope
-from knowledge.files import FileRejected
-from knowledge.web import LinkRejected
-from knowledge.models import KnowledgeSource
-from knowledge.service import KnowledgeService
+from knowledge.access import LibraryAccess
 from teams.service import TeamService
 from tools.models import Approval, Tool
 
@@ -228,6 +223,7 @@ class OperationEditorView(OperationPermissionRequiredMixin, View):
         uses = OperationChecks.tool_uses(operation)
 
         team_apps = OperationPicker.team_apps(agent, operation, request.user)
+        knowledge = list(operation.operation_knowledge_links.select_related('source'))
         by_tool_id = {row['tool'].pk: row for row in team_apps}
 
         tools = list(operation.operation_tools.select_related('tool', 'approver'))
@@ -270,12 +266,11 @@ class OperationEditorView(OperationPermissionRequiredMixin, View):
             'team_apps': team_apps,
             'attached_apps': [row for row in team_apps if row.get('attached')],
             'available_apps': [row for row in team_apps if not row.get('attached')],
-            'knowledge': list(operation.operation_knowledge_links.select_related('source')),
+            'knowledge': knowledge,
             'knowledge_available': list(
                 LibraryAccess.for_agent(agent)
                 .exclude(source_operations__operation=operation).order_by('level', 'name')),
-            'knowledge_scopes': _upload_scopes(request.user, agent, request.org),
-            'knowledge_accept': files.ACCEPT,
+            'knowledge_busy': any(link.source.busy for link in knowledge),
             'checks': OperationChecks.of(operation),
             'approval_count': sum(
                 len(row.get('sensitive_in_scope') or [])
@@ -284,16 +279,6 @@ class OperationEditorView(OperationPermissionRequiredMixin, View):
             'references': OperationPicker.resources(operation),
             'tab': request.GET.get('tab', 'tools'),
         })
-
-
-def _upload_scopes(user, agent, org):
-    """Where an upload from the operation may go, narrowest first."""
-    scopes = [{'value': 'agent', 'label': 'Only this agent'}]
-    if user.has_perm('knowledge.add_to_team_library', agent.team):
-        scopes.append({'value': 'team', 'label': f'{agent.team.name} library'})
-    if user.has_perm('knowledge.add_to_org_library', org):
-        scopes.append({'value': 'org', 'label': 'Org library (all teams)'})
-    return scopes
 
 
 class OperationAutosaveView(OperationPermissionRequiredMixin, View):
@@ -527,55 +512,6 @@ class OperationKnowledgeAttachView(OperationPermissionRequiredMixin, View):
         if result is None:
             messages.error(request, 'That document is not available to this agent.')
         return redirect(_knowledge_tab(operation))
-
-
-class OperationKnowledgeUploadView(OperationPermissionRequiredMixin, View):
-    """Upload a document straight from the operation, and attach it.
-
-    "Only this agent" is the default. Putting it in the team's or the org's
-    library instead needs the same permission the Library page asks for.
-    """
-    permission_required = 'agents.edit_agent'
-
-    def post(self, request, public_id):
-        operation, agent = self.operation, self.agent
-        where = request.POST.get('scope', 'agent')
-        if where == 'team':
-            scope, target, perm = Scope(level=Level.TEAM, team_id=agent.team_id), agent.team, \
-                'knowledge.add_to_team_library'
-        elif where == 'org':
-            scope, target, perm = Scope(level=Level.ORG), request.org, 'knowledge.add_to_org_library'
-        else:
-            scope, target, perm = Scope(level=Level.AGENT, agent_id=agent.pk), agent, 'agents.edit_agent'
-        if not request.user.has_perm(perm, target):
-            raise PermissionDenied
-
-        upload = request.FILES.get('file')
-        url = request.POST.get('url', '').strip()
-        content = request.POST.get('content', '').strip()
-        name = request.POST.get('name', '').strip()
-        if upload is None and not url and not (name and content):
-            messages.error(request, 'Upload a file or add a link.')
-            return redirect(_knowledge_tab(operation))
-        try:
-            if upload is None and url:
-                source = KnowledgeService.create_link(
-                    request.org, request.user, url=url, scope=scope, name=name)
-            else:
-                source = KnowledgeService.create(
-                    request.org, request.user, name=name, scope=scope, content=content,
-                    upload=upload)
-        except (FileRejected, LinkRejected) as rejected:
-            messages.error(request, str(rejected))
-            return redirect(_knowledge_tab(operation))
-
-        OperationService.toggle(operation, 'knowledge', source.pk)
-        if upload is not None and not source.extracted_text:
-            messages.warning(request, f'"{source.name}" is attached, but no text could be read from it.')
-        return redirect(_knowledge_tab(operation))
-
-
-Level = KnowledgeSource.Level
 
 
 def _knowledge_tab(operation):

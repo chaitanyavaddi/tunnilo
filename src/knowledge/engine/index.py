@@ -17,8 +17,6 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from django.conf import settings
-
 CHUNK_CHARS = 1500
 CHUNK_OVERLAP = 200
 
@@ -29,16 +27,19 @@ that the this to was what when where which who why will with you your do does ca
 
 
 @dataclass(frozen=True)
+class Doc:
+    """What the index needs of a document — nothing app-specific."""
+    id: str
+    name: str
+    text: str
+
+
+@dataclass(frozen=True)
 class Passage:
     slug: str
     name: str
     text: str
     score: float
-
-
-def text_of(source) -> str:
-    """What an agent reads of a document: pasted text, or what was extracted."""
-    return (source.extracted_text or source.content or '').strip()
 
 
 def chunks(text: str):
@@ -61,15 +62,15 @@ def _terms(text: str) -> list:
 
 
 class KnowledgeIndex:
-    """The interface. `sources` is always the already-permitted set."""
+    """The interface. `docs` is always the already-permitted set."""
 
-    def index(self, source) -> None:
+    def index(self, doc) -> None:
         raise NotImplementedError
 
-    def remove(self, source) -> None:
+    def remove(self, doc_id: str) -> None:
         raise NotImplementedError
 
-    def search(self, sources, question: str, limit: int = 5) -> list:
+    def search(self, docs, question: str, limit: int = 5) -> list:
         raise NotImplementedError
 
 
@@ -78,29 +79,29 @@ class LocalIndex(KnowledgeIndex):
 
     K1, B = 1.5, 0.75
 
-    def index(self, source) -> None:
-        pass  # the extracted text on the row is the index
+    def index(self, doc) -> None:
+        pass  # the text the caller passes at search time is the index
 
-    def remove(self, source) -> None:
+    def remove(self, doc_id: str) -> None:
         pass
 
-    def search(self, sources, question: str, limit: int = 5) -> list:
+    def search(self, docs, question: str, limit: int = 5) -> list:
         wanted = set(_terms(question))
         if not wanted:
             return []
 
         pieces = []
-        for source in sources:
-            for piece in chunks(text_of(source)):
+        for doc in docs:
+            for piece in chunks(doc.text):
                 if piece:
-                    pieces.append((source, piece, Counter(_terms(piece))))
+                    pieces.append((doc, piece, Counter(_terms(piece))))
         if not pieces:
             return []
 
         average = sum(sum(c.values()) for _, _, c in pieces) / len(pieces) or 1
         holding = {t: sum(1 for _, _, c in pieces if t in c) for t in wanted}
         found = []
-        for source, piece, counts in pieces:
+        for doc, piece, counts in pieces:
             length = sum(counts.values()) or 1
             score = 0.0
             for term in wanted:
@@ -111,15 +112,14 @@ class LocalIndex(KnowledgeIndex):
                 score += idf * tf * (self.K1 + 1) / (
                     tf + self.K1 * (1 - self.B + self.B * length / average))
             if score > 0:
-                found.append(Passage(source.slug, source.name, piece, score))
+                found.append(Passage(doc.id, doc.name, piece, score))
         found.sort(key=lambda p: p.score, reverse=True)
         return found[:limit]
 
 
-def current() -> KnowledgeIndex:
-    """The configured backend. Only the local one exists until the hosted
+def current(backend: str = 'local') -> KnowledgeIndex:
+    """The named backend. Only the local one exists until the hosted
     services have been compared on real documents."""
-    backend = getattr(settings, 'KNOWLEDGE_INDEX', 'local')
     if backend != 'local':
         raise ValueError(f'Unknown KNOWLEDGE_INDEX backend: {backend}')
     return LocalIndex()

@@ -4,13 +4,32 @@ from core.models import BaseModel
 
 
 class KnowledgeSource(BaseModel):
-    """A file in the Library — CrewAI's Knowledge, a reference document
-    embedded into a vector store and retrieved by semantic search, giving an
-    agent recall without occupying prompt space until needed.
+    """One source of knowledge in a library: a file, a web page, a set of a
+    website's pages, a YouTube video, or text someone pasted.
+
+    Every kind ends the same way — as markdown (`extracted_text`, mirrored to
+    R2 at `markdown_key`) that agents list, read and search through their
+    knowledge tools. Nothing is put in a prompt up front.
 
     Distinct from an operation's instructions (injected verbatim) and from a
     Tool (a callable action). Attached per operation, never to an agent as a
     whole: what a listicle needs to read is not what a case study does."""
+
+    class Kind(models.TextChoices):
+        TEXT    = 'text',    'Text'
+        FILE    = 'file',    'File'
+        PAGE    = 'page',    'Web page'
+        WEBSITE = 'website', 'Website'
+        YOUTUBE = 'youtube', 'YouTube'
+
+    class Status(models.TextChoices):
+        # DRAFT rows sit in someone's Add knowledge dialog and are invisible
+        # everywhere else until they press Add.
+        DRAFT      = 'draft',      'Draft'
+        QUEUED     = 'queued',     'Queued'
+        PROCESSING = 'processing', 'Processing'
+        READY      = 'ready',      'Ready'
+        FAILED     = 'failed',     'Failed'
 
     class Level(models.TextChoices):
         # Where the file lives and who manages it. Who may *use* it follows
@@ -26,39 +45,20 @@ class KnowledgeSource(BaseModel):
 
     class Refresh(models.TextChoices):
         # Web sources only. A saved copy goes stale; this is how often it is
-        # fetched again (knowledge.tasks.refresh_due).
+        # read again (knowledge.tasks.refresh_due).
         MANUAL = 'manual', 'Only when asked'
         DAILY  = 'daily',  'Daily'
         WEEKLY = 'weekly', 'Weekly'
 
-    class Fetch(models.TextChoices):
-        NONE    = '',        'Not a web source'
-        PENDING = 'pending', 'Fetching'
-        READY   = 'ready',   'Ready'
-        FAILED  = 'failed',  'Failed'
-
-    class SourceType(models.TextChoices):
-        STRING    = 'string',    'Inline text'
-        TEXT_FILE = 'text_file', 'Text file'
-        PDF       = 'pdf',       'PDF'
-        DOCX      = 'docx',      'Word'
-        CSV       = 'csv',       'CSV'
-        EXCEL     = 'excel',     'Excel'
-        JSON      = 'json',      'JSON'
-        URL       = 'url',       'Web page'
-        WEBSITE   = 'website',   'Website'
-
     org  = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='knowledge_sources')
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200)
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.TEXT)
 
-    source_type = models.CharField(max_length=20, choices=SourceType.choices, default=SourceType.STRING)
-    content     = models.TextField(blank=True, default='', help_text='Inline text — used when source_type is "string".')
-    file_url    = models.URLField(max_length=2000, blank=True, default='', help_text='Used when source_type is a file/URL type.')
-
-    embedder_provider = models.CharField(max_length=50, default='openai')
-    embedder_config   = models.JSONField(default=dict, blank=True)
-    collection_name   = models.CharField(max_length=200, blank=True, default='')
+    content   = models.TextField(blank=True, default='', help_text='What was pasted, for a text source.')
+    url       = models.URLField(max_length=2000, blank=True, default='')
+    # A website is the pages someone picked from its map, not a blind crawl.
+    page_urls = models.JSONField(default=list, blank=True)
 
     # Scope. Existing rows default to an org file every team can use, which is
     # how they behaved before scope existed.
@@ -70,22 +70,28 @@ class KnowledgeSource(BaseModel):
     availability = models.CharField(max_length=10, choices=Availability.choices, default=Availability.ALL)
     teams        = models.ManyToManyField('teams.Team', blank=True, related_name='available_knowledge')
 
-    # The uploaded file, in the private R2 bucket. Empty for inline text and
-    # for older URL-backed rows (`file_url`).
-    storage_key    = models.CharField(max_length=500, blank=True, default='')
-    original_name  = models.CharField(max_length=255, blank=True, default='')
-    content_type   = models.CharField(max_length=100, blank=True, default='')
-    size           = models.PositiveIntegerField(default=0)
-    # What an agent actually reads: text pulled out of the file at upload.
-    extracted_text = models.TextField(blank=True, default='')
+    # The uploaded original, in the private R2 bucket.
+    storage_key   = models.CharField(max_length=500, blank=True, default='')
+    original_name = models.CharField(max_length=255, blank=True, default='')
+    content_type  = models.CharField(max_length=100, blank=True, default='')
+    size          = models.PositiveIntegerField(default=0)
 
-    # Web sources: `file_url` is the link. A whole site is crawled up to
-    # `max_pages`; a page or a linked document is fetched once per refresh.
-    max_pages    = models.PositiveSmallIntegerField(default=0)
+    # What an agent reads, and its copy in R2.
+    extracted_text = models.TextField(blank=True, default='')
+    markdown_key   = models.CharField(max_length=500, blank=True, default='')
+
+    status       = models.CharField(max_length=12, choices=Status.choices, default=Status.READY)
+    progress     = models.CharField(max_length=200, blank=True, default='')
+    error        = models.CharField(max_length=500, blank=True, default='')
+    processed_at = models.DateTimeField(null=True, blank=True)
     refresh      = models.CharField(max_length=10, choices=Refresh.choices, default=Refresh.MANUAL)
-    fetch_status = models.CharField(max_length=10, choices=Fetch.choices, default=Fetch.NONE, blank=True)
-    fetch_error  = models.CharField(max_length=500, blank=True, default='')
-    fetched_at   = models.DateTimeField(null=True, blank=True)
+
+    # What reading it cost, for per-org usage. Totals across refreshes.
+    provider     = models.CharField(max_length=20, blank=True, default='')
+    credits_used = models.PositiveIntegerField(default=0)
+
+    # Which Add knowledge dialog a draft belongs to ("library", "op:<uuid>").
+    draft_context = models.CharField(max_length=80, blank=True, default='')
 
     is_active  = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='created_knowledge_sources')
@@ -93,6 +99,7 @@ class KnowledgeSource(BaseModel):
     class Meta:
         ordering = ['name']
         unique_together = ('org', 'slug')
+        indexes = [models.Index(fields=['org', 'status'], name='knowledge_org_status_idx')]
         constraints = [
             # Each level names exactly the owner it needs and no other, so a
             # row can never be half team file, half agent file.
@@ -108,3 +115,15 @@ class KnowledgeSource(BaseModel):
 
     def __str__(self):
         return self.name
+
+    @property
+    def busy(self) -> bool:
+        return self.status in (self.Status.QUEUED, self.Status.PROCESSING)
+
+    @property
+    def type_label(self) -> str:
+        """"PDF", "Excel", "Web page"… — the file's own type for a file."""
+        if self.kind == self.Kind.FILE:
+            from knowledge.engine import label_of
+            return label_of(self.original_name)
+        return self.get_kind_display()

@@ -22,8 +22,6 @@ urlpatterns = [
          views.OperationPromptView.as_view(), name='operation_prompt'),
     path('ops/<uuid:public_id>/knowledge/attach/',
          views.OperationKnowledgeAttachView.as_view(), name='operation_knowledge_attach'),
-    path('ops/<uuid:public_id>/knowledge/upload/',
-         views.OperationKnowledgeUploadView.as_view(), name='operation_knowledge_upload'),
     path('ops/<uuid:public_id>/tools/attach/',
          views.OperationToolAttachView.as_view(), name='operation_tool_attach'),
     path('ops/<uuid:public_id>/',

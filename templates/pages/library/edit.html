@@ -1,22 +1,91 @@
 {% extends "base.html" %}
 {% block title %}{{ source.name }}{% endblock %}
+
+{% comment %}
+One source: what it is and where it came from, its status (polling while it
+is being read), a preview of the markdown agents read, who can use it, and
+which operations do.
+{% endcomment %}
+
 {% block body %}
 <c-layouts.app-page active="library" title="{{ source.name }}">
-  <div class="flex max-w-[720px] flex-col gap-4">
+  <div class="flex max-w-[760px] flex-col gap-4">
     <c-components.common.messages />
+
+    <div id="source-status"
+         {% if source.busy %}hx-get="{{ request.get_full_path }}" hx-trigger="every 3s"
+         hx-select="#source-status" hx-target="this" hx-swap="outerHTML"{% endif %}>
+      <c-components.common.card title="{{ source.type_label }}">
+        <div class="flex flex-col gap-3 px-4 pb-4">
+          <div class="flex items-center justify-between gap-3">
+            <c-features.knowledge.status :source="source" />
+            <span class="shrink-0 text-small text-muted">
+              {% if source.processed_at %}Read {{ source.processed_at|timesince }} ago{% endif %}
+              {% if source.credits_used %} · {{ source.credits_used }} credit{{ source.credits_used|pluralize }}{% endif %}
+            </span>
+          </div>
+
+          {% if source.url %}
+            <a href="{{ source.url }}" target="_blank" rel="noopener noreferrer"
+               class="truncate text-small text-primary">{{ source.url }}</a>
+          {% endif %}
+          {% if source.kind == 'file' %}
+            <span class="text-small text-text">{{ source.original_name }} · {{ source.size|filesizeformat }}</span>
+          {% endif %}
+          {% if source.kind == 'website' %}
+            <details class="text-small text-text">
+              <summary class="cursor-pointer text-muted">{{ source.page_urls|length }} pages</summary>
+              <ul class="m-0 mt-1 flex list-none flex-col gap-0.5 p-0">
+                {% for page in source.page_urls %}<li class="truncate">{{ page }}</li>{% endfor %}
+              </ul>
+            </details>
+          {% endif %}
+
+          {% if preview %}
+            <details class="rounded-control bg-surface-subtle px-3 py-2">
+              <summary class="cursor-pointer text-small text-muted">What agents read · {{ source.extracted_text|length }} characters</summary>
+              <pre class="mt-2 max-h-72 overflow-auto whitespace-pre-wrap text-small text-text scroll-thin">{{ preview }}{% if source.extracted_text|length > 4000 %}…{% endif %}</pre>
+            </details>
+          {% endif %}
+
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            {% if source.storage_key or source.markdown_key %}
+              <c-primitives.button icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-primitives.button>
+            {% endif %}
+            {% if source.kind != 'text' and not source.busy %}
+              <form method="post" class="flex items-center gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="read_again">
+                {% if source.kind == 'page' or source.kind == 'website' %}
+                  <label class="inline-flex items-center gap-1.5 text-small text-text">
+                    Read again
+                    <select name="refresh" class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+                      {% for value, label in refresh_options %}
+                        <option value="{{ value }}" {% if value == source.refresh %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </label>
+                {% endif %}
+                <c-primitives.button type="submit">Read again now</c-primitives.button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </c-components.common.card>
+    </div>
 
     <form method="post" class="flex flex-col gap-4">
       {% csrf_token %}
       <input type="hidden" name="action" value="details">
-      <c-components.common.card title="Document">
+      <c-components.common.card title="Details">
         <div class="flex flex-col gap-3 px-4 pb-4">
           <label class="flex flex-col gap-1.5">
             <span class="text-small font-medium text-ink">Name</span>
             <c-primitives.input name="name" value="{{ source.name }}" label="Name" soft="" />
           </label>
-          {% if source.source_type == 'string' %}
+          {% if source.kind == 'text' %}
             <label class="flex flex-col gap-1.5">
-              <span class="text-small font-medium text-ink">Contents</span>
+              <span class="text-small font-medium text-ink">Text</span>
               <c-primitives.textarea name="content" value="{{ source.content }}" rows="12" soft="" />
             </label>
           {% endif %}
@@ -27,57 +96,15 @@
       </c-components.common.card>
     </form>
 
-    {% if source.file_url %}
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="fetch">
-        <c-components.common.card title="Link">
-          <div class="flex flex-col gap-3 px-4 pb-4">
-            <a href="{{ source.file_url }}" target="_blank" rel="noopener noreferrer"
-               class="truncate text-small text-primary">{{ source.file_url }}</a>
-            <span class="flex items-center gap-2 text-small text-muted">
-              {% if source.fetch_status == 'pending' %}<c-primitives.pill tone="brand">Reading…</c-primitives.pill>
-              {% elif source.fetch_status == 'failed' %}<c-primitives.pill tone="danger">Failed</c-primitives.pill>{{ source.fetch_error }}
-              {% else %}<c-primitives.pill tone="success">Ready</c-primitives.pill>{% endif %}
-              {% if source.fetched_at %}Last read {{ source.fetched_at|timesince }} ago · {{ source.extracted_text|length|floatformat:0 }} characters{% endif %}
-            </span>
-            <div class="flex items-center justify-between gap-2">
-              <label class="inline-flex items-center gap-1.5 text-small text-text">
-                Refresh
-                <select name="refresh"
-                        class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
-                  {% for value, label in refresh_options %}
-                    <option value="{{ value }}" {% if value == source.refresh %}selected{% endif %}>{{ label }}</option>
-                  {% endfor %}
-                </select>
-              </label>
-              <c-primitives.button type="submit">Save and read again now</c-primitives.button>
-            </div>
-          </div>
-        </c-components.common.card>
-      </form>
-    {% endif %}
-
-    {% if source.storage_key and not source.file_url %}
+    {% if source.kind == 'file' and uploads_ready %}
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <input type="hidden" name="action" value="file">
-        <c-components.common.card title="File">
-          <div class="flex flex-col gap-3 px-4 pb-4">
-            <div class="flex items-center justify-between gap-3">
-              <span class="min-w-0 truncate text-small text-text">
-                {{ source.original_name }} · {{ source.size|filesizeformat }}
-                {% if not source.extracted_text %}<c-primitives.pill tone="amber">No readable text</c-primitives.pill>{% endif %}
-              </span>
-              <c-primitives.button icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-primitives.button>
-            </div>
-            {% if uploads_ready %}
-              <div class="flex items-center gap-2">
-                <input type="file" name="file" accept="{{ accept }}" required
-                       class="min-w-0 flex-1 text-small text-text file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-2.5 file:py-1 file:text-small file:text-ink">
-                <c-primitives.button type="submit">Replace</c-primitives.button>
-              </div>
-            {% endif %}
+        <c-components.common.card title="Replace the file">
+          <div class="flex items-center gap-2 px-4 pb-4">
+            <input type="file" name="file" accept="{{ accept }}" required
+                   class="min-w-0 flex-1 text-small text-text file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-2.5 file:py-1 file:text-small file:text-ink">
+            <c-primitives.button type="submit">Replace</c-primitives.button>
           </div>
         </c-components.common.card>
       </form>
@@ -106,7 +133,7 @@
           <span class="text-small text-muted">No operation uses this yet.</span>
         {% endfor %}
         {% if used_by %}
-          <span class="mt-1 text-small text-muted">Access can only be narrowed, and the document deleted, once every operation outside the new scope has removed it.</span>
+          <span class="mt-1 text-small text-muted">Access can only be narrowed, and the source deleted, once every operation outside the new scope has removed it.</span>
         {% endif %}
       </div>
     </c-components.common.card>

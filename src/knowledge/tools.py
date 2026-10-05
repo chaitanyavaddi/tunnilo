@@ -13,7 +13,11 @@ from typing import Type
 from crewai.tools import BaseTool
 from pydantic import BaseModel, Field
 
-from knowledge.index import current, text_of
+from knowledge.engine.index import Doc, current
+
+
+def text_of(source) -> str:
+    return (source.extracted_text or source.content or '').strip()
 
 # A part this size is about 10k tokens: enough to read a short document in
 # one go, small enough that one read cannot crowd out the conversation.
@@ -53,10 +57,15 @@ class ListKnowledgeTool(BaseTool):
         lines = []
         for source in documents:
             text = text_of(source)
-            size = (f'{_parts(text)} parts' if len(text) > PART_CHARS
-                    else f'{len(text):,} characters') if text else 'no readable text'
+            if source.busy:
+                size = 'still being read — try again shortly'
+            elif not text:
+                size = 'no readable text'
+            else:
+                size = (f'{_parts(text)} parts' if len(text) > PART_CHARS
+                        else f'{len(text):,} characters')
             lines.append(f'- id: {source.slug} | {source.name} | '
-                         f'{source.get_source_type_display()} | {size}')
+                         f'{source.type_label} | {size}')
         return ('Your documents. Read short ones whole with read_knowledge; '
                 'search long ones with search_knowledge.\n' + '\n'.join(lines))
 
@@ -80,8 +89,10 @@ class ReadKnowledgeTool(BaseTool):
         if source is None:
             return f'No document with id "{id}" in your knowledge. Call list_knowledge.'
         text = text_of(source)
+        if not text and source.busy:
+            return f'"{source.name}" is still being read. Try again shortly.'
         if not text:
-            return f'"{source.name}" has no readable text (it may be a scanned file).'
+            return f'"{source.name}" has no readable text.'
         total = _parts(text)
         part = min(max(1, int(part or 1)), total)
         body = text[(part - 1) * PART_CHARS: part * PART_CHARS]
@@ -106,7 +117,8 @@ class SearchKnowledgeTool(BaseTool):
         documents = _documents(self.agent_id)
         if not documents:
             return 'You have no documents in your knowledge.'
-        passages = current().search(documents, question)
+        passages = current().search(
+            [Doc(s.slug, s.name, text_of(s)) for s in documents], question)
         if not passages:
             return ('Nothing in your documents matches that. Try other words, '
                     'or say plainly that your documents do not cover it.')

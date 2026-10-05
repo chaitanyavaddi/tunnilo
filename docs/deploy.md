@@ -212,17 +212,26 @@ Django-generated apart from one `RunPython` (`knowledge/0006_refresh_schedule`,
 which creates the hourly web-knowledge refresh schedule row), and every index
 and constraint name is well inside Postgres' 63-character limit.
 
-## Knowledge (library) storage and web sources
+## Knowledge (library)
 
-* Uploaded library files go to the **private** R2 bucket
-  (`CLOUDFLARE_R2_ACCOUNT_ID`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`, `_BUCKET`,
-  and `CLOUDFLARE_R2_JURISDICTION=eu` for an EU bucket — without it R2 answers
-  AccessDenied). Without R2 configured, uploads are refused; nothing falls back
-  to public Bunny.
-* Web links are read on the `worker-background` queue. Single pages work with
-  no key (Jina Reader). Reading a whole website needs `FIRECRAWL_API_KEY`;
-  without it, website links are refused with that reason. Setting the key also
-  switches single pages to Firecrawl.
-* Daily/weekly refresh runs from the `knowledge:refresh_due` schedule (hourly,
-  background cluster), created by migration.
+Sources (files, web pages, picked website pages, YouTube videos, text) are
+read on the `worker-background` queue by `knowledge.engine`, managed-first:
 
+| Source | Managed (first) | Fallback |
+|---|---|---|
+| File (PDF, Office, OpenDocument, EPUB, CSV, images — OCR included) | Firecrawl Parse | anydoc, local, no OCR |
+| Web page | Firecrawl Scrape | Jina Reader |
+| Website | Firecrawl Map (list pages) → batch Scrape (picked pages) | none |
+| YouTube | Firecrawl Agent (transcript + what is shown) | Gemini (`GEMINI_API_KEY`) |
+
+* `FIRECRAWL_API_KEY` is required for websites and expected for everything
+  else. `FIRECRAWL_AGENT_MAX_CREDITS` caps one video (default 150).
+* Originals and the markdown made of them go to the **private** R2 bucket
+  (`CLOUDFLARE_R2_*`, plus `CLOUDFLARE_R2_JURISDICTION=eu` for an EU bucket —
+  without it R2 answers AccessDenied). Without R2, uploads are refused.
+* Credits used are stored per source (`credits_used`, `provider`).
+* `knowledge:refresh_due` (hourly) re-reads daily/weekly web sources and
+  deletes Add-knowledge drafts untouched for 7 days.
+* Queues: docker-compose sets `Q_SPLIT_QUEUES=true` on every service, which
+  sends background work to the `background` queue. Leave it unset where only
+  one worker runs (local development) — otherwise nothing drains that queue.

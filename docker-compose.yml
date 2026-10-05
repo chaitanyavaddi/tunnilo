@@ -32,6 +32,8 @@ services:
         required: false
       - path: .env
         required: false
+    environment:
+      Q_SPLIT_QUEUES: "true"
     ports:
       - "127.0.0.1:8000:8000"
     # What people upload into a skill (MEDIA_ROOT — see core.media). Named
@@ -60,6 +62,7 @@ services:
     command: ["qcluster"]
     restart: unless-stopped
     environment:
+      Q_SPLIT_QUEUES: "true"
       Q_WORKERS: ${Q_WORKERS_INTERACTIVE:-6}
       Q_TIMEOUT: ${Q_TIMEOUT_INTERACTIVE:-90}
       Q_RETRY: ${Q_RETRY_INTERACTIVE:-120}
@@ -82,6 +85,7 @@ services:
     command: ["qcluster"]
     restart: unless-stopped
     environment:
+      Q_SPLIT_QUEUES: "true"
       Q_CLUSTER_NAME: background
       Q_WORKERS: ${Q_WORKERS_BACKGROUND:-3}
       Q_TIMEOUT: ${Q_TIMEOUT_BACKGROUND:-900}

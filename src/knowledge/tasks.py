@@ -1,4 +1,4 @@
-"""django-q entry points for web knowledge. Ids, not rows — see orchestration.tasks."""
+"""django-q entry points for knowledge. Ids, not rows — see orchestration.tasks."""
 from datetime import timedelta
 
 from django.utils import timezone
@@ -12,22 +12,27 @@ _EVERY = {
 }
 
 
-def fetch_source(source_id: int):
-    source = KnowledgeSource.objects.filter(pk=source_id, is_active=True).select_related('org').first()
-    if source is not None and source.file_url:
-        KnowledgeService.fetch(source)
+def process_source(source_id: int):
+    source = (KnowledgeSource.objects.filter(pk=source_id, is_active=True)
+              .exclude(status=KnowledgeSource.Status.DRAFT).select_related('org').first())
+    if source is not None:
+        KnowledgeService.process(source)
+
+
+# Jobs queued before the rename name the old function.
+fetch_source = process_source
 
 
 def refresh_due():
-    """Hourly: queue every web source whose refresh interval has passed."""
+    """Hourly: queue every web source whose refresh interval has passed, and
+    clear drafts nobody came back to."""
     now = timezone.now()
     for refresh, every in _EVERY.items():
         due = (KnowledgeSource.objects
-               .filter(is_active=True, refresh=refresh)
-               .exclude(file_url='')
-               .exclude(fetch_status=KnowledgeSource.Fetch.PENDING)
-               .filter(fetched_at__lt=now - every))
+               .filter(is_active=True, refresh=refresh,
+                       kind__in=[KnowledgeSource.Kind.PAGE, KnowledgeSource.Kind.WEBSITE],
+                       status__in=[KnowledgeSource.Status.READY, KnowledgeSource.Status.FAILED])
+               .filter(processed_at__lt=now - every))
         for source in due:
-            KnowledgeSource.objects.filter(pk=source.pk).update(
-                fetch_status=KnowledgeSource.Fetch.PENDING)
-            KnowledgeService.queue_fetch(source)
+            KnowledgeService.read_again(source)
+    KnowledgeService.expire_drafts()

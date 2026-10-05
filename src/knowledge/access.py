@@ -78,6 +78,7 @@ class LibraryAccess:
         """Every active file this agent may use."""
         return (KnowledgeSource.objects
                 .filter(org_id=agent.org_id, is_active=True)
+                .exclude(status=KnowledgeSource.Status.DRAFT)
                 .filter(_usable_by_team(agent.team_id) | Q(level=Level.AGENT, agent=agent))
                 .distinct())
 
@@ -88,12 +89,14 @@ class LibraryAccess:
         they live on the operation that uploaded them."""
         return (KnowledgeSource.objects
                 .filter(org_id=team.org_id, is_active=True)
+                .exclude(status=KnowledgeSource.Status.DRAFT)
                 .filter(_usable_by_team(team))
                 .distinct())
 
     @staticmethod
     def can_use(source, agent) -> bool:
         return (source.org_id == agent.org_id and source.is_active
+                and source.status != KnowledgeSource.Status.DRAFT
                 and Scope.of(source).covers(agent))
 
     @staticmethod

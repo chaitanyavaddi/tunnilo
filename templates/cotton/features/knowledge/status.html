@@ -1,0 +1,21 @@
+<c-vars :source="None" />
+{% comment %}
+Where a source is in being read. Queued and processing get a spinner and say
+what is happening ("Parsing the file", "Watching the video…"); a failure
+says why, in the words the engine chose for a person.
+{% endcomment %}
+{% if source.status == 'processing' or source.status == 'queued' %}
+  <span class="inline-flex min-w-0 items-center gap-1.5 text-small text-primary" role="status">
+    <c-primitives.spinner size="12" />
+    <span class="truncate">{% if source.status == 'queued' %}Queued{% else %}{{ source.progress|default:'Processing' }}{% endif %}</span>
+  </span>
+{% elif source.status == 'failed' %}
+  <span class="inline-flex min-w-0 items-center gap-1.5" title="{{ source.error }}">
+    <c-primitives.pill tone="danger">Failed</c-primitives.pill>
+    <span class="truncate text-small text-muted">{{ source.error }}</span>
+  </span>
+{% else %}
+  <span class="inline-flex items-center gap-1.5 text-small text-muted">
+    <span class="size-1.5 shrink-0 rounded-full bg-online"></span>Ready
+  </span>
+{% endif %}

@@ -1,0 +1,198 @@
+{% comment %}
+The Add knowledge dialog's body, re-rendered whole after every add or remove.
+Every form posts here and swaps this element (outerHTML), so the counts on the
+tabs, the queue and the footer can never disagree with the server.
+
+Each form carries its own hx-* attributes: htmx 4 does not inherit them.
+{% endcomment %}
+<div id="add-knowledge-body" data-tab="{{ tab }}"
+     class="grid h-[min(600px,calc(100vh-120px))] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] sm:grid-cols-[190px_minmax(0,1fr)] sm:grid-rows-1">
+
+  <nav aria-label="Kind of source"
+       class="flex gap-0.5 overflow-x-auto border-b border-border bg-surface-subtle p-2 sm:flex-col sm:overflow-visible sm:border-b-0 sm:border-r">
+    {% for item in tabs %}
+      <button type="button"
+              hx-get="{% url 'knowledge:add_dialog' %}?context={{ context_key|urlencode }}&tab={{ item.value }}"
+              hx-target="#add-knowledge-body" hx-swap="outerHTML"
+              aria-current="{% if item.value == tab %}true{% else %}false{% endif %}"
+              class="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-control border-0 px-2.5 text-left text-body transition-colors
+                     aria-[current=true]:bg-surface aria-[current=true]:font-semibold aria-[current=true]:text-ink aria-[current=true]:shadow-border
+                     [&:not([aria-current=true])]:bg-transparent [&:not([aria-current=true])]:text-muted [&:not([aria-current=true])]:hover:text-ink">
+        <c-primitives.icon name="{{ item.icon }}" size="15" />
+        <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+        {% if item.count %}<c-primitives.count-chip>{{ item.count }}</c-primitives.count-chip>{% endif %}
+      </button>
+    {% endfor %}
+  </nav>
+
+  <div class="flex min-h-0 flex-col">
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4 scroll-thin">
+      {% if error %}
+        <div role="alert" class="rounded-control bg-danger-soft px-3 py-2 text-small text-danger">{{ error }}</div>
+      {% endif %}
+
+      {% if tab == 'file' %}
+        <form hx-post="{% url 'knowledge:add_files' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+              enctype="multipart/form-data" hx-indicator="#add-files-busy">
+          <input type="hidden" name="context" value="{{ context_key }}">
+          <label class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-border bg-surface-subtle px-4 py-8 text-center hover:bg-surface-muted">
+            <c-primitives.icon name="upload" size="20" />
+            <span class="text-body font-medium text-ink">Choose files</span>
+            <span class="text-small text-muted">PDF, Word, Excel, PowerPoint, CSV, text, Markdown or images · up to {{ max_mb }} MB each.<br>Scans and images are read with OCR.</span>
+            <input type="file" name="files" multiple accept="{{ accept }}" class="sr-only"
+                   hx-on:change="this.form.requestSubmit()">
+          </label>
+          <span id="add-files-busy" class="htmx-indicator mt-2 block text-small text-muted">Uploading…</span>
+        </form>
+
+      {% elif tab == 'page' or tab == 'youtube' %}
+        <form hx-post="{% url 'knowledge:add_links' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+              class="flex flex-col gap-2">
+          <input type="hidden" name="context" value="{{ context_key }}">
+          <input type="hidden" name="tab" value="{{ tab }}">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">{% if tab == 'youtube' %}YouTube links{% else %}Links{% endif %}</span>
+            <textarea name="urls" rows="4" required
+                      placeholder="{% if tab == 'youtube' %}https://www.youtube.com/watch?v=…{% else %}https://… a page, or a link to a PDF{% endif %}&#10;One per line"
+                      class="w-full rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-2 text-body text-ink outline-0"></textarea>
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            {% if tab == 'page' %}
+              <label class="inline-flex items-center gap-1.5 text-small text-text">
+                Read again
+                <select name="refresh" class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+                  {% for value, label in refresh_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+            {% else %}
+              <span class="text-small text-muted">We save the transcript and notes on what is shown. A video takes a few minutes.</span>
+            {% endif %}
+            <c-primitives.button type="submit">Add to queue</c-primitives.button>
+          </div>
+        </form>
+
+      {% elif tab == 'website' %}
+        <form hx-post="{% url 'knowledge:discover_pages' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+              hx-indicator="#discover-busy" class="flex flex-col gap-2">
+          <input type="hidden" name="context" value="{{ context_key }}">
+          <span class="text-small font-medium text-ink">Website</span>
+          <div class="flex items-center gap-2">
+            <input type="url" name="url" value="{{ site_url }}" required placeholder="https://docs.example.com"
+                   class="h-[30px] min-w-0 flex-1 rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+            <input type="text" name="search" placeholder="Only pages about… (optional)"
+                   class="h-[30px] w-48 rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+            <c-primitives.button type="submit">Find pages</c-primitives.button>
+          </div>
+          <span id="discover-busy" class="htmx-indicator text-small text-muted">Looking for pages…</span>
+          <span class="text-small text-muted">We list the site's pages first, so you pick what gets read.</span>
+        </form>
+
+        {% if discovered %}
+          <form hx-post="{% url 'knowledge:add_website' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+                class="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-border" data-pages>
+            <input type="hidden" name="context" value="{{ context_key }}">
+            <input type="hidden" name="url" value="{{ site_url }}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-small font-medium text-ink">{{ discovered|length }} pages found</span>
+              <label class="inline-flex cursor-pointer items-center gap-1.5 text-small text-text">
+                <input type="checkbox" class="size-3.5"
+                       hx-on:change="this.closest('[data-pages]').querySelectorAll('input[name=pages]').forEach(b => b.checked = this.checked)">
+                Select all
+              </label>
+            </div>
+            <div class="flex max-h-56 flex-col gap-0.5 overflow-y-auto scroll-thin">
+              {% for page in discovered %}
+                <label class="flex cursor-pointer items-start gap-2 rounded-control px-1.5 py-1 hover:bg-surface-subtle">
+                  <input type="checkbox" name="pages" value="{{ page.url }}" {% if forloop.counter <= 25 %}checked{% endif %}
+                         class="mt-0.5 size-3.5 shrink-0">
+                  <span class="flex min-w-0 flex-col">
+                    <span class="truncate text-small text-ink">{{ page.title|default:page.url }}</span>
+                    {% if page.title %}<span class="truncate text-label text-muted">{{ page.url }}</span>{% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 text-small text-text">
+                Read again
+                <select name="refresh" class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+                  {% for value, label in refresh_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+              </label>
+              <c-primitives.button type="submit">Add selected pages</c-primitives.button>
+            </div>
+          </form>
+        {% endif %}
+
+      {% else %}
+        <form hx-post="{% url 'knowledge:add_text' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+              class="flex flex-col gap-2">
+          <input type="hidden" name="context" value="{{ context_key }}">
+          <input type="text" name="name" value="{{ text_name|default:'' }}" required placeholder="Name, e.g. Brand voice"
+                 class="h-[30px] w-full rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+          <textarea name="content" rows="8" required placeholder="Paste or write the text agents should know."
+                    class="w-full rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-2 text-body text-ink outline-0">{{ text_content|default:'' }}</textarea>
+          <div class="flex justify-end"><c-primitives.button type="submit">Add to queue</c-primitives.button></div>
+        </form>
+      {% endif %}
+
+      {% if tab_drafts %}
+        <div class="flex flex-col gap-1">
+          <span class="text-label font-medium uppercase tracking-wide text-muted">Queued here</span>
+          {% for draft in tab_drafts %}
+            <div class="flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 shadow-border">
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate text-small font-medium text-ink">{{ draft.name }}</span>
+                <span class="truncate text-label text-muted">
+                  {% if draft.kind == 'file' %}{{ draft.type_label }} · {{ draft.size|filesizeformat }}
+                  {% elif draft.kind == 'website' %}{{ draft.page_urls|length }} pages
+                  {% elif draft.kind == 'text' %}{{ draft.content|length }} characters
+                  {% else %}{{ draft.url }}{% endif %}
+                </span>
+              </span>
+              <form hx-post="{% url 'knowledge:discard_draft' draft.pk %}" hx-target="#add-knowledge-body" hx-swap="outerHTML">
+                <input type="hidden" name="context" value="{{ context_key }}">
+                <input type="hidden" name="tab" value="{{ tab }}">
+                <c-primitives.icon-button name="x" variant="ghost" size="sm" label="Remove {{ draft.name }}" type="submit" />
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <form hx-post="{% url 'knowledge:commit_drafts' %}" hx-target="#add-knowledge-body" hx-swap="outerHTML"
+          class="flex shrink-0 flex-col gap-2 border-t border-border px-5 py-3" data-scope-fields>
+      <input type="hidden" name="context" value="{{ context_key }}">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <div class="flex items-center gap-2">
+        <span class="text-small text-muted">Who can use it</span>
+        <select name="destination" aria-label="Who can use it"
+                hx-on:change="this.closest('[data-scope-fields]').querySelector('[data-org-only]').hidden = this.value !== 'org'"
+                class="h-[30px] min-w-0 flex-1 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+          {% for option in scope_options %}
+            <option value="{{ option.value }}" {% if option.value == destination %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        {% if drafts %}
+          <c-primitives.button variant="primary" type="submit">Add {{ drafts|length }} source{{ drafts|length|pluralize }}</c-primitives.button>
+        {% else %}
+          <c-primitives.button variant="primary" type="submit" :disabled="True">Add sources</c-primitives.button>
+        {% endif %}
+      </div>
+      <div data-org-only class="flex flex-wrap items-center gap-1.5" {% if destination != 'org' %}hidden{% endif %}>
+        <select name="availability" aria-label="Available to"
+                hx-on:change="this.parentElement.querySelectorAll('[data-team-pick]').forEach(e => e.hidden = this.value !== 'selected')"
+                class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+          <option value="all">All teams</option>
+          <option value="selected">Selected teams</option>
+        </select>
+        {% for team in all_teams %}
+          <label data-team-pick hidden class="inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-border bg-surface px-2 py-0.5 text-small text-text">
+            <input type="checkbox" name="teams" value="{{ team.pk }}" class="size-3.5">{{ team.name }}
+          </label>
+        {% endfor %}
+      </div>
+    </form>
+  </div>
+</div>

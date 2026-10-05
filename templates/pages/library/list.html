@@ -4,13 +4,13 @@
 
 {% comment %}
 The org library, then one tab per team library the person can open (org
-admins see every team's). A team tab lists the team's own files and, after
-them, the org files made available to that team — read-only there unless the
-viewer may edit them. Agent-only files live on the operation that uploaded
-them, not here.
+admins see every team's). A team tab lists the team's own sources and, after
+them, the org sources made available to that team — marked "Org".
+Agent-only sources live on the operation that added them, not here.
 
-No board covers this screen; built from the entity-page rules in DECISIONS
-section 11 (48px card header, 34px column header, 52px rows).
+While any row is queued or processing, #library-table re-fetches this page
+every 3s and swaps only itself in. The attribute is rendered only while
+something is busy, so the polling stops on its own once everything is read.
 {% endcomment %}
 
 {% block body %}
@@ -18,52 +18,65 @@ section 11 (48px card header, 34px column header, 52px rows).
   <c-slot name="actions">
     <c-components.common.segmented label="Library" name="library" value="{{ active }}" :options="tabs" />
     {% if can_add %}
-      <c-primitives.button variant="primary" icon="plus" href="{% url 'knowledge:create' %}?library={{ active }}">Add document</c-primitives.button>
+      <c-primitives.button variant="primary" icon="plus"
+                           hx-on:click="window.tunnelOpenAddKnowledge('file')">Add knowledge</c-primitives.button>
     {% endif %}
   </c-slot>
 
   <c-components.common.messages />
-  <c-components.common.card title="{% if team %}{{ team.name }} library{% else %}Org library{% endif %}" count="{{ sources|length }}" :fills="True">
-    <c-components.table.table cols="minmax(0, 1fr) 150px 90px 110px 32px">
-      <c-components.table.head :columns="[{'label':'Name'},{'label':'Available to'},{'label':'Type'},{'label':'Used by'},{'label':''}]" />
-      {% for source in sources %}
-        {% has_perm 'knowledge.edit_source' user source as can_edit %}
-        <c-components.table.row>
-          <c-components.table.cell-two-line icon="file-text" title="{{ source.name }}"
-            href="{% if can_edit %}{% url 'knowledge:edit' source.slug %}{% elif source.storage_key %}{% url 'knowledge:file' source.slug %}{% endif %}"
-            subtitle="{% if source.fetch_status == 'pending' %}Reading {{ source.file_url }}…{% elif source.fetch_status == 'failed' %}Failed: {{ source.fetch_error }}{% elif source.file_url %}{{ source.file_url }}{% elif source.original_name %}{{ source.original_name }} · {{ source.size|filesizeformat }}{% else %}{{ source.content|truncatechars:70|default:source.file_url|default:'Empty' }}{% endif %}" />
-          <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
-            {% if source.level == 'team' %}
-              {{ source.team.name }}
-            {% elif source.availability == 'all' %}
-              {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}All teams
-            {% else %}
-              {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}
-              <span class="truncate">{{ source.teams.all|join:", " }}</span>
-            {% endif %}
-          </span>
-          <span class="text-small text-muted">{{ source.get_source_type_display }}</span>
-          <span class="text-small text-muted">{{ source.operations.count }} operation{{ source.operations.count|pluralize }}</span>
-          {% if can_edit %}
-            <c-components.common.menu label="Document actions">
-              <c-components.common.menu-item icon="pencil" href="{% url 'knowledge:edit' source.slug %}">Edit</c-components.common.menu-item>
-              {% if source.storage_key %}
-                <c-components.common.menu-item icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-components.common.menu-item>
+
+  <div id="library-table" class="flex min-h-0 flex-1 flex-col"
+       {% if busy %}hx-get="{{ request.get_full_path }}" hx-trigger="every 3s"
+       hx-select="#library-table" hx-target="this" hx-swap="outerHTML"{% endif %}>
+    <c-components.common.card title="{% if team %}{{ team.name }} library{% else %}Org library{% endif %}" count="{{ sources|length }}" :fills="True">
+      <c-slot name="actions">
+        <c-components.common.segmented label="Kind" name="kind" value="{{ kind }}" :options="kinds" />
+      </c-slot>
+      <c-components.table.table cols="minmax(0, 1fr) 190px 140px 90px 32px">
+        <c-components.table.head :columns="[{'label':'Name'},{'label':'Status'},{'label':'Available to'},{'label':'Used by'},{'label':''}]" />
+        {% for source in sources %}
+          {% has_perm 'knowledge.edit_source' user source as can_edit %}
+          <c-components.table.row>
+            <c-components.table.cell-two-line
+              icon="{% if source.kind == 'file' %}paperclip{% elif source.kind == 'youtube' %}play{% elif source.kind == 'text' %}file-text{% else %}globe{% endif %}"
+              title="{{ source.name }}"
+              href="{% if can_edit %}{% url 'knowledge:edit' source.slug %}{% elif source.storage_key %}{% url 'knowledge:file' source.slug %}{% endif %}"
+              subtitle="{{ source.type_label }}{% if source.kind == 'file' %} · {{ source.size|filesizeformat }}{% elif source.kind == 'website' %} · {{ source.page_urls|length }} pages{% elif source.url %} · {{ source.url }}{% endif %}" />
+            <c-features.knowledge.status :source="source" />
+            <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
+              {% if source.level == 'team' %}
+                <span class="truncate">{{ source.team.name }}</span>
+              {% elif source.availability == 'all' %}
+                {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}All teams
+              {% else %}
+                {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}
+                <span class="truncate">{{ source.teams.all|join:", " }}</span>
               {% endif %}
-              <form method="post" action="{% url 'knowledge:delete' source.slug %}">
-                {% csrf_token %}
-                <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
-              </form>
-            </c-components.common.menu>
-          {% else %}
-            <span></span>
-          {% endif %}
-        </c-components.table.row>
-      {% empty %}
-        <c-components.common.empty-state title="Nothing in this library yet" icon="library"
-          note="Add a runbook, a style guide or a spec, then attach it to the operations that should read it." />
-      {% endfor %}
-    </c-components.table.table>
-  </c-components.common.card>
+            </span>
+            <span class="text-small text-muted">{{ source.operations.all|length }} operation{{ source.operations.all|length|pluralize }}</span>
+            {% if can_edit %}
+              <c-components.common.menu label="Source actions">
+                <c-components.common.menu-item icon="pencil" href="{% url 'knowledge:edit' source.slug %}">Open</c-components.common.menu-item>
+                {% if source.storage_key or source.markdown_key %}
+                  <c-components.common.menu-item icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-components.common.menu-item>
+                {% endif %}
+                <form method="post" action="{% url 'knowledge:delete' source.slug %}">
+                  {% csrf_token %}
+                  <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
+                </form>
+              </c-components.common.menu>
+            {% else %}
+              <span></span>
+            {% endif %}
+          </c-components.table.row>
+        {% empty %}
+          <c-components.common.empty-state title="Nothing here yet" icon="library"
+            note="Add files, web pages, a website or YouTube videos, then attach them to the operations that should read them." />
+        {% endfor %}
+      </c-components.table.table>
+    </c-components.common.card>
+  </div>
+
+  <c-features.knowledge.add-dialog context="library" />
 </c-layouts.app-page>
 {% endblock %}

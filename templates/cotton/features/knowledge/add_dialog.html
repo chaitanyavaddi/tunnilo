@@ -1,0 +1,22 @@
+<c-vars context="library" />
+{% comment %}
+The Add knowledge dialog's shell. The body is fetched (and re-fetched after
+every add or remove) from knowledge:add_dialog, so what is queued always comes
+from the server's drafts — which is what lets it survive a reload. Opened with
+window.tunnelOpenAddKnowledge(context, tab); see static/js/app.js.
+{% endcomment %}
+<dialog id="add-knowledge" data-context="{{ context }}"
+        data-url="{% url 'knowledge:add_dialog' %}"
+        aria-labelledby="add-knowledge-title"
+        hx-on:close="window.tunnelClosedAddKnowledge()"
+        class="tunnel-modal z-50 overflow-hidden rounded-panel border border-border bg-surface p-0 text-text shadow-xl"
+        style="width: 880px; max-width: calc(100vw - 32px)">
+  <div class="flex h-12 shrink-0 items-center justify-between border-b border-border pl-5 pr-3">
+    <h2 id="add-knowledge-title" class="m-0 text-heading font-semibold text-ink">Add knowledge</h2>
+    <c-primitives.icon-button name="x" label="Close" variant="ghost" size="sm"
+                              hx-on:click="this.closest('dialog').close()" />
+  </div>
+  <div id="add-knowledge-body" class="flex h-[min(600px,calc(100vh-120px))] items-center justify-center text-small text-muted">
+    Loading…
+  </div>
+</dialog>

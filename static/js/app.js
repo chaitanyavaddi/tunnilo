@@ -824,3 +824,48 @@
     }, function () { /* both refused: stay on the link icon, claim nothing */ });
   };
 })();
+
+/* ── Add knowledge dialog ───────────────────────────────────────────
+ * What is queued lives on the server as drafts; the page only remembers that
+ * the dialog was open, as ?add=<tab> in its URL, so a reload reopens it on the
+ * same tab with the same queue. */
+(function () {
+  function setAddParam(tab) {
+    var url = new URL(window.location.href);
+    if (tab) url.searchParams.set('add', tab); else url.searchParams.delete('add');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }
+
+  window.tunnelLoadAddKnowledge = function (tab) {
+    var dialog = document.getElementById('add-knowledge');
+    if (!dialog || typeof htmx === 'undefined') return;
+    var url = dialog.dataset.url + '?context=' + encodeURIComponent(dialog.dataset.context) +
+              '&tab=' + encodeURIComponent(tab || 'file');
+    setAddParam(tab || 'file');
+    htmx.ajax('GET', url, {target: '#add-knowledge-body', swap: 'outerHTML'});
+  };
+
+  window.tunnelOpenAddKnowledge = function (tab) {
+    var dialog = document.getElementById('add-knowledge');
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    window.tunnelLoadAddKnowledge(tab);
+  };
+
+  window.tunnelClosedAddKnowledge = function () { setAddParam(null); };
+
+  // After any swap of the body, keep ?add= on the tab now showing.
+  document.addEventListener('htmx:after:swap', function (event) {
+    var body = document.getElementById('add-knowledge-body');
+    if (body && body.dataset.tab && document.getElementById('add-knowledge').open) {
+      setAddParam(body.dataset.tab);
+    }
+  });
+
+  function reopen() {
+    var tab = new URL(window.location.href).searchParams.get('add');
+    if (tab && document.getElementById('add-knowledge')) window.tunnelOpenAddKnowledge(tab);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reopen);
+  else reopen();
+})();

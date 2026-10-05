@@ -36,9 +36,9 @@ dependencies = [
     "composio>=0.24.0",
     "composio-crewai>=0.24.0",
     "boto3>=1.43.108",
-    "pdfplumber>=0.11.10",
-    "python-docx>=1.2.0",
-    "openpyxl>=3.1.5",
+    "firecrawl-py>=4.46.2",
+    # Pinned exactly: young (0.x), and only the fallback when Firecrawl Parse fails.
+    "firecrawl-anydoc==0.2.4",
 ]
 
 [tool.uv]
@@ -108,6 +108,22 @@ name = "The engine never reaches above itself"
 type = "forbidden"
 source_modules = ["engine"]
 forbidden_modules = ["chats", "dashboard", "authentication", "orchestration", "events"]
+
+# The knowledge engine turns a file or a link into markdown and knows nothing
+# else — no org, team, agent, permission or model row. That is what lets it be
+# lifted out into its own service: everything app-shaped stays in the rest of
+# the knowledge app, which calls in with bytes and URLs and stores what comes
+# back.
+[[tool.importlinter.contracts]]
+name = "The knowledge engine knows nothing of the app"
+type = "forbidden"
+source_modules = ["knowledge.engine"]
+forbidden_modules = [
+    "knowledge.models", "knowledge.service", "knowledge.access", "knowledge.views",
+    "knowledge.dialog", "knowledge.files", "knowledge.tools", "knowledge.tasks",
+    "agents", "tasks", "teams", "orgs", "users", "chats", "flows", "core",
+    "orchestration", "provisioning", "dashboard",
+]
 
 # The event bus is published to by everyone and knows none of them. Its only
 # dependency is the engine's Frame vocabulary, which it translates into

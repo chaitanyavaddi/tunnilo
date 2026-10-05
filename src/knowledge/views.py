@@ -1,31 +1,24 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
 from core import r2
 from core.mixins import OrgMemberRequiredMixin
-from knowledge import files, web
 from knowledge.access import ScopeBlocked
+from knowledge.engine import ACCEPT, MAX_BYTES, IngestError
 from knowledge.mixins import KnowledgeSourcePermissionRequiredMixin
 from knowledge.models import KnowledgeSource
 from knowledge.schemas import ORG, ScopeForm, permission_for
 from knowledge.service import KnowledgeService
-from orgs.rules import is_org_admin
 from utils.view_helper import redirect_to
 
 TEMPLATE_LIST = 'pages/library/list.html'
-TEMPLATE_NEW  = 'pages/library/new.html'
 TEMPLATE_EDIT = 'pages/library/edit.html'
 
-
-def _int(value, default):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
+Kind = KnowledgeSource.Kind
 
 
 def _destinations(user, org):
@@ -40,32 +33,10 @@ def _destinations(user, org):
     return options
 
 
-def _scope_context(request, source=None, form=None):
-    org = request.org
-    if form is not None:
-        destination, availability = form.destination, form.availability
-        chosen = {int(t) for t in form.team_ids}
-    elif source is not None:
-        destination = ORG if source.level == KnowledgeSource.Level.ORG else str(source.team_id)
-        availability = source.availability
-        chosen = set(source.teams.values_list('pk', flat=True))
-    else:
-        destination, availability, chosen = request.GET.get('library', ''), 'all', set()
-    return {
-        'destinations': _destinations(request.user, org),
-        'destination': destination,
-        'availability': availability,
-        'all_teams': org.teams.order_by('name'),
-        'chosen_teams': chosen,
-        'accept': files.ACCEPT,
-        'max_mb': files.MAX_BYTES // (1024 * 1024),
-        'uploads_ready': r2.configured(),
-        'refresh_options': KnowledgeSource.Refresh.choices,
-    }
-
-
 class KnowledgeSourceListView(OrgMemberRequiredMixin, View):
-    """The org library, then one tab per team library the person can open."""
+    """The org library, then one tab per team library the person can open,
+    filterable by kind. While anything is still being read the table polls
+    itself (see list.html), so a status changes on screen without a reload."""
 
     def get(self, request):
         org, user = request.org, request.user
@@ -80,67 +51,28 @@ class KnowledgeSourceListView(OrgMemberRequiredMixin, View):
         sources = (KnowledgeService.team_library(team) if team
                    else KnowledgeService.org_library(user, org))
 
+        kind = request.GET.get('kind', '')
+        if kind in Kind.values:
+            sources = sources.filter(kind=kind)
+        sources = list(sources.select_related('team', 'agent').prefetch_related('teams', 'operations'))
+
         return render(request, TEMPLATE_LIST, {
             'tabs': tabs, 'active': active, 'team': team, 'sources': sources,
+            'kind': kind,
+            'kinds': [{'value': '', 'label': 'All'}] + [
+                {'value': v, 'label': label} for v, label in Kind.choices],
+            'busy': any(s.busy for s in sources),
             'can_add': bool(_destinations(user, org)),
-            'is_org_admin': is_org_admin(user, org),
         })
 
 
 class KnowledgeSourceCreateView(OrgMemberRequiredMixin, View):
+    """The old "new document" page. Adding now happens in the dialog."""
 
     def get(self, request):
-        return render(request, TEMPLATE_NEW, _scope_context(request))
-
-    def post(self, request):
-        form = ScopeForm.from_post(request)
-        name = request.POST.get('name', '').strip()
-        content = request.POST.get('content', '').strip()
-        upload = request.FILES.get('file')
-        url = request.POST.get('url', '').strip()
-
-        def again(error):
-            messages.error(request, error)
-            return render(request, TEMPLATE_NEW, {
-                **_scope_context(request, form=form), 'name': name, 'content': content,
-                'url': url})
-
-        scope, target = form.resolve(request.org)
-        if scope is None:
-            return again(form.error)
-        if not request.user.has_perm(permission_for(target), target):
-            raise PermissionDenied
-        if url:
-            try:
-                source = KnowledgeService.create_link(
-                    request.org, request.user, url=url, scope=scope, name=name,
-                    whole_site=request.POST.get('whole_site') == 'on',
-                    max_pages=_int(request.POST.get('max_pages'), 25),
-                    refresh=request.POST.get('refresh', ''))
-            except web.LinkRejected as rejected:
-                return again(str(rejected))
-            messages.success(request, f'"{source.name}" added. Reading it now — this can take a minute.')
-            return redirect_to(request, f"{reverse('knowledge:list')}?library={form.destination}")
-
-        if upload is None and not content:
-            return again('Upload a file, paste the text, or add a link.')
-        if upload is None and not name:
-            return again('Give the document a name.')
-
-        try:
-            source = KnowledgeService.create(
-                request.org, request.user, name=name, scope=scope,
-                content=content, upload=upload)
-        except files.FileRejected as rejected:
-            return again(str(rejected))
-
-        if upload is not None and not source.extracted_text:
-            messages.warning(request, f'"{source.name}" is saved, but no text could be read '
-                                      'from it — a scanned PDF, perhaps. Agents will not be '
-                                      'able to read it.')
-        else:
-            messages.success(request, f'"{source.name}" added')
-        return redirect_to(request, f"{reverse('knowledge:list')}?library={form.destination}")
+        library = request.GET.get('library', '')
+        suffix = f'&library={library}' if library else ''
+        return redirect(f"{reverse('knowledge:list')}?add=file{suffix}")
 
 
 class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
@@ -155,8 +87,10 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
             return self._rescope(request)
         if action == 'file':
             return self._replace(request)
-        if action == 'fetch':
-            return self._fetch(request)
+        if action == 'read_again':
+            KnowledgeService.read_again(self.source, request.POST.get('refresh'))
+            messages.success(request, 'Reading it again now.')
+            return self._back(request)
 
         name = request.POST.get('name', '').strip()
         if not name:
@@ -182,17 +116,6 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
         messages.success(request, 'Access updated')
         return self._back(request)
 
-    def _fetch(self, request):
-        """Change how often a web source refreshes and, either way, read it again now."""
-        refresh = request.POST.get('refresh', self.source.refresh)
-        if refresh in KnowledgeSource.Refresh.values:
-            self.source.refresh = refresh
-        self.source.fetch_status = KnowledgeSource.Fetch.PENDING
-        self.source.save(update_fields=['refresh', 'fetch_status', 'updated_at'])
-        KnowledgeService.queue_fetch(self.source)
-        messages.success(request, 'Reading it again now.')
-        return self._back(request)
-
     def _replace(self, request):
         upload = request.FILES.get('file')
         if upload is None:
@@ -200,18 +123,32 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
             return self._render(request)
         try:
             KnowledgeService.replace_file(self.source, upload)
-        except files.FileRejected as rejected:
+        except IngestError as rejected:
             messages.error(request, str(rejected))
             return self._render(request)
-        messages.success(request, 'File replaced')
+        messages.success(request, 'File replaced. Reading it now.')
         return self._back(request)
 
     def _render(self, request, form=None):
+        source = self.source
+        if form is not None:
+            destination, availability = form.destination, form.availability
+            chosen = {int(t) for t in form.team_ids}
+        else:
+            destination = ORG if source.level == KnowledgeSource.Level.ORG else str(source.team_id)
+            availability = source.availability
+            chosen = set(source.teams.values_list('pk', flat=True))
         return render(request, TEMPLATE_EDIT, {
-            'source': self.source,
+            'source': source,
             'used_by': [link.operation for link in
-                        self.source.source_operations.select_related('operation__agent')],
-            **_scope_context(request, source=self.source, form=form),
+                        source.source_operations.select_related('operation__agent')],
+            'destinations': _destinations(request.user, request.org),
+            'destination': destination, 'availability': availability,
+            'all_teams': request.org.teams.order_by('name'), 'chosen_teams': chosen,
+            'accept': ACCEPT, 'max_mb': MAX_BYTES // (1024 * 1024),
+            'uploads_ready': r2.configured(),
+            'refresh_options': KnowledgeSource.Refresh.choices,
+            'preview': (source.extracted_text or '')[:4000],
         })
 
     def _back(self, request):
@@ -219,14 +156,17 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
 
 
 class KnowledgeSourceFileView(KnowledgeSourcePermissionRequiredMixin, View):
-    """Downloads the original file through a short-lived signed link. The
-    bucket is private; this permission check is the only way in."""
+    """Downloads the original file (or, for a web source, the markdown made of
+    it) through a short-lived signed link. The bucket is private; this
+    permission check is the only way in."""
     permission_required = 'knowledge.view_source'
 
     def get(self, request, source_slug):
-        if not self.source.storage_key or not r2.configured():
+        key = (self.source.markdown_key if request.GET.get('as') == 'markdown'
+               else self.source.storage_key or self.source.markdown_key)
+        if not key or not r2.configured():
             raise Http404
-        return HttpResponseRedirect(r2.presigned_url(self.source.storage_key, seconds=300))
+        return HttpResponseRedirect(r2.presigned_url(key, seconds=300))
 
 
 class KnowledgeSourceDeleteView(KnowledgeSourcePermissionRequiredMixin, View):
@@ -238,5 +178,5 @@ class KnowledgeSourceDeleteView(KnowledgeSourcePermissionRequiredMixin, View):
         except ScopeBlocked as blocked:
             messages.error(request, str(blocked))
             return redirect_to(request, reverse('knowledge:edit', kwargs={'source_slug': source_slug}))
-        messages.success(request, 'Document deleted')
+        messages.success(request, 'Deleted')
         return redirect_to(request, reverse('knowledge:list'))
