@@ -1,19 +1,32 @@
 <c-vars title="" subtitle="" />
+{% load static %}
 {% comment %}
-Signed-out pages: one card, centred on the plum frame.
-
-No board draws this — the design handoff covers the app, not the way in. So
-it is built from the same tokens and the same primitives as everything else
-(PORT_PLAN.md 2.3): the frame colour, the 14px panel radius, one filled
-primary, sentence-case copy.
+Signed-out pages, dressed like the marketing site: the same grey canvas,
+hairline header and sweeping hero lines, with one quiet card in the middle.
+The forms inside are the app's own primitives, untouched.
 {% endcomment %}
-<div class="flex min-h-screen items-center justify-center bg-frame p-6">
-  <div class="flex w-full max-w-[400px] flex-col gap-5 rounded-panel bg-surface px-7 py-8">
-    <div class="flex flex-col items-center gap-2 text-center">
-      <c-primitives.agent-mark size="44" />
-      <h1 class="m-0 mt-1 text-title text-ink">{{ title }}</h1>
-      {% if subtitle %}<p class="m-0 text-small text-muted">{{ subtitle }}</p>{% endif %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+<div class="marketing m-auth">
+  <div class="m-lines" aria-hidden="true"></div>
+  <header class="m-auth-top">
+    <div class="m-wrap flex h-full items-center justify-between">
+      <a href="{% url 'home' %}" class="flex items-center gap-2 text-ink no-underline">
+        <span class="flex size-6 items-center justify-center rounded-md bg-frame">
+          {% include "partials/marketing/_logo_mark.html" %}
+        </span>
+        <span class="text-[17px] tracking-[-0.03em]">Tunnilo</span>
+      </a>
+      <a href="{% url 'home' %}" class="m-signin">← Back to site</a>
     </div>
-    {{ slot }}
-  </div>
+  </header>
+  <main class="m-auth-main">
+    <div class="m-auth-card">
+      <div class="m-auth-head">
+        <h1>{{ title }}</h1>
+        {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+      </div>
+      {{ slot }}
+    </div>
+  </main>
+  <p class="m-auth-foot">© 2026 Tunnilo</p>
 </div>

@@ -3,32 +3,24 @@
 
 {% block title %}Tunnilo{% endblock %}
 
-{% block body_class %}bg-surface font-sans text-text antialiased{% endblock %}
+{% block body_class %}bg-surface-subtle font-sans text-text antialiased{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{% static 'css/marketing.css' %}">
 {% endblock %}
 
 {% block body %}
-<div class="marketing min-h-screen bg-surface">
-  {% include "partials/marketing/_banner.html" %}
+<div class="marketing min-h-screen">
   {% include "partials/marketing/_header.html" %}
   <main>
     {% include "partials/marketing/_hero.html" %}
     {% include "partials/marketing/_trusted.html" %}
     {% include "partials/marketing/_pain.html" %}
     {% include "partials/marketing/_cost.html" %}
-    {% include "partials/marketing/_how_intro.html" %}
-    {% include "partials/marketing/_step_01.html" %}
-    {% include "partials/marketing/_step_02.html" %}
-    {% include "partials/marketing/_step_03.html" %}
-    {% include "partials/marketing/_step_04.html" %}
-    {% include "partials/marketing/_step_05.html" %}
-    {% include "partials/marketing/_how_we_work.html" %}
-    {% include "partials/marketing/_platform.html" %}
-    {% include "partials/marketing/_use_cases.html" %}
-    {% include "partials/marketing/_stories.html" %}
-    {% include "partials/marketing/_pricing.html" %}
+    {% include "partials/marketing/_steps.html" %}
+    {% include "partials/marketing/_different.html" %}
+    {% comment %}Hidden until we have customer stories to show.{% endcomment %}
+    {% comment %}{% include "partials/marketing/_stories.html" %}{% endcomment %}
     {% include "partials/marketing/_faq.html" %}
     {% include "partials/marketing/_cta.html" %}
   </main>
@@ -54,5 +46,26 @@
   });
   update();
 })();
+
+
+// Product screens: scale each 1440px-wide screen to fit its frame, whole.
+(function () {
+  var shots = document.querySelectorAll('.m-stack-shot iframe, .m-hero-stage iframe');
+  function fit() {
+    shots.forEach(function (frame) {
+      frame.style.transform = 'scale(' + frame.parentNode.clientWidth / 1440 + ')';
+    });
+  }
+  fit();
+  window.addEventListener('resize', fit);
+})();
+
+// FAQ: one answer open at a time (fallback for browsers without <details name>).
+document.querySelectorAll('details[name="faq"]').forEach(function (item, _, all) {
+  item.addEventListener('toggle', function () {
+    if (!item.open) return;
+    all.forEach(function (other) { if (other !== item) other.open = false; });
+  });
+});
 </script>
 {% endblock %}

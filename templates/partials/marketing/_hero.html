@@ -1,27 +1,18 @@
-{% load static %}
-<section class="m-section-subtle relative overflow-hidden">
-  <div class="m-wrap pb-10 pt-16">
-    <p class="m-eyebrow">Tunnilo</p>
-    <h1 class="m-display max-w-[28rem]">
-      Your AI rollouts failed. The context is in your people’s heads.
-    </h1>
-    <p class="m-lead max-w-[32rem]">
-      We find where your team loses hours, set up agents that learn how your people already work, and hand them the repetitive parts in Slack. You approve, they do the rest.
-    </p>
+<section class="m-hero">
+  <div class="m-lines" data-lines aria-hidden="true"></div>
+  <div class="m-wrap m-hero-head">
+    <h1 class="m-h1">Scale your company’s output, not its headcount.</h1>
+    <p class="m-lead">Tunnilo learns how your best people work and turns it into AI agents your whole team uses in Slack. We set it up. You stay in control.</p>
     <div class="m-btn-row">
-      <a href="#" class="m-btn m-btn-primary">
-        Book a setup call
-        <svg class="i size-3.5" viewBox="0 0 20 20"><path d="M4 10h12M11 5l5 5-5 5"></path></svg>
-      </a>
-      <a href="#how" class="m-btn m-btn-secondary">See how it works</a>
+      <a href="#" class="m-btn m-btn-primary">Book a demo</a>
+      <a href="#how" class="m-btn m-btn-text">See how it works</a>
     </div>
   </div>
-  <div class="relative px-10 pb-0">
-    <div class="m-demo m-demo-hero relative z-2">
-      {% include "partials/marketing/_demo_frame.html" with name="DemoHome" scale="0.6667" %}
-    </div>
-    <div class="pointer-events-none absolute inset-x-0 bottom-0 top-1/2 z-0">
-      <img src="{% static 'marketing/svg/illus_002_159994_56653eb8.svg' %}" width="1440" height="300" class="block w-full opacity-80" aria-hidden="true" alt="">
+  <div class="m-wrap">
+    <div class="m-hero-stage" aria-hidden="true">
+      <div class="m-shot">
+        {% include "partials/marketing/_demo_frame.html" with name="DemoHome" scale="0.6667" %}
+      </div>
     </div>
   </div>
 </section>

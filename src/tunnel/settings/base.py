@@ -429,3 +429,7 @@ RESERVED_SUBDOMAINS = [
     "localhost", "test", "staging", "prod", "production", "demo",
     "beta", "alpha", "internal", "intranet", "portal",
 ]
+
+# logo.dev publishable key for the marketing page's customer logos. Publishable
+# keys are meant to ship in page HTML, so a hardcoded default is fine.
+LOGO_DEV_TOKEN = os.environ.get("LOGO_DEV_TOKEN", "pk_XKPZo2S8Qz65ZOQMPS0MwA")

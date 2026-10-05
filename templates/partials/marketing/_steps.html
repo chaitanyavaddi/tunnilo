@@ -1,0 +1,43 @@
+<section id="how" class="m-section m-dark">
+  <div class="m-wrap">
+    <h2 class="m-statement">
+      Tunnilo is an agentic platform where people own their agents and the org owns governance.
+      <span>Each person turns their day-to-day work into operations their agent runs, in one clear format, across 1,500+ integrations. Every answer has an author. Every sensitive action has an approver.</span>
+    </h2>
+    <p class="m-statement-link"><a href="{% url 'why' %}">Why we built it this way →</a></p>
+    <div class="m-stack">
+      <article class="m-stack-card" style="--i:0">
+        <div class="m-stack-copy">
+          <span class="m-stack-num">01</span>
+          <h3 class="m-h3">Capture how your best people work</h3>
+          <p>Tunnilo’s Lead agent talks to each team lead on its own, maps the work that repeats and drafts agents with clear instructions. No forms, no prompt writing.</p>
+          <ul class="m-caps"><li>Automatic interviews</li><li>Operation pages</li><li>Agent roles</li><li>Tool connections</li></ul>
+        </div>
+        <div class="m-stack-shot">
+          {% include "partials/marketing/_demo_frame.html" with name="DemoInterview" scale="0.4167" %}
+        </div>
+      </article>
+      <article class="m-stack-card" style="--i:1">
+        <div class="m-stack-copy">
+          <span class="m-stack-num">02</span>
+          <h3 class="m-h3">Every person owns their agents</h3>
+          <p>Each agent has a named owner who schedules its routines, approves its changes and keeps it current. Know-how finally has someone responsible for it.</p>
+          <ul class="m-caps"><li>Named owners</li><li>Scheduled routines</li><li>Approvals</li><li>Change history</li></ul>
+        </div>
+        <div class="m-stack-shot">
+          {% include "partials/marketing/_demo_frame.html" with name="DemoAgent" scale="0.4167" %}
+        </div>
+      </article>
+      <article class="m-stack-card" style="--i:2">
+        <div class="m-stack-copy">
+          <span class="m-stack-num">03</span>
+          <h3 class="m-h3">Your team just asks in Slack</h3>
+          <p>Anyone tags @Tunnilo in a thread. The right agent picks it up, does the work and replies, with approvals right in Slack.</p>
+          <ul class="m-caps"><li>Slack threads</li><li>Smart routing</li><li>Hand-off to people</li><li>Task status</li></ul>
+        </div>
+        {# Placeholder: swap for <img src="{% static 'marketing/img/slack-demo.gif' %}"> once the GIF exists. #}
+        <div class="m-stack-shot m-stack-placeholder">Slack demo GIF</div>
+      </article>
+    </div>
+  </div>
+</section>

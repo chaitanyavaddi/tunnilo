@@ -1,21 +1,21 @@
-<header class="border-b border-border bg-surface-subtle">
-  <div class="mx-auto grid h-14 max-w-[1120px] grid-cols-[1fr_auto_1fr] items-center px-10">
-    <a href="#" class="flex items-center gap-2 text-ink">
+<header class="m-header">
+  <div class="m-wrap m-header-inner">
+    <a href="{% url 'home' %}" class="flex items-center gap-2 text-ink">
       <span class="flex size-6 items-center justify-center rounded-md bg-frame">
         {% include "partials/marketing/_logo_mark.html" %}
       </span>
-      <span class="text-[14px] font-semibold tracking-[-0.02em]">Tunnilo</span>
+      <span class="text-[17px] tracking-[-0.03em]">Tunnilo</span>
     </a>
-    <nav aria-label="Main" class="flex gap-0.5">
-      <a href="#" class="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted hover:text-ink">Product</a>
-      <a href="#" class="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted hover:text-ink">Use cases</a>
-      <a href="#" class="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted hover:text-ink">Security</a>
-      <a href="#" class="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted hover:text-ink">Pricing</a>
-      <a href="#" class="flex h-8 items-center rounded-md px-2.5 text-[13px] font-medium text-muted hover:text-ink">About</a>
+    <nav aria-label="Main" class="m-nav">
+      <a href="{% url 'home' %}#how">Product</a>
+      <a href="{% url 'why' %}">Why Tunnilo</a>
+      <a href="{% url 'home' %}#faq">FAQ</a>
+      <a href="#">Security</a>
+      <a href="#">Pricing</a>
     </nav>
-    <div class="flex items-center justify-end gap-4">
-      <a href="{% url 'auth_login' %}" class="text-[13px] font-medium text-muted hover:text-ink">Sign in</a>
-      <a href="#" class="m-btn m-btn-primary">Book a setup call</a>
+    <div class="flex items-center justify-end gap-5">
+      <a href="{% url 'auth_login' %}" class="m-signin">Login</a>
+      <a href="#" class="m-btn m-btn-primary m-btn-sm">Book a demo</a>
     </div>
   </div>
 </header>
