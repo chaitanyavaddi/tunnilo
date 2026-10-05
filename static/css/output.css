@@ -834,6 +834,9 @@
   .w-30 {
     width: calc(var(--spacing) * 30);
   }
+  .w-32 {
+    width: calc(var(--spacing) * 32);
+  }
   .w-47 {
     width: calc(var(--spacing) * 47);
   }
@@ -2261,6 +2264,9 @@
     -webkit-user-select: all;
     user-select: all;
   }
+  .group-open\/folder\:rotate-90:is(:where(.group\/folder):is([open], :popover-open, :open) *) {
+    rotate: 90deg;
+  }
   .group-focus-within\/name\:scale-\[0\.25\]:is(:where(.group\/name):focus-within *) {
     scale: 0.25;
   }
@@ -2596,6 +2602,9 @@
         outline-color: color-mix(in oklab, var(--color-white) 10%, transparent);
       }
     }
+  }
+  .\[\&\.drop-over\]\:bg-accent-soft.drop-over {
+    background-color: var(--color-accent-soft);
   }
   .\[\[data-open\=true\]\]\:z-40:is([data-open=true]) {
     z-index: 40;

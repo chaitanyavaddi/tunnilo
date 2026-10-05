@@ -604,3 +604,78 @@ class LocalSearch(TestCase):
         self.assertEqual(LocalIndex().search([Doc('a', 'A', 'the and of')], 'what is the'), [])
 
 
+
+
+# ── Folders ──────────────────────────────────────────────────────────
+
+class LibraryFolders(LibraryFixture):
+
+    def setUp(self):
+        super().setUp()
+        from knowledge.folders import Folders
+        self.Folders = Folders
+
+    def test_filing_stays_inside_one_library(self):
+        from knowledge.folders import FolderRefused
+        sales_folder = self.Folders.create(self.member, self.org, self.sales, 'Pricing')
+        org_folder = self.Folders.create(self.admin, self.org, None, 'Policies')
+        pricing = self.file('pricing', level=Level.TEAM, team=self.sales)
+        handbook = self.file('handbook')
+
+        self.Folders.file(pricing, sales_folder)
+        self.Folders.file(handbook, org_folder)
+        for source, folder in ((pricing, org_folder), (handbook, sales_folder)):
+            with self.subTest(source=source.slug), self.assertRaises(FolderRefused):
+                self.Folders.file(source, folder)
+
+    def test_a_folder_never_changes_who_can_use_anything(self):
+        folder = self.Folders.create(self.member, self.org, self.sales, 'Pricing')
+        pricing = self.file('pricing', level=Level.TEAM, team=self.sales)
+        before = self.visible(self.lawyer), self.visible(self.seller)
+        self.Folders.file(pricing, folder)
+        self.assertEqual((self.visible(self.lawyer), self.visible(self.seller)), before)
+
+    def test_deleting_a_folder_keeps_what_was_in_it(self):
+        folder = self.Folders.create(self.member, self.org, self.sales, 'Pricing')
+        pricing = self.Folders.file(self.file('pricing', level=Level.TEAM, team=self.sales), folder)
+        self.Folders.delete(folder)
+        pricing.refresh_from_db()
+        self.assertIsNone(pricing.folder)
+
+    def test_moving_a_source_to_another_library_unfiles_it(self):
+        folder = self.Folders.create(self.member, self.org, self.sales, 'Pricing')
+        pricing = self.Folders.file(self.file('pricing', level=Level.TEAM, team=self.sales), folder)
+        KnowledgeService.set_scope(pricing, Scope(level=Level.ORG))
+        pricing.refresh_from_db()
+        self.assertIsNone(pricing.folder)
+
+    def test_who_may_shelve(self):
+        self.assertTrue(self.Folders.can_manage(self.member, self.org, self.sales))
+        self.assertFalse(self.Folders.can_manage(self.member, self.org, self.legal))
+        self.assertFalse(self.Folders.can_manage(self.member, self.org, None))
+        self.assertTrue(self.Folders.can_manage(self.admin, self.org, None))
+
+    def test_names_are_unique_within_a_library(self):
+        from knowledge.folders import FolderRefused
+        self.Folders.create(self.member, self.org, self.sales, 'Pricing')
+        with self.assertRaises(FolderRefused):
+            self.Folders.create(self.member, self.org, self.sales, 'pricing')
+        self.Folders.create(self.admin, self.org, None, 'Pricing')  # another library: fine
+
+    def test_the_pages_create_drop_and_render(self):
+        self.client.force_login(self.member)
+        self.client.post('/library/folders/new/', {'library': str(self.sales.pk), 'name': 'Pricing'}, headers=HOST)
+        folder = self.Folders.of(self.org, self.sales).get()
+        pricing = self.file('pricing', level=Level.TEAM, team=self.sales)
+        dropped = self.client.post('/library/move/', {'source': pricing.pk, 'folder': folder.pk}, headers=HOST)
+        self.assertEqual(dropped.status_code, 204)
+        page = self.client.get('/library/', {'library': self.sales.pk}, headers=HOST)
+        self.assertContains(page, 'Pricing')
+        self.assertContains(page, 'draggable="true"')
+        refused = self.client.post('/library/folders/new/', {'library': 'org', 'name': 'X'}, headers=HOST)
+        self.assertEqual(refused.status_code, 403)
+
+    def test_a_drop_is_refused_without_edit_rights(self):
+        contracts = self.file('contracts', level=Level.TEAM, team=self.legal)
+        self.client.force_login(self.member)
+        self.assertEqual(self.client.post('/library/move/', {'source': contracts.pk}, headers=HOST).status_code, 403)

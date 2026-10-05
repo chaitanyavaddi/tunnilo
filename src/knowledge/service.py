@@ -295,7 +295,10 @@ class KnowledgeService:
         """
         LibraryAccess.check_rescope(source, scope)
         KnowledgeService._apply_scope(source, scope)
-        source.save(update_fields=['level', 'team', 'agent', 'availability', 'updated_at'])
+        from knowledge.folders import Folders
+        if source.folder_id and not Folders.belongs(source, source.folder):
+            source.folder = None  # filed in the library it just left
+        source.save(update_fields=['level', 'team', 'agent', 'availability', 'folder', 'updated_at'])
         return source
 
     @staticmethod

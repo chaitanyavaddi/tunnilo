@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponseRedirect
-from django.shortcuts import redirect, render
+from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views import View
 
@@ -9,8 +9,9 @@ from core import r2
 from core.mixins import OrgMemberRequiredMixin
 from knowledge.access import ScopeBlocked
 from knowledge.engine import ACCEPT, MAX_BYTES, IngestError
+from knowledge.folders import FolderRefused, Folders
 from knowledge.mixins import KnowledgeSourcePermissionRequiredMixin
-from knowledge.models import KnowledgeSource
+from knowledge.models import KnowledgeSource, LibraryFolder
 from knowledge.schemas import ORG, ScopeForm, permission_for
 from knowledge.service import KnowledgeService
 from utils.view_helper import redirect_to
@@ -54,15 +55,29 @@ class KnowledgeSourceListView(OrgMemberRequiredMixin, View):
         kind = request.GET.get('kind', '')
         if kind in Kind.values:
             sources = sources.filter(kind=kind)
-        sources = list(sources.select_related('team', 'agent').prefetch_related('teams', 'operations'))
+        sources = list(sources.select_related('team', 'agent', 'folder')
+                       .prefetch_related('teams', 'operations'))
+
+        # This library's own items are filed in its folders; a team tab also
+        # shows the org's items shared with it, below, unfiled and unmovable.
+        own_level = KnowledgeSource.Level.TEAM if team else KnowledgeSource.Level.ORG
+        own = [s for s in sources if s.level == own_level]
+        folders = list(Folders.of(org, team))
+        folder_ids = {f.pk for f in folders}
+        groups = [{'folder': f, 'sources': [s for s in own if s.folder_id == f.pk]} for f in folders]
 
         return render(request, TEMPLATE_LIST, {
-            'tabs': tabs, 'active': active, 'team': team, 'sources': sources,
+            'tabs': tabs, 'active': active, 'team': team,
+            'groups': groups,
+            'unfiled': [s for s in own if s.folder_id not in folder_ids],
+            'shared': [s for s in sources if s.level != own_level],
+            'count': len(sources),
             'kind': kind,
             'kinds': [{'value': '', 'label': 'All'}] + [
                 {'value': v, 'label': label} for v, label in Kind.choices],
             'busy': any(s.busy for s in sources),
             'can_add': bool(_destinations(user, org)),
+            'can_shelve': Folders.can_manage(user, org, team),
         })
 
 
@@ -180,3 +195,73 @@ class KnowledgeSourceDeleteView(KnowledgeSourcePermissionRequiredMixin, View):
             return redirect_to(request, reverse('knowledge:edit', kwargs={'source_slug': source_slug}))
         messages.success(request, 'Deleted')
         return redirect_to(request, reverse('knowledge:list'))
+
+
+# ── Folders ──────────────────────────────────────────────────────────
+
+def _library_team(request, value):
+    """The team a library tab names, or None for the org library."""
+    if not value or value == ORG:
+        return None
+    team = request.org.teams.filter(pk=value).first() if str(value).isdigit() else None
+    if team is None:
+        raise Http404
+    return team
+
+
+def _back_to_library(request, team):
+    return redirect(f"{reverse('knowledge:list')}?library={team.pk if team else ORG}")
+
+
+class FolderCreateView(OrgMemberRequiredMixin, View):
+    def post(self, request):
+        team = _library_team(request, request.POST.get('library'))
+        if not Folders.can_manage(request.user, request.org, team):
+            raise PermissionDenied
+        try:
+            Folders.create(request.user, request.org, team, request.POST.get('name', ''))
+        except FolderRefused as refused:
+            messages.error(request, str(refused))
+        return _back_to_library(request, team)
+
+
+class _FolderView(OrgMemberRequiredMixin, View):
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            self.folder = get_object_or_404(LibraryFolder, pk=kwargs['folder_id'], org=request.org)
+            if not Folders.can_manage(request.user, request.org, self.folder.team):
+                raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class FolderRenameView(_FolderView):
+    def post(self, request, folder_id):
+        try:
+            Folders.rename(self.folder, request.POST.get('name', ''))
+        except FolderRefused as refused:
+            messages.error(request, str(refused))
+        return _back_to_library(request, self.folder.team)
+
+
+class FolderDeleteView(_FolderView):
+    def post(self, request, folder_id):
+        team = self.folder.team
+        Folders.delete(self.folder)
+        return _back_to_library(request, team)
+
+
+class SourceMoveView(OrgMemberRequiredMixin, View):
+    """A drop: one source into a folder, or (folder empty) to the top."""
+
+    def post(self, request):
+        source = get_object_or_404(KnowledgeSource, pk=request.POST.get('source') or 0, org=request.org)
+        if not request.user.has_perm('knowledge.edit_source', source):
+            raise PermissionDenied
+        folder = None
+        if request.POST.get('folder'):
+            folder = get_object_or_404(LibraryFolder, pk=request.POST['folder'], org=request.org)
+        try:
+            Folders.file(source, folder)
+        except FolderRefused as refused:
+            return HttpResponse(str(refused), status=400)
+        return HttpResponse(status=204)

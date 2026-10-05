@@ -28,51 +28,81 @@ something is busy, so the polling stops on its own once everything is read.
   <div id="library-table" class="flex min-h-0 flex-1 flex-col"
        {% if busy %}hx-get="{{ request.get_full_path }}" hx-trigger="every 3s"
        hx-select="#library-table" hx-target="this" hx-swap="outerHTML"{% endif %}>
-    <c-components.common.card title="{% if team %}{{ team.name }} library{% else %}Org library{% endif %}" count="{{ sources|length }}" :fills="True">
+    <c-components.common.card title="{% if team %}{{ team.name }} library{% else %}Org library{% endif %}" count="{{ count }}" :fills="True">
       <c-slot name="actions">
         <c-components.common.segmented label="Kind" name="kind" value="{{ kind }}" :options="kinds" />
+        {% if can_shelve %}
+          <form method="post" action="{% url 'knowledge:folder_create' %}" class="flex items-center gap-1.5">
+            {% csrf_token %}
+            <input type="hidden" name="library" value="{{ active }}">
+            <input type="text" name="name" required placeholder="New folder" aria-label="New folder name"
+                   class="h-[30px] w-32 rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+            <c-primitives.icon-button name="plus" size="sm" label="Create folder" type="submit" />
+          </form>
+        {% endif %}
       </c-slot>
+      {% url 'knowledge:move' as move_url %}
       <c-components.table.table cols="minmax(0, 1fr) 190px 140px 90px 32px">
         <c-components.table.head :columns="[{'label':'Name'},{'label':'Status'},{'label':'Available to'},{'label':'Used by'},{'label':''}]" />
-        {% for source in sources %}
-          {% has_perm 'knowledge.edit_source' user source as can_edit %}
-          <c-components.table.row>
-            <c-components.table.cell-two-line
-              icon="{% if source.kind == 'file' %}paperclip{% elif source.kind == 'youtube' %}play{% elif source.kind == 'text' %}file-text{% else %}globe{% endif %}"
-              title="{{ source.name }}"
-              href="{% if can_edit %}{% url 'knowledge:edit' source.slug %}{% elif source.storage_key %}{% url 'knowledge:file' source.slug %}{% endif %}"
-              subtitle="{{ source.type_label }}{% if source.kind == 'file' %} · {{ source.size|filesizeformat }}{% elif source.kind == 'website' %} · {{ source.page_urls|length }} pages{% elif source.url %} · {{ source.url }}{% endif %}" />
-            <c-features.knowledge.status :source="source" />
-            <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
-              {% if source.level == 'team' %}
-                <span class="truncate">{{ source.team.name }}</span>
-              {% elif source.availability == 'all' %}
-                {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}All teams
-              {% else %}
-                {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}
-                <span class="truncate">{{ source.teams.all|join:", " }}</span>
+
+        {% for group in groups %}
+          <details open class="group/folder border-t border-border">
+            <summary class="flex h-10 cursor-pointer list-none items-center gap-2 pl-4 pr-3 text-body text-ink hover:bg-surface-subtle
+                            [&.drop-over]:bg-accent-soft"
+                     hx-on:dragover="event.preventDefault(); this.classList.add('drop-over')"
+                     hx-on:dragleave="this.classList.remove('drop-over')"
+                     hx-on:drop="event.preventDefault(); this.classList.remove('drop-over'); window.tunnelDragMove('{{ move_url }}', 'source=' + event.dataTransfer.getData('text/source-id') + '&folder={{ group.folder.pk }}')">
+              <c-primitives.icon name="chevron-right" size="13" class="text-muted transition-transform group-open/folder:rotate-90" />
+              <c-primitives.icon name="folder" size="15" class="text-muted" />
+              <span class="min-w-0 flex-1 truncate font-medium">{{ group.folder.name }}</span>
+              <span class="text-label text-muted">{{ group.sources|length }}</span>
+              {% if can_shelve %}
+                <c-components.common.menu label="Folder actions">
+                  <form method="post" action="{% url 'knowledge:folder_rename' group.folder.pk %}" class="flex items-center gap-1.5 px-2 py-1.5">
+                    {% csrf_token %}
+                    <input type="text" name="name" value="{{ group.folder.name }}" aria-label="Folder name"
+                           class="h-7 min-w-0 flex-1 rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+                    <c-primitives.button size="sm" type="submit">Rename</c-primitives.button>
+                  </form>
+                  <form method="post" action="{% url 'knowledge:folder_delete' group.folder.pk %}">
+                    {% csrf_token %}
+                    <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete folder</c-components.common.menu-item>
+                  </form>
+                </c-components.common.menu>
               {% endif %}
-            </span>
-            <span class="text-small text-muted">{{ source.operations.all|length }} operation{{ source.operations.all|length|pluralize }}</span>
-            {% if can_edit %}
-              <c-components.common.menu label="Source actions">
-                <c-components.common.menu-item icon="pencil" href="{% url 'knowledge:edit' source.slug %}">Open</c-components.common.menu-item>
-                {% if source.storage_key or source.markdown_key %}
-                  <c-components.common.menu-item icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-components.common.menu-item>
-                {% endif %}
-                <form method="post" action="{% url 'knowledge:delete' source.slug %}">
-                  {% csrf_token %}
-                  <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
-                </form>
-              </c-components.common.menu>
-            {% else %}
-              <span></span>
-            {% endif %}
-          </c-components.table.row>
-        {% empty %}
+            </summary>
+            <div class="pl-5">
+              {% for source in group.sources %}
+                {% include "partials/library/_source_row.html" with movable=True %}
+              {% empty %}
+                <p class="m-0 border-t border-border py-3 pl-4 text-small text-muted">Drop sources here.</p>
+              {% endfor %}
+            </div>
+          </details>
+        {% endfor %}
+
+        <div class="flex flex-col [&.drop-over]:bg-accent-soft"
+             hx-on:dragover="event.preventDefault(); this.classList.add('drop-over')"
+             hx-on:dragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('drop-over')"
+             hx-on:drop="event.preventDefault(); this.classList.remove('drop-over'); window.tunnelDragMove('{{ move_url }}', 'source=' + event.dataTransfer.getData('text/source-id') + '&folder=')">
+          {% for source in unfiled %}
+            {% include "partials/library/_source_row.html" with movable=True %}
+          {% endfor %}
+        </div>
+
+        {% if shared %}
+          <div class="flex h-9 items-center border-t border-border bg-surface-subtle pl-4 text-label font-medium uppercase tracking-wide text-muted">
+            From the org library
+          </div>
+          {% for source in shared %}
+            {% include "partials/library/_source_row.html" with movable=False %}
+          {% endfor %}
+        {% endif %}
+
+        {% if not count and not groups %}
           <c-components.common.empty-state title="Nothing here yet" icon="library"
             note="Add files, web pages, a website or YouTube videos, then attach them to the operations that should read them." />
-        {% endfor %}
+        {% endif %}
       </c-components.table.table>
     </c-components.common.card>
   </div>

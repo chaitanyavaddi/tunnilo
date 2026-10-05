@@ -3,6 +3,39 @@ from django.conf import settings
 from core.models import BaseModel
 
 
+class LibraryFolder(models.Model):
+    """A shelf in a library, for people to organise what is in it.
+
+    Purely organisational, the same promise an agent folder makes: a folder is
+    where something is filed, never who can use it. Access stays with each
+    item's own scope. A folder belongs to one library — the org's (`team` is
+    null) or one team's — and only holds items from that library, so filing
+    something can never quietly change its audience.
+
+    `kind` lets the operations library use the same shelves.
+    """
+
+    class Kind(models.TextChoices):
+        KNOWLEDGE = 'knowledge', 'Knowledge'
+        OPERATION = 'operation', 'Operations'
+
+    org        = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='library_folders')
+    team       = models.ForeignKey('teams.Team', on_delete=models.CASCADE, null=True, blank=True,
+                                   related_name='library_folders')
+    kind       = models.CharField(max_length=10, choices=Kind.choices, default=Kind.KNOWLEDGE)
+    name       = models.CharField(max_length=120)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                   related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+        indexes = [models.Index(fields=['org', 'team', 'kind'], name='libfolder_lib_idx')]
+
+    def __str__(self):
+        return self.name
+
+
 class KnowledgeSource(BaseModel):
     """One source of knowledge in a library: a file, a web page, a set of a
     website's pages, a YouTube video, or text someone pasted.
@@ -89,6 +122,9 @@ class KnowledgeSource(BaseModel):
     # What reading it cost, for per-org usage. Totals across refreshes.
     provider     = models.CharField(max_length=20, blank=True, default='')
     credits_used = models.PositiveIntegerField(default=0)
+
+    folder = models.ForeignKey(LibraryFolder, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name='sources')
 
     # Which Add knowledge dialog a draft belongs to ("library", "op:<uuid>").
     draft_context = models.CharField(max_length=80, blank=True, default='')
