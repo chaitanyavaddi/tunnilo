@@ -27,7 +27,38 @@
       </c-components.common.card>
     </form>
 
-    {% if source.storage_key %}
+    {% if source.file_url %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="fetch">
+        <c-components.common.card title="Link">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            <a href="{{ source.file_url }}" target="_blank" rel="noopener noreferrer"
+               class="truncate text-small text-primary">{{ source.file_url }}</a>
+            <span class="flex items-center gap-2 text-small text-muted">
+              {% if source.fetch_status == 'pending' %}<c-primitives.pill tone="brand">Reading…</c-primitives.pill>
+              {% elif source.fetch_status == 'failed' %}<c-primitives.pill tone="danger">Failed</c-primitives.pill>{{ source.fetch_error }}
+              {% else %}<c-primitives.pill tone="success">Ready</c-primitives.pill>{% endif %}
+              {% if source.fetched_at %}Last read {{ source.fetched_at|timesince }} ago · {{ source.extracted_text|length|floatformat:0 }} characters{% endif %}
+            </span>
+            <div class="flex items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 text-small text-text">
+                Refresh
+                <select name="refresh"
+                        class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+                  {% for value, label in refresh_options %}
+                    <option value="{{ value }}" {% if value == source.refresh %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <c-primitives.button type="submit">Save and read again now</c-primitives.button>
+            </div>
+          </div>
+        </c-components.common.card>
+      </form>
+    {% endif %}
+
+    {% if source.storage_key and not source.file_url %}
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <input type="hidden" name="action" value="file">

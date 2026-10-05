@@ -821,6 +821,9 @@
   .w-10 {
     width: calc(var(--spacing) * 10);
   }
+  .w-14 {
+    width: calc(var(--spacing) * 14);
+  }
   .w-30 {
     width: calc(var(--spacing) * 30);
   }
@@ -1181,6 +1184,12 @@
   }
   .gap-px {
     gap: 1px;
+  }
+  .gap-x-4 {
+    column-gap: calc(var(--spacing) * 4);
+  }
+  .gap-y-2 {
+    row-gap: calc(var(--spacing) * 2);
   }
   .justify-self-end {
     justify-self: flex-end;

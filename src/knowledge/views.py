@@ -7,7 +7,7 @@ from django.views import View
 
 from core import r2
 from core.mixins import OrgMemberRequiredMixin
-from knowledge import files
+from knowledge import files, web
 from knowledge.access import ScopeBlocked
 from knowledge.mixins import KnowledgeSourcePermissionRequiredMixin
 from knowledge.models import KnowledgeSource
@@ -19,6 +19,13 @@ from utils.view_helper import redirect_to
 TEMPLATE_LIST = 'pages/library/list.html'
 TEMPLATE_NEW  = 'pages/library/new.html'
 TEMPLATE_EDIT = 'pages/library/edit.html'
+
+
+def _int(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _destinations(user, org):
@@ -53,6 +60,7 @@ def _scope_context(request, source=None, form=None):
         'accept': files.ACCEPT,
         'max_mb': files.MAX_BYTES // (1024 * 1024),
         'uploads_ready': r2.configured(),
+        'refresh_options': KnowledgeSource.Refresh.choices,
     }
 
 
@@ -89,19 +97,33 @@ class KnowledgeSourceCreateView(OrgMemberRequiredMixin, View):
         name = request.POST.get('name', '').strip()
         content = request.POST.get('content', '').strip()
         upload = request.FILES.get('file')
+        url = request.POST.get('url', '').strip()
 
         def again(error):
             messages.error(request, error)
             return render(request, TEMPLATE_NEW, {
-                **_scope_context(request, form=form), 'name': name, 'content': content})
+                **_scope_context(request, form=form), 'name': name, 'content': content,
+                'url': url})
 
         scope, target = form.resolve(request.org)
         if scope is None:
             return again(form.error)
         if not request.user.has_perm(permission_for(target), target):
             raise PermissionDenied
+        if url:
+            try:
+                source = KnowledgeService.create_link(
+                    request.org, request.user, url=url, scope=scope, name=name,
+                    whole_site=request.POST.get('whole_site') == 'on',
+                    max_pages=_int(request.POST.get('max_pages'), 25),
+                    refresh=request.POST.get('refresh', ''))
+            except web.LinkRejected as rejected:
+                return again(str(rejected))
+            messages.success(request, f'"{source.name}" added. Reading it now — this can take a minute.')
+            return redirect_to(request, f"{reverse('knowledge:list')}?library={form.destination}")
+
         if upload is None and not content:
-            return again('Upload a file or paste the text.')
+            return again('Upload a file, paste the text, or add a link.')
         if upload is None and not name:
             return again('Give the document a name.')
 
@@ -133,6 +155,8 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
             return self._rescope(request)
         if action == 'file':
             return self._replace(request)
+        if action == 'fetch':
+            return self._fetch(request)
 
         name = request.POST.get('name', '').strip()
         if not name:
@@ -156,6 +180,17 @@ class KnowledgeSourceEditView(KnowledgeSourcePermissionRequiredMixin, View):
             messages.error(request, str(blocked))
             return self._render(request, form)
         messages.success(request, 'Access updated')
+        return self._back(request)
+
+    def _fetch(self, request):
+        """Change how often a web source refreshes and, either way, read it again now."""
+        refresh = request.POST.get('refresh', self.source.refresh)
+        if refresh in KnowledgeSource.Refresh.values:
+            self.source.refresh = refresh
+        self.source.fetch_status = KnowledgeSource.Fetch.PENDING
+        self.source.save(update_fields=['refresh', 'fetch_status', 'updated_at'])
+        KnowledgeService.queue_fetch(self.source)
+        messages.success(request, 'Reading it again now.')
         return self._back(request)
 
     def _replace(self, request):

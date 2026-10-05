@@ -24,6 +24,19 @@ class KnowledgeSource(BaseModel):
         ALL      = 'all',      'All teams'
         SELECTED = 'selected', 'Selected teams'
 
+    class Refresh(models.TextChoices):
+        # Web sources only. A saved copy goes stale; this is how often it is
+        # fetched again (knowledge.tasks.refresh_due).
+        MANUAL = 'manual', 'Only when asked'
+        DAILY  = 'daily',  'Daily'
+        WEEKLY = 'weekly', 'Weekly'
+
+    class Fetch(models.TextChoices):
+        NONE    = '',        'Not a web source'
+        PENDING = 'pending', 'Fetching'
+        READY   = 'ready',   'Ready'
+        FAILED  = 'failed',  'Failed'
+
     class SourceType(models.TextChoices):
         STRING    = 'string',    'Inline text'
         TEXT_FILE = 'text_file', 'Text file'
@@ -32,7 +45,8 @@ class KnowledgeSource(BaseModel):
         CSV       = 'csv',       'CSV'
         EXCEL     = 'excel',     'Excel'
         JSON      = 'json',      'JSON'
-        URL       = 'url',       'URL'
+        URL       = 'url',       'Web page'
+        WEBSITE   = 'website',   'Website'
 
     org  = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='knowledge_sources')
     name = models.CharField(max_length=200)
@@ -40,7 +54,7 @@ class KnowledgeSource(BaseModel):
 
     source_type = models.CharField(max_length=20, choices=SourceType.choices, default=SourceType.STRING)
     content     = models.TextField(blank=True, default='', help_text='Inline text — used when source_type is "string".')
-    file_url    = models.URLField(blank=True, default='', help_text='Used when source_type is a file/URL type.')
+    file_url    = models.URLField(max_length=2000, blank=True, default='', help_text='Used when source_type is a file/URL type.')
 
     embedder_provider = models.CharField(max_length=50, default='openai')
     embedder_config   = models.JSONField(default=dict, blank=True)
@@ -64,6 +78,14 @@ class KnowledgeSource(BaseModel):
     size           = models.PositiveIntegerField(default=0)
     # What an agent actually reads: text pulled out of the file at upload.
     extracted_text = models.TextField(blank=True, default='')
+
+    # Web sources: `file_url` is the link. A whole site is crawled up to
+    # `max_pages`; a page or a linked document is fetched once per refresh.
+    max_pages    = models.PositiveSmallIntegerField(default=0)
+    refresh      = models.CharField(max_length=10, choices=Refresh.choices, default=Refresh.MANUAL)
+    fetch_status = models.CharField(max_length=10, choices=Fetch.choices, default=Fetch.NONE, blank=True)
+    fetch_error  = models.CharField(max_length=500, blank=True, default='')
+    fetched_at   = models.DateTimeField(null=True, blank=True)
 
     is_active  = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='created_knowledge_sources')

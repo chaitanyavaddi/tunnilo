@@ -26,6 +26,7 @@ from engine.commands import available_models
 from knowledge import files
 from knowledge.access import LibraryAccess, Scope
 from knowledge.files import FileRejected
+from knowledge.web import LinkRejected
 from knowledge.models import KnowledgeSource
 from knowledge.service import KnowledgeService
 from teams.service import TeamService
@@ -550,15 +551,21 @@ class OperationKnowledgeUploadView(OperationPermissionRequiredMixin, View):
             raise PermissionDenied
 
         upload = request.FILES.get('file')
+        url = request.POST.get('url', '').strip()
         content = request.POST.get('content', '').strip()
         name = request.POST.get('name', '').strip()
-        if upload is None and not (name and content):
-            messages.error(request, 'Upload a file, or give the text a name.')
+        if upload is None and not url and not (name and content):
+            messages.error(request, 'Upload a file or add a link.')
             return redirect(_knowledge_tab(operation))
         try:
-            source = KnowledgeService.create(
-                request.org, request.user, name=name, scope=scope, content=content, upload=upload)
-        except FileRejected as rejected:
+            if upload is None and url:
+                source = KnowledgeService.create_link(
+                    request.org, request.user, url=url, scope=scope, name=name)
+            else:
+                source = KnowledgeService.create(
+                    request.org, request.user, name=name, scope=scope, content=content,
+                    upload=upload)
+        except (FileRejected, LinkRejected) as rejected:
             messages.error(request, str(rejected))
             return redirect(_knowledge_tab(operation))
 

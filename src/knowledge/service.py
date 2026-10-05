@@ -1,8 +1,11 @@
+from urllib.parse import urlparse
+
 from django.db import transaction
+from django.utils import timezone
 from django.utils.text import slugify
 
 from core.naming import AutoName
-from knowledge import files
+from knowledge import files, web
 from knowledge.access import LibraryAccess, Scope
 from knowledge.models import KnowledgeSource
 from orgs.rules import is_org_admin
@@ -87,6 +90,71 @@ class KnowledgeService:
         except Exception:
             files.remove(stored.storage_key)
             raise
+
+    @staticmethod
+    def create_link(org, user, *, url: str, scope: Scope, name: str = '',
+                    whole_site: bool = False, max_pages: int = 0,
+                    refresh: str = KnowledgeSource.Refresh.MANUAL):
+        """A web page, a linked document or a whole site, saved as knowledge.
+
+        The row is created straight away and fetched on the background queue —
+        a crawl can take minutes. Raises web.LinkRejected for links refused
+        outright (not a URL, YouTube, a social network).
+        """
+        url = url.strip()
+        kind = web.classify(url, whole_site=whole_site)
+        source_type = {web.WEBSITE: SourceType.WEBSITE, web.PAGE: SourceType.URL}.get(
+            kind, SourceType.TEXT_FILE)
+        if refresh not in KnowledgeSource.Refresh.values:
+            refresh = KnowledgeSource.Refresh.MANUAL
+        source = KnowledgeService._create(
+            org, user, name=name or web._host(url) + (urlparse(url).path.rstrip('/') or ''),
+            scope=scope, source_type=source_type, file_url=url,
+            max_pages=min(max(int(max_pages or 0), 0), web.MAX_PAGES) if kind == web.WEBSITE else 0,
+            refresh=refresh, fetch_status=KnowledgeSource.Fetch.PENDING)
+        KnowledgeService.queue_fetch(source)
+        return source
+
+    @staticmethod
+    def queue_fetch(source):
+        from django_q.tasks import async_task
+        from core.queues import BACKGROUND
+        transaction.on_commit(lambda: async_task(
+            'knowledge.tasks.fetch_source', source_id=source.pk, cluster=BACKGROUND))
+
+    @staticmethod
+    def fetch(source):
+        """Fetch a web source now and keep the text. A failure is recorded on
+        the row, and the last good copy is kept rather than wiped."""
+        kind = (web.WEBSITE if source.source_type == SourceType.WEBSITE
+                else web.classify(source.file_url))
+        try:
+            fetched = web.fetch(source.file_url, kind, org=source.org, max_pages=source.max_pages)
+        except (web.LinkRejected, files.FileRejected) as rejected:
+            return KnowledgeService._fetched(source, error=str(rejected))
+        except Exception:
+            return KnowledgeService._fetched(source, error='The page could not be read.')
+
+        old_key = source.storage_key
+        if fetched.stored is not None:
+            for field, value in KnowledgeService._file_fields(fetched.stored).items():
+                setattr(source, field, value)
+            source.source_type = KnowledgeService._type_of(fetched.stored)
+        source.extracted_text = fetched.text
+        KnowledgeService._fetched(source)
+        if fetched.stored is not None and old_key and old_key != source.storage_key:
+            files.remove(old_key)
+        return source
+
+    @staticmethod
+    def _fetched(source, error=''):
+        source.fetch_status = (KnowledgeSource.Fetch.FAILED if error
+                               else KnowledgeSource.Fetch.READY)
+        source.fetch_error = error[:500]
+        if not error:
+            source.fetched_at = timezone.now()
+        source.save()
+        return source
 
     @staticmethod
     def replace_file(source, upload):

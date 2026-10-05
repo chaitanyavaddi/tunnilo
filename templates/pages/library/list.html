@@ -31,7 +31,7 @@ section 11 (48px card header, 34px column header, 52px rows).
         <c-components.table.row>
           <c-components.table.cell-two-line icon="file-text" title="{{ source.name }}"
             href="{% if can_edit %}{% url 'knowledge:edit' source.slug %}{% elif source.storage_key %}{% url 'knowledge:file' source.slug %}{% endif %}"
-            subtitle="{% if source.original_name %}{{ source.original_name }} · {{ source.size|filesizeformat }}{% else %}{{ source.content|truncatechars:70|default:source.file_url|default:'Empty' }}{% endif %}" />
+            subtitle="{% if source.fetch_status == 'pending' %}Reading {{ source.file_url }}…{% elif source.fetch_status == 'failed' %}Failed: {{ source.fetch_error }}{% elif source.file_url %}{{ source.file_url }}{% elif source.original_name %}{{ source.original_name }} · {{ source.size|filesizeformat }}{% else %}{{ source.content|truncatechars:70|default:source.file_url|default:'Empty' }}{% endif %}" />
           <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
             {% if source.level == 'team' %}
               {{ source.team.name }}

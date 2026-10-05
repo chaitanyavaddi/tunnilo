@@ -356,7 +356,7 @@ class OperationKnowledgeTab(LibraryFixture):
         self.file('handbook')
         response = self.client.get(f'{self.base}/', {'tab': 'knowledge'},
                                    headers={'host': 'acme.lvh.me:8000'})
-        self.assertContains(response, 'Upload and attach')
+        self.assertContains(response, 'Add and attach')
         self.assertContains(response, 'handbook')
 
 
@@ -428,3 +428,142 @@ class LocalSearch(TestCase):
         from knowledge.index import LocalIndex
         source = KnowledgeSource(slug='a', name='A', content='the and of')
         self.assertEqual(LocalIndex().search([source], 'what is the'), [])
+
+
+# ── Web sources ─────────────────────────────────────────────────────
+
+from knowledge import web
+
+
+def _response(status=200, json=None, text='', content=b'', headers=None):
+    r = mock.Mock()
+    r.status_code = status
+    r.json.return_value = json or {}
+    r.text = text
+    r.headers = headers or {}
+    r.is_redirect = status in (301, 302, 303, 307, 308)
+    r.iter_content.return_value = [content]
+    return r
+
+
+class LinkRouting(TestCase):
+
+    def test_each_kind_of_link_takes_its_route(self):
+        self.assertEqual(web.classify('https://example.com/guide'), web.PAGE)
+        self.assertEqual(web.classify('https://example.com/a/brief.PDF'), web.DOCUMENT)
+        self.assertEqual(web.classify('https://docs.example.com', whole_site=True), web.WEBSITE)
+
+    def test_refused_links_say_why(self):
+        for url in ('ftp://example.com/x', 'example.com', 'https://youtu.be/abc',
+                    'https://www.youtube.com/watch?v=1', 'https://www.linkedin.com/in/someone',
+                    'https://www.g2.com/products/x/reviews'):
+            with self.subTest(url=url), self.assertRaises(web.LinkRejected):
+                web.classify(url)
+
+    def test_direct_downloads_never_reach_a_private_address(self):
+        for url in ('http://127.0.0.1/x.pdf', 'http://localhost/x.pdf', 'http://10.0.0.5/x.pdf',
+                    'http://169.254.169.254/latest/meta-data', 'http://[::1]/x.pdf'):
+            with self.subTest(url=url), self.assertRaises(web.LinkRejected):
+                web._public_url(url)
+
+    def test_a_redirect_to_a_private_address_is_refused(self):
+        with mock.patch.object(web, '_public_url', side_effect=[None, web.LinkRejected('private')]), \
+                mock.patch.object(web.requests, 'get', return_value=_response(
+                    302, headers={'Location': 'http://127.0.0.1/secret.pdf'})):
+            with self.assertRaises(web.LinkRejected):
+                web._download('https://example.com/a.pdf')
+
+    def test_a_page_is_read_through_jina_without_a_firecrawl_key(self):
+        with mock.patch.dict('os.environ', {'FIRECRAWL_API_KEY': ''}), \
+                mock.patch.object(web.requests, 'get', return_value=_response(text='# Hello')) as get:
+            self.assertEqual(web._page('https://example.com'), '# Hello')
+        self.assertEqual(get.call_args[0][0], 'https://r.jina.ai/https://example.com')
+
+    def test_a_page_is_read_through_firecrawl_with_a_key(self):
+        with mock.patch.dict('os.environ', {'FIRECRAWL_API_KEY': 'k'}), \
+                mock.patch.object(web.requests, 'post', return_value=_response(
+                    json={'data': {'markdown': '# Hi'}})) as post:
+            self.assertEqual(web._page('https://example.com'), '# Hi')
+        self.assertTrue(post.call_args[0][0].endswith('/v2/scrape'))
+
+    def test_a_website_needs_firecrawl(self):
+        with mock.patch.dict('os.environ', {'FIRECRAWL_API_KEY': ''}), \
+                self.assertRaises(web.LinkRejected):
+            web._crawl('https://docs.example.com', 10)
+
+    def test_a_website_crawl_joins_its_pages(self):
+        done = {'status': 'completed', 'data': [
+            {'markdown': 'Install it.', 'metadata': {'sourceURL': 'https://d.example/install'}},
+            {'markdown': 'Configure it.', 'metadata': {'sourceURL': 'https://d.example/config'}}]}
+        with mock.patch.dict('os.environ', {'FIRECRAWL_API_KEY': 'k'}), \
+                mock.patch.object(web.requests, 'post', return_value=_response(json={'id': 'c1'})), \
+                mock.patch.object(web.requests, 'get', return_value=_response(json=done)):
+            text = web._crawl('https://d.example', 10)
+        self.assertIn('# https://d.example/install\n\nInstall it.', text)
+        self.assertIn('Configure it.', text)
+
+
+class WebSources(LibraryFixture):
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch('knowledge.service.KnowledgeService.queue_fetch')
+        self.queue = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def link(self, url, **kwargs):
+        return KnowledgeService.create_link(
+            self.org, self.admin, url=url, scope=Scope(level=Level.TEAM, team_id=self.sales.pk),
+            **kwargs)
+
+    def test_adding_a_link_saves_it_pending_and_queues_the_read(self):
+        source = self.link('https://example.com/pricing')
+        self.assertEqual((source.source_type, source.fetch_status),
+                         (KnowledgeSource.SourceType.URL, KnowledgeSource.Fetch.PENDING))
+        self.queue.assert_called_once_with(source)
+
+    def test_a_successful_read_keeps_the_text(self):
+        source = self.link('https://example.com/pricing')
+        with mock.patch.object(web, 'fetch', return_value=web.Fetched('Widgets cost 3.')):
+            KnowledgeService.fetch(source)
+        source.refresh_from_db()
+        self.assertEqual(source.extracted_text, 'Widgets cost 3.')
+        self.assertEqual(source.fetch_status, KnowledgeSource.Fetch.READY)
+        self.assertIsNotNone(source.fetched_at)
+
+    def test_a_failed_refresh_keeps_the_last_good_copy(self):
+        source = self.link('https://example.com/pricing')
+        with mock.patch.object(web, 'fetch', return_value=web.Fetched('Widgets cost 3.')):
+            KnowledgeService.fetch(source)
+        with mock.patch.object(web, 'fetch', side_effect=web.LinkRejected('Could not read that page (HTTP 500).')):
+            KnowledgeService.fetch(source)
+        source.refresh_from_db()
+        self.assertEqual(source.extracted_text, 'Widgets cost 3.')
+        self.assertEqual(source.fetch_status, KnowledgeSource.Fetch.FAILED)
+        self.assertIn('HTTP 500', source.fetch_error)
+
+    def test_only_sources_past_their_interval_are_refreshed(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from knowledge.tasks import refresh_due
+        old = self.link('https://example.com/old', refresh=KnowledgeSource.Refresh.DAILY)
+        fresh = self.link('https://example.com/fresh', refresh=KnowledgeSource.Refresh.DAILY)
+        manual = self.link('https://example.com/manual')
+        KnowledgeSource.objects.filter(pk__in=[old.pk, manual.pk]).update(
+            fetch_status='ready', fetched_at=timezone.now() - timedelta(days=2))
+        KnowledgeSource.objects.filter(pk=fresh.pk).update(
+            fetch_status='ready', fetched_at=timezone.now() - timedelta(hours=2))
+        self.queue.reset_mock()
+        refresh_due()
+        self.assertEqual([c.args[0].pk for c in self.queue.call_args_list], [old.pk])
+
+    def test_a_linked_document_is_stored_like_an_upload(self):
+        source = self.link('https://example.com/files/terms.txt')
+        with mock.patch.object(web, '_download', return_value=(b'Terms apply.', 'terms.txt')), \
+                mock.patch('knowledge.files.r2') as r2:
+            r2.configured.return_value = True
+            KnowledgeService.fetch(source)
+        source.refresh_from_db()
+        self.assertEqual(source.extracted_text, 'Terms apply.')
+        self.assertTrue(source.storage_key.startswith(f'{self.org.pk}/library/'))
+        r2.put.assert_called_once()
