@@ -62,9 +62,8 @@ class TunnelCrew(ABC):
         A chair is only named on a hierarchical process and never sits in the
         roster it chairs: CrewAI refuses a crew that gets either half wrong.
 
-        One specialist still gets a chair. The chair is the point: it is what
-        makes a manager ask the person who would do the work what they need,
-        rather than answering for them.
+        One specialist still gets a chair here — routing relies on it. A crew
+        working an assigned ticket does not (see `AssignedCrew.spec`).
         """
         chair = self.chair()
         members = [a for a in self.roster() if a is not None]
@@ -167,4 +166,10 @@ class AssignedCrew(TunnelCrew):
             # crew — it would answer in place of whoever should have been
             # assigned, and hide the fact that nobody was.
             return CrewSpec()
+        members = [a for a in self.roster() if a is not None]
+        if len(members) == 1:
+            # A chair over a single specialist only adds a delegation hop and
+            # a rewrite of the answer — two or three extra model calls on
+            # every reply. The specialist answers for itself.
+            return self._spec(members, SEQUENTIAL, None)
         return super().spec()
