@@ -158,3 +158,151 @@ class Permissions(LibraryFixture):
         pricing = self.file('pricing', level=Level.TEAM, team=self.sales)
         self.assertTrue(self.member.has_perm('knowledge.edit_source', pricing))
         self.assertTrue(self.member.has_perm('knowledge.delete_source', pricing))
+
+
+# ── Uploads ──────────────────────────────────────────────────────────
+
+import io
+from unittest import mock
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+
+from knowledge import files
+
+
+def _docx_bytes(text):
+    import docx
+    document = docx.Document()
+    document.add_paragraph(text)
+    out = io.BytesIO()
+    document.save(out)
+    return out.getvalue()
+
+
+def _xlsx_bytes(rows):
+    import openpyxl
+    book = openpyxl.Workbook()
+    for row in rows:
+        book.active.append(row)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+class Extraction(TestCase):
+
+    def test_each_accepted_type_comes_back_as_text(self):
+        cases = {
+            'notes.txt': (b'plain words', 'plain words'),
+            'notes.md': (b'# Title\nbody', '# Title\nbody'),
+            'sheet.csv': (b'name,price\nwidget,3', 'widget | 3'),
+            'brief.docx': (_docx_bytes('Quarterly brief'), 'Quarterly brief'),
+            'prices.xlsx': (_xlsx_bytes([['name', 'price'], ['widget', 3]]), 'widget | 3'),
+        }
+        for name, (data, expected) in cases.items():
+            with self.subTest(name=name):
+                kind, _ = files._check(name, data)
+                self.assertIn(expected, files.extract_text(kind, data))
+
+    def test_unreadable_files_give_empty_text_rather_than_an_error(self):
+        self.assertEqual(files.extract_text(files.PDF, b'%PDF-garbage'), '')
+
+    def test_wrong_types_and_disguised_files_are_refused(self):
+        refused = {
+            'tool.exe': b'MZ...',
+            'fake.pdf': b'not a pdf',
+            'fake.docx': b'not a zip',
+            'binary.txt': b'abc\x00def',
+            'empty.txt': b'',
+        }
+        for name, data in refused.items():
+            with self.subTest(name=name), self.assertRaises(files.FileRejected):
+                files._check(name, data)
+
+    def test_files_over_the_limit_are_refused(self):
+        with mock.patch.object(files, 'MAX_BYTES', 10), self.assertRaises(files.FileRejected):
+            files._check('big.txt', b'x' * 11)
+
+
+class UploadPages(LibraryFixture):
+    """The pages, with R2 replaced by a recorder."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch('knowledge.files.r2')
+        self.r2 = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.r2.configured.return_value = True
+        self.client.defaults['headers'] = {'host': 'acme.lvh.me:8000'}
+
+    def post_new(self, user, **data):
+        self.client.force_login(user)
+        return self.client.post('/library/new/', data, headers={'host': 'acme.lvh.me:8000'})
+
+    def test_a_member_uploads_to_their_team_library(self):
+        upload = SimpleUploadedFile('Pricing.csv', b'name,price\nwidget,3', content_type='text/csv')
+        self.post_new(self.member, destination=str(self.sales.pk), file=upload)
+
+        source = KnowledgeSource.objects.get(original_name='Pricing.csv')
+        self.assertEqual((source.level, source.team), (Level.TEAM, self.sales))
+        self.assertIn('widget | 3', source.extracted_text)
+        self.assertTrue(source.storage_key.startswith(f'{self.org.pk}/library/'))
+        self.r2.put.assert_called_once()
+
+    def test_a_member_cannot_upload_to_another_teams_library(self):
+        upload = SimpleUploadedFile('x.txt', b'secret')
+        response = self.post_new(self.member, destination=str(self.legal.pk), file=upload)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(KnowledgeSource.objects.exists())
+        self.r2.put.assert_not_called()
+
+    def test_a_member_cannot_upload_to_the_org_library(self):
+        response = self.post_new(self.member, destination='org', name='Memo', content='hi')
+        self.assertEqual(response.status_code, 403)
+
+    def test_an_admin_shares_an_org_file_with_selected_teams(self):
+        self.post_new(self.admin, destination='org', availability='selected',
+                      teams=[str(self.legal.pk)], name='Policy', content='Rules.')
+        source = KnowledgeSource.objects.get(name='Policy')
+        self.assertEqual(list(source.teams.all()), [self.legal])
+        self.assertEqual(self.visible(self.lawyer), {'policy'})
+        self.assertEqual(self.visible(self.seller), set())
+
+    def test_a_rejected_file_stores_nothing(self):
+        upload = SimpleUploadedFile('fake.pdf', b'not a pdf')
+        self.post_new(self.member, destination=str(self.sales.pk), file=upload)
+        self.assertFalse(KnowledgeSource.objects.exists())
+        self.r2.put.assert_not_called()
+
+    def test_downloading_needs_access_to_the_file(self):
+        contracts = self.file('contracts', level=Level.TEAM, team=self.legal,
+                              storage_key='1/library/x/contracts.pdf')
+        self.client.force_login(self.member)
+        with mock.patch('knowledge.views.r2') as r2:
+            r2.configured.return_value = True
+            r2.presigned_url.return_value = 'https://signed.example/c'
+            refused = self.client.get(f'/library/{contracts.slug}/file/', headers={'host': 'acme.lvh.me:8000'})
+            self.client.force_login(self.admin)
+            allowed = self.client.get(f'/library/{contracts.slug}/file/', headers={'host': 'acme.lvh.me:8000'})
+        self.assertEqual(refused.status_code, 403)
+        self.assertEqual(allowed['Location'], 'https://signed.example/c')
+
+    def test_every_library_page_renders(self):
+        self.file('handbook')
+        pricing = self.file('pricing', level=Level.TEAM, team=self.sales)
+        for user in (self.admin, self.member):
+            self.client.force_login(user)
+            for path in ('/library/', f'/library/?library={self.sales.pk}', '/library/new/'):
+                with self.subTest(user=user.name, path=path):
+                    response = self.client.get(path, headers={'host': 'acme.lvh.me:8000'})
+                    self.assertEqual(response.status_code, 200)
+        self.client.force_login(self.member)
+        response = self.client.get(f'/library/{pricing.slug}/edit/', headers={'host': 'acme.lvh.me:8000'})
+        self.assertEqual(response.status_code, 200)
+
+    def test_a_member_does_not_see_another_teams_tab(self):
+        self.client.force_login(self.member)
+        response = self.client.get('/library/', headers={'host': 'acme.lvh.me:8000'})
+        self.assertContains(response, 'Sales')
+        self.assertNotContains(response, 'Legal')

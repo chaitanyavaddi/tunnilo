@@ -86,6 +86,7 @@ ICONS = {
     'eye':            '<path d="M1.7 10s3.3-5.5 8.3-5.5S18.3 10 18.3 10s-3.3 5.5-8.3 5.5S1.7 10 1.7 10z"/>'
                       '<circle cx="10" cy="10" r="2.5"/>',
     'trash':          '<path d="M4 6h12M8 6V4h4v2M6 6l1 11h6l1-11"/>',
+    'download':       '<path d="M10 3v10M6 9l4 4 4-4M4 16h12"/>',
     'x':              '<path d="M5 5l10 10M15 5L5 15"/>',
     'check':          '<path d="M4 10.5l4 4 8-9"/>',
     'play-circle':    '<circle cx="10" cy="10" r="7"/><path d="M8.5 7l4 3-4 3z"/>',

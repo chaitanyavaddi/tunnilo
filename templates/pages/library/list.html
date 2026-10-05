@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% load rules %}
 {% block title %}Library{% endblock %}
 
 {% comment %}
-The team's documents. Attached to an operation, never to an agent as a whole
-— what a listicle needs to read is not what a case study does.
+The org library, then one tab per team library the person can open (org
+admins see every team's). A team tab lists the team's own files and, after
+them, the org files made available to that team — read-only there unless the
+viewer may edit them. Agent-only files live on the operation that uploaded
+them, not here.
 
 No board covers this screen; built from the entity-page rules in DECISIONS
 section 11 (48px card header, 34px column header, 52px rows).
@@ -12,30 +16,51 @@ section 11 (48px card header, 34px column header, 52px rows).
 {% block body %}
 <c-layouts.app-page active="library" title="Library">
   <c-slot name="actions">
-    <c-components.common.search-field placeholder="Search documents" />
-    <c-primitives.button variant="primary" icon="plus" href="{% url 'knowledge:create' %}">Add document</c-primitives.button>
+    <c-components.common.segmented label="Library" name="library" value="{{ active }}" :options="tabs" />
+    {% if can_add %}
+      <c-primitives.button variant="primary" icon="plus" href="{% url 'knowledge:create' %}?library={{ active }}">Add document</c-primitives.button>
+    {% endif %}
   </c-slot>
 
-  <c-components.common.card title="Documents" count="{{ sources|length }}" :fills="True">
-    <c-components.table.table cols="minmax(0, 1fr) 120px 110px 32px">
-      <c-components.table.head :columns="[{'label':'Name'},{'label':'Type'},{'label':'Used by'},{'label':''}]" />
+  <c-components.common.messages />
+  <c-components.common.card title="{% if team %}{{ team.name }} library{% else %}Org library{% endif %}" count="{{ sources|length }}" :fills="True">
+    <c-components.table.table cols="minmax(0, 1fr) 150px 90px 110px 32px">
+      <c-components.table.head :columns="[{'label':'Name'},{'label':'Available to'},{'label':'Type'},{'label':'Used by'},{'label':''}]" />
       {% for source in sources %}
+        {% has_perm 'knowledge.edit_source' user source as can_edit %}
         <c-components.table.row>
           <c-components.table.cell-two-line icon="file-text" title="{{ source.name }}"
-            href="{% url 'knowledge:edit' source.slug %}"
-            subtitle="{{ source.content|truncatechars:70|default:source.file_url|default:'Empty' }}" />
+            href="{% if can_edit %}{% url 'knowledge:edit' source.slug %}{% elif source.storage_key %}{% url 'knowledge:file' source.slug %}{% endif %}"
+            subtitle="{% if source.original_name %}{{ source.original_name }} · {{ source.size|filesizeformat }}{% else %}{{ source.content|truncatechars:70|default:source.file_url|default:'Empty' }}{% endif %}" />
+          <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
+            {% if source.level == 'team' %}
+              {{ source.team.name }}
+            {% elif source.availability == 'all' %}
+              {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}All teams
+            {% else %}
+              {% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}
+              <span class="truncate">{{ source.teams.all|join:", " }}</span>
+            {% endif %}
+          </span>
           <span class="text-small text-muted">{{ source.get_source_type_display }}</span>
           <span class="text-small text-muted">{{ source.operations.count }} operation{{ source.operations.count|pluralize }}</span>
-          <c-components.common.menu label="Document actions">
-            <c-components.common.menu-item icon="pencil" href="{% url 'knowledge:edit' source.slug %}">Edit</c-components.common.menu-item>
-            <form method="post" action="{% url 'knowledge:delete' source.slug %}">
-              {% csrf_token %}
-              <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
-            </form>
-          </c-components.common.menu>
+          {% if can_edit %}
+            <c-components.common.menu label="Document actions">
+              <c-components.common.menu-item icon="pencil" href="{% url 'knowledge:edit' source.slug %}">Edit</c-components.common.menu-item>
+              {% if source.storage_key %}
+                <c-components.common.menu-item icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-components.common.menu-item>
+              {% endif %}
+              <form method="post" action="{% url 'knowledge:delete' source.slug %}">
+                {% csrf_token %}
+                <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete</c-components.common.menu-item>
+              </form>
+            </c-components.common.menu>
+          {% else %}
+            <span></span>
+          {% endif %}
         </c-components.table.row>
       {% empty %}
-        <c-components.common.empty-state title="Nothing in the Library yet" icon="library"
+        <c-components.common.empty-state title="Nothing in this library yet" icon="library"
           note="Add a runbook, a style guide or a spec, then attach it to the operations that should read it." />
       {% endfor %}
     </c-components.table.table>

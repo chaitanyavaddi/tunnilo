@@ -1,0 +1,42 @@
+{% comment %}
+Where a document lives and who may use it. The same two answers integrations
+give for an org file (all teams / selected teams); a team file is its team's.
+
+The org-only section is shown or hidden on the client as the destination
+changes; the server re-checks all of it (knowledge.schemas.ScopeForm).
+{% endcomment %}
+<div class="flex flex-col gap-3" data-scope-fields>
+  <label class="flex flex-col gap-1.5">
+    <span class="text-small font-medium text-ink">Library</span>
+    <select name="destination" required
+            hx-on:change="this.closest('[data-scope-fields]').querySelector('[data-org-only]').hidden = this.value !== 'org'"
+            class="h-[30px] w-full cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+      {% for option in destinations %}
+        <option value="{{ option.value }}" {% if option.value == destination %}selected{% endif %}>{{ option.label }}</option>
+      {% endfor %}
+    </select>
+    <span class="text-small text-muted">A team file can be used by that team's agents. Any team member can add and manage it.</span>
+  </label>
+
+  <div class="flex flex-col gap-2" data-org-only {% if destination != 'org' %}hidden{% endif %}>
+    <label class="flex flex-col gap-1.5">
+      <span class="text-small font-medium text-ink">Available to</span>
+      <select name="availability"
+              hx-on:change="this.closest('[data-org-only]').querySelector('[data-team-picks]').hidden = this.value !== 'selected'"
+              class="h-[30px] w-full cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+        <option value="all" {% if availability == 'all' %}selected{% endif %}>All teams</option>
+        <option value="selected" {% if availability == 'selected' %}selected{% endif %}>Selected teams</option>
+      </select>
+    </label>
+    <div class="flex flex-wrap gap-1.5" data-team-picks {% if availability != 'selected' %}hidden{% endif %}>
+      {% for team in all_teams %}
+        <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-pill border border-border bg-surface px-2 py-1 text-small text-text hover:bg-surface-subtle">
+          <input type="checkbox" name="teams" value="{{ team.pk }}"
+                 {% if team.pk in chosen_teams %}checked{% endif %}
+                 class="size-3.5 cursor-pointer rounded-sm border-border text-primary">
+          {{ team.name }}
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+</div>

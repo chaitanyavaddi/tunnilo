@@ -1,28 +1,92 @@
 {% extends "base.html" %}
-{% block title %}{{ source.name|default:"New document" }}{% endblock %}
+{% block title %}{{ source.name }}{% endblock %}
 {% block body %}
-<c-layouts.app-page active="library" title="{{ source.name|default:'New document' }}">
-  <form method="post" class="flex max-w-[720px] flex-col gap-4">
-    {% csrf_token %}
+<c-layouts.app-page active="library" title="{{ source.name }}">
+  <div class="flex max-w-[720px] flex-col gap-4">
     <c-components.common.messages />
-    <c-components.common.card title="Document">
-      <div class="flex flex-col gap-3 px-4 pb-4">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-small font-medium text-ink">Name</span>
-          <c-primitives.input name="name" value="{{ data.name|default:'' }}"
-                              placeholder="Staging runbook" label="Name" soft="" />
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-small font-medium text-ink">Contents</span>
-          <c-primitives.textarea name="content" value="{{ data.content|default:'' }}" rows="12" soft=""
-            placeholder="Paste the document here. Operations that attach it can read all of it." />
-        </label>
+
+    <form method="post" class="flex flex-col gap-4">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="details">
+      <c-components.common.card title="Document">
+        <div class="flex flex-col gap-3 px-4 pb-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">Name</span>
+            <c-primitives.input name="name" value="{{ source.name }}" label="Name" soft="" />
+          </label>
+          {% if source.source_type == 'string' %}
+            <label class="flex flex-col gap-1.5">
+              <span class="text-small font-medium text-ink">Contents</span>
+              <c-primitives.textarea name="content" value="{{ source.content }}" rows="12" soft="" />
+            </label>
+          {% endif %}
+          <div class="flex justify-end">
+            <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+          </div>
+        </div>
+      </c-components.common.card>
+    </form>
+
+    {% if source.storage_key %}
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="file">
+        <c-components.common.card title="File">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="min-w-0 truncate text-small text-text">
+                {{ source.original_name }} · {{ source.size|filesizeformat }}
+                {% if not source.extracted_text %}<c-primitives.pill tone="amber">No readable text</c-primitives.pill>{% endif %}
+              </span>
+              <c-primitives.button icon="download" href="{% url 'knowledge:file' source.slug %}">Download</c-primitives.button>
+            </div>
+            {% if uploads_ready %}
+              <div class="flex items-center gap-2">
+                <input type="file" name="file" accept="{{ accept }}" required
+                       class="min-w-0 flex-1 text-small text-text file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-2.5 file:py-1 file:text-small file:text-ink">
+                <c-primitives.button type="submit">Replace</c-primitives.button>
+              </div>
+            {% endif %}
+          </div>
+        </c-components.common.card>
+      </form>
+    {% endif %}
+
+    {% if source.level != 'agent' %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="scope">
+        <c-components.common.card title="Who can use it">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            {% include "partials/library/_scope_fields.html" %}
+            <div class="flex justify-end">
+              <c-primitives.button type="submit">Update access</c-primitives.button>
+            </div>
+          </div>
+        </c-components.common.card>
+      </form>
+    {% endif %}
+
+    <c-components.common.card title="Used by" count="{{ used_by|length }}">
+      <div class="flex flex-col gap-1 px-4 pb-4">
+        {% for operation in used_by %}
+          <span class="text-small text-text">{{ operation.agent.name }} › {{ operation.name }}</span>
+        {% empty %}
+          <span class="text-small text-muted">No operation uses this yet.</span>
+        {% endfor %}
+        {% if used_by %}
+          <span class="mt-1 text-small text-muted">Access can only be narrowed, and the document deleted, once every operation outside the new scope has removed it.</span>
+        {% endif %}
       </div>
     </c-components.common.card>
-    <div class="flex justify-end gap-2">
-      <c-primitives.button href="{% url 'knowledge:list' %}">Cancel</c-primitives.button>
-      <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+
+    <div class="flex justify-between gap-2">
+      <form method="post" action="{% url 'knowledge:delete' source.slug %}">
+        {% csrf_token %}
+        <c-primitives.button type="submit">Delete</c-primitives.button>
+      </form>
+      <c-primitives.button href="{% url 'knowledge:list' %}">Back to library</c-primitives.button>
     </div>
-  </form>
+  </div>
 </c-layouts.app-page>
 {% endblock %}

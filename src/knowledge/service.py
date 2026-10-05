@@ -1,7 +1,25 @@
+from django.db import transaction
 from django.utils.text import slugify
 
+from core.naming import AutoName
+from knowledge import files
 from knowledge.access import LibraryAccess, Scope
 from knowledge.models import KnowledgeSource
+from orgs.rules import is_org_admin
+from teams.models import Team
+
+Level = KnowledgeSource.Level
+SourceType = KnowledgeSource.SourceType
+
+# What an uploaded file is recorded as. The extractor already turned each of
+# these into text; the type is what the Library shows beside the name.
+_SOURCE_TYPE = {
+    files.PDF: SourceType.PDF,
+    files.DOCX: SourceType.DOCX,
+    files.XLSX: SourceType.EXCEL,
+    files.CSV: SourceType.CSV,
+    files.TEXT: SourceType.TEXT_FILE,
+}
 
 
 class KnowledgeService:
@@ -13,41 +31,113 @@ class KnowledgeService:
     def name_taken(org, name: str) -> bool:
         return KnowledgeSource.objects.filter(org=org, slug=slugify(name)).exists()
 
+    # ── Which libraries a person sees ─────────────────────────────────
+
+    @staticmethod
+    def teams_for(user, org):
+        """Teams whose library this person can open. Org admins see every team's."""
+        teams = Team.objects.filter(org=org).order_by('name')
+        if is_org_admin(user, org):
+            return teams
+        return teams.filter(members__user=user).distinct()
+
+    @staticmethod
+    def org_library(user, org):
+        """The org library. Admins see all of it; everyone else sees the files
+        available to at least one of their teams."""
+        files_ = KnowledgeSource.objects.filter(org=org, level=Level.ORG).prefetch_related('teams')
+        if not is_org_admin(user, org):
+            mine = Team.objects.filter(org=org, members__user=user)
+            files_ = files_.filter(
+                availability=KnowledgeSource.Availability.ALL) | files_.filter(teams__in=mine)
+        return files_.distinct().order_by('name')
+
+    @staticmethod
+    def team_library(team):
+        """The team's own files, then the org files made available to it."""
+        return LibraryAccess.for_team(team).order_by('level', 'name')
+
+    # ── Creating ──────────────────────────────────────────────────────
+
     @staticmethod
     def create_inline(org, user, name: str, content: str = ''):
         """A source added from the operation editor. Inline text, because
         that is the one kind a person can produce without leaving the page —
         a file goes to the Library."""
-        from core.naming import AutoName
-        slug = AutoName.unique_slug(
-            slugify(name),
-            KnowledgeSource.objects.filter(org=org).values_list('slug', flat=True))
-        return KnowledgeSource.objects.create(
-            org=org, name=name[:200], slug=slug,
-            source_type=KnowledgeSource.SourceType.STRING,
-            content=(content or '').strip(), created_by=user,
-        )
+        return KnowledgeService._create(
+            org, user, name=name, scope=Scope(level=Level.ORG),
+            source_type=SourceType.STRING, content=(content or '').strip())
 
     @staticmethod
-    def create_source(org, user, data):
-        return KnowledgeSource.objects.create(
-            org=org,
-            name=data.name,
-            slug=slugify(data.name),
-            source_type=data.source_type,
-            created_by=user,
-        )
+    def create(org, user, *, name: str, scope: Scope, content: str = '', upload=None):
+        """A document in a library — an uploaded file, or pasted text.
+
+        Raises files.FileRejected with a message fit to show the person.
+        """
+        if upload is None:
+            return KnowledgeService._create(
+                org, user, name=name, scope=scope,
+                source_type=SourceType.STRING, content=(content or '').strip())
+
+        stored = files.store(org, upload)
+        try:
+            return KnowledgeService._create(
+                org, user, name=name or stored.original_name, scope=scope,
+                source_type=KnowledgeService._type_of(stored), **KnowledgeService._file_fields(stored))
+        except Exception:
+            files.remove(stored.storage_key)
+            raise
 
     @staticmethod
-    def update_source(source, data):
-        source.name              = data.name
-        source.source_type        = data.source_type
-        source.content              = data.content
-        source.file_url               = data.file_url
-        source.embedder_provider        = data.embedder_provider
-        source.collection_name             = data.collection_name
+    def replace_file(source, upload):
+        """New bytes for an existing file document; the old object goes once
+        the row points at the new one."""
+        stored = files.store(source.org, upload)
+        old_key = source.storage_key
+        for field, value in KnowledgeService._file_fields(stored).items():
+            setattr(source, field, value)
+        source.source_type = KnowledgeService._type_of(stored)
         source.save()
+        files.remove(old_key)
         return source
+
+    @staticmethod
+    def rename(source, name: str, content: str = None):
+        source.name = name[:200]
+        update = ['name', 'updated_at']
+        if content is not None and source.source_type == SourceType.STRING:
+            source.content = content.strip()
+            update.append('content')
+        source.save(update_fields=update)
+        return source
+
+    @staticmethod
+    def _create(org, user, *, name, scope, source_type, **fields):
+        name = (name or 'Untitled').strip()[:200]
+        with transaction.atomic():
+            slug = AutoName.unique_slug(
+                slugify(name) or 'document',
+                KnowledgeSource.objects.filter(org=org).values_list('slug', flat=True))
+            source = KnowledgeSource.objects.create(
+                org=org, name=name, slug=slug, source_type=source_type, created_by=user,
+                level=scope.level, team_id=scope.team_id, agent_id=scope.agent_id,
+                availability=scope.availability, **fields)
+            if scope.level == Level.ORG and scope.availability == KnowledgeSource.Availability.SELECTED:
+                source.teams.set(scope.team_ids)
+        return source
+
+    @staticmethod
+    def _file_fields(stored) -> dict:
+        return dict(
+            storage_key=stored.storage_key, original_name=stored.original_name,
+            content_type=stored.content_type, size=stored.size, extracted_text=stored.text)
+
+    @staticmethod
+    def _type_of(stored):
+        kind, _ = files.KINDS[files._extension(stored.original_name)]
+        return _SOURCE_TYPE[kind]
+
+    # ── Changing scope, deleting ──────────────────────────────────────
 
     @staticmethod
     def set_scope(source, scope: Scope):
@@ -69,4 +159,6 @@ class KnowledgeService:
     def delete(source):
         """Refused with ScopeBlocked while any operation still uses it."""
         LibraryAccess.check_delete(source)
+        key = source.storage_key
         source.delete()
+        files.remove(key)

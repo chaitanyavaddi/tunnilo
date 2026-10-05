@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Add document{% endblock %}
+{% block body %}
+<c-layouts.app-page active="library" title="Add document">
+  <form method="post" enctype="multipart/form-data" class="flex max-w-[720px] flex-col gap-4">
+    {% csrf_token %}
+    <c-components.common.messages />
+
+    <c-components.common.card title="Document">
+      <div class="flex flex-col gap-3 px-4 pb-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Name</span>
+          <c-primitives.input name="name" value="{{ name|default:'' }}"
+                              placeholder="Defaults to the file's name" label="Name" soft="" />
+        </label>
+
+        {% if uploads_ready %}
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">File</span>
+            <input type="file" name="file" accept="{{ accept }}"
+                   class="text-small text-text file:mr-3 file:cursor-pointer file:rounded-control file:border file:border-border file:bg-surface file:px-2.5 file:py-1 file:text-small file:text-ink">
+            <span class="text-small text-muted">PDF, Word, Excel, CSV, TXT or Markdown, up to {{ max_mb }} MB. Agents read the text inside it.</span>
+          </label>
+          <c-primitives.divider />
+        {% endif %}
+
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">{% if uploads_ready %}Or paste the text{% else %}Contents{% endif %}</span>
+          <c-primitives.textarea name="content" value="{{ content|default:'' }}" rows="10" soft=""
+            placeholder="Paste the document here. Operations that attach it can read all of it." />
+        </label>
+      </div>
+    </c-components.common.card>
+
+    <c-components.common.card title="Who can use it">
+      <div class="px-4 pb-4">
+        {% if destinations %}
+          {% include "partials/library/_scope_fields.html" %}
+        {% else %}
+          <p class="m-0 text-small text-muted">You are not on a team yet, so there is no library you can add to.</p>
+        {% endif %}
+      </div>
+    </c-components.common.card>
+
+    <div class="flex justify-end gap-2">
+      <c-primitives.button href="{% url 'knowledge:list' %}">Cancel</c-primitives.button>
+      {% if destinations %}<c-primitives.button variant="primary" type="submit">Add document</c-primitives.button>{% endif %}
+    </div>
+  </form>
+</c-layouts.app-page>
+{% endblock %}

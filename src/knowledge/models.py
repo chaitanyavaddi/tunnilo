@@ -28,6 +28,7 @@ class KnowledgeSource(BaseModel):
         STRING    = 'string',    'Inline text'
         TEXT_FILE = 'text_file', 'Text file'
         PDF       = 'pdf',       'PDF'
+        DOCX      = 'docx',      'Word'
         CSV       = 'csv',       'CSV'
         EXCEL     = 'excel',     'Excel'
         JSON      = 'json',      'JSON'

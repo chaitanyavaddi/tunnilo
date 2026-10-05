@@ -1,94 +1,59 @@
-from dataclasses import dataclass
-from django.contrib import messages
+from dataclasses import dataclass, field
+
+from knowledge.access import Scope
+from knowledge.models import KnowledgeSource
+from teams.models import Team
+
+Level = KnowledgeSource.Level
+Availability = KnowledgeSource.Availability
+
+ORG = 'org'
 
 
 @dataclass
-class KnowledgeSourceCreateSchema:
-    """Basic-info modal only — content/file details are filled in on the
-    detail page after creation."""
-    name: str
-    source_type: str
+class ScopeForm:
+    """Where a document goes and who may use it, read off a form.
+
+    `destination` is "org" or a team's pk. Team ids come from the request, so
+    every one is checked to belong to this org — a posted id is whatever the
+    form said, not whatever exists.
+    """
+    destination: str
+    availability: str = Availability.ALL
+    team_ids: list = field(default_factory=list)
+    error: str = ''
 
     @classmethod
-    def from_post(cls, request) -> "KnowledgeSourceCreateSchema":
+    def from_post(cls, request) -> 'ScopeForm':
         POST = request.POST
-        obj = cls(
-            name        = POST.get('name', '').strip(),
-            source_type = POST.get('source_type', 'string').strip(),
+        return cls(
+            destination=POST.get('destination', '').strip(),
+            availability=POST.get('availability', Availability.ALL).strip(),
+            team_ids=[t for t in POST.getlist('teams') if t.isdigit()],
         )
-        obj._request = request
-        return obj
 
-    def is_valid_name(self) -> bool:
-        if not self.name:
-            messages.error(self._request, 'Name is required')
-            return False
-        return True
+    def resolve(self, org):
+        """(Scope, target) — target is the Org or Team the person must be
+        allowed to add to — or (None, None) with `error` set."""
+        if self.destination == ORG:
+            if self.availability not in Availability.values:
+                self.error = 'Choose who can use this file.'
+                return None, None
+            teams = frozenset(Team.objects.filter(
+                org=org, pk__in=self.team_ids).values_list('pk', flat=True))
+            if self.availability == Availability.SELECTED and not teams:
+                self.error = 'Pick at least one team, or make it available to all teams.'
+                return None, None
+            return Scope(level=Level.ORG, availability=self.availability, team_ids=teams), org
 
-    def is_valid_source_type(self) -> bool:
-        from knowledge.models import KnowledgeSource
-        if self.source_type not in KnowledgeSource.SourceType.values:
-            messages.error(self._request, 'Invalid source type')
-            return False
-        return True
-
-    def is_valid(self) -> bool:
-        results = [
-            self.is_valid_name(),
-            self.is_valid_source_type(),
-        ]
-        return all(results)  # Run ALL validators, not short-circuit
+        team = Team.objects.filter(org=org, pk=self.destination).first() \
+            if self.destination.isdigit() else None
+        if team is None:
+            self.error = 'Choose a library to put this in.'
+            return None, None
+        return Scope(level=Level.TEAM, team_id=team.pk), team
 
 
-@dataclass
-class KnowledgeSourceEditSchema:
-    name: str
-    source_type: str
-    content: str
-    file_url: str
-    embedder_provider: str
-    collection_name: str
-
-    @classmethod
-    def from_post(cls, request) -> "KnowledgeSourceEditSchema":
-        POST = request.POST
-        obj = cls(
-            name              = POST.get('name', '').strip(),
-            source_type       = POST.get('source_type', 'string').strip(),
-            content           = POST.get('content', '').strip(),
-            file_url          = POST.get('file_url', '').strip(),
-            embedder_provider = POST.get('embedder_provider', 'openai').strip(),
-            collection_name   = POST.get('collection_name', '').strip(),
-        )
-        obj._request = request
-        return obj
-
-    def is_valid_name(self) -> bool:
-        if not self.name:
-            messages.error(self._request, 'Name is required')
-            return False
-        return True
-
-    def is_valid_source_type(self) -> bool:
-        from knowledge.models import KnowledgeSource
-        if self.source_type not in KnowledgeSource.SourceType.values:
-            messages.error(self._request, 'Invalid source type')
-            return False
-        return True
-
-    def is_valid_content_or_file(self) -> bool:
-        if self.source_type == 'string' and not self.content:
-            messages.error(self._request, 'Inline text sources need content')
-            return False
-        if self.source_type != 'string' and not self.file_url:
-            messages.error(self._request, 'File/URL sources need a file URL')
-            return False
-        return True
-
-    def is_valid(self) -> bool:
-        results = [
-            self.is_valid_name(),
-            self.is_valid_source_type(),
-            self.is_valid_content_or_file(),
-        ]
-        return all(results)  # Run ALL validators, not short-circuit
+def permission_for(target) -> str:
+    return ('knowledge.add_to_org_library' if not isinstance(target, Team)
+            else 'knowledge.add_to_team_library')
