@@ -12,6 +12,18 @@ class KnowledgeSource(BaseModel):
     Tool (a callable action). Attached per operation, never to an agent as a
     whole: what a listicle needs to read is not what a case study does."""
 
+    class Level(models.TextChoices):
+        # Where the file lives and who manages it. Who may *use* it follows
+        # from this (see knowledge.access) — never from the storage path.
+        ORG   = 'org',   'Org library'
+        TEAM  = 'team',  'Team library'
+        AGENT = 'agent', 'This agent only'
+
+    class Availability(models.TextChoices):
+        # Org-level files only, and the same two answers an Integration gives.
+        ALL      = 'all',      'All teams'
+        SELECTED = 'selected', 'Selected teams'
+
     class SourceType(models.TextChoices):
         STRING    = 'string',    'Inline text'
         TEXT_FILE = 'text_file', 'Text file'
@@ -33,12 +45,43 @@ class KnowledgeSource(BaseModel):
     embedder_config   = models.JSONField(default=dict, blank=True)
     collection_name   = models.CharField(max_length=200, blank=True, default='')
 
+    # Scope. Existing rows default to an org file every team can use, which is
+    # how they behaved before scope existed.
+    level        = models.CharField(max_length=10, choices=Level.choices, default=Level.ORG)
+    team         = models.ForeignKey('teams.Team', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='library_files')
+    agent        = models.ForeignKey('agents.Agent', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='private_knowledge')
+    availability = models.CharField(max_length=10, choices=Availability.choices, default=Availability.ALL)
+    teams        = models.ManyToManyField('teams.Team', blank=True, related_name='available_knowledge')
+
+    # The uploaded file, in the private R2 bucket. Empty for inline text and
+    # for older URL-backed rows (`file_url`).
+    storage_key    = models.CharField(max_length=500, blank=True, default='')
+    original_name  = models.CharField(max_length=255, blank=True, default='')
+    content_type   = models.CharField(max_length=100, blank=True, default='')
+    size           = models.PositiveIntegerField(default=0)
+    # What an agent actually reads: text pulled out of the file at upload.
+    extracted_text = models.TextField(blank=True, default='')
+
     is_active  = models.BooleanField(default=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name='created_knowledge_sources')
 
     class Meta:
         ordering = ['name']
         unique_together = ('org', 'slug')
+        constraints = [
+            # Each level names exactly the owner it needs and no other, so a
+            # row can never be half team file, half agent file.
+            models.CheckConstraint(
+                name='knowledge_level_owner',
+                condition=(
+                    models.Q(level='org', team__isnull=True, agent__isnull=True)
+                    | models.Q(level='team', team__isnull=False, agent__isnull=True)
+                    | models.Q(level='agent', agent__isnull=False, team__isnull=True)
+                ),
+            ),
+        ]
 
     def __str__(self):
         return self.name

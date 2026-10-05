@@ -1,5 +1,6 @@
 from django.utils.text import slugify
 
+from knowledge.access import LibraryAccess, Scope
 from knowledge.models import KnowledgeSource
 
 
@@ -47,3 +48,25 @@ class KnowledgeService:
         source.collection_name             = data.collection_name
         source.save()
         return source
+
+    @staticmethod
+    def set_scope(source, scope: Scope):
+        """Move a file between levels or change who it is available to.
+
+        Refused with ScopeBlocked while operations outside the new scope still
+        use it — the person changing it removes those links first.
+        """
+        LibraryAccess.check_rescope(source, scope)
+        source.level = scope.level
+        source.team_id = scope.team_id
+        source.agent_id = scope.agent_id
+        source.availability = scope.availability
+        source.save(update_fields=['level', 'team', 'agent', 'availability', 'updated_at'])
+        source.teams.set(scope.team_ids if scope.availability == KnowledgeSource.Availability.SELECTED else [])
+        return source
+
+    @staticmethod
+    def delete(source):
+        """Refused with ScopeBlocked while any operation still uses it."""
+        LibraryAccess.check_delete(source)
+        source.delete()

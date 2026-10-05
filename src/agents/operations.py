@@ -18,6 +18,7 @@ from django.utils.text import slugify
 from agents.models import Operation, OperationKnowledge, OperationTool
 from core.markdown import render_markdown
 from core.naming import AutoName
+from knowledge.access import LibraryAccess
 from knowledge.models import KnowledgeSource
 from skills.models import Skill
 from tools.models import Tool
@@ -242,6 +243,10 @@ class OperationService:
         for kind, rows in found.items():
             join, field, _ = LINKS[kind]
             for row in rows.values():
+                # Naming a file in the instructions is not a way around its
+                # scope: one this agent's team cannot use is left unattached.
+                if kind == KNOWLEDGE and not LibraryAccess.can_use(row, operation.agent):
+                    continue
                 join.objects.get_or_create(operation=operation, **{field: row})
 
     @staticmethod
@@ -267,6 +272,8 @@ class OperationService:
         if existing.exists():
             existing.delete()
             return False
+        if kind == KNOWLEDGE and not LibraryAccess.can_use(row, operation.agent):
+            return None
         join.objects.create(operation=operation, **{field: row})
         return True
 
@@ -499,8 +506,10 @@ class OperationService:
 
     @staticmethod
     def knowledge_for(agent):
-        return KnowledgeSource.objects.filter(
-            is_active=True, source_operations__operation__agent=agent,
+        # Intersected with what the agent may use *now*, not only what it was
+        # allowed when the link was made.
+        return LibraryAccess.for_agent(agent).filter(
+            source_operations__operation__agent=agent,
             source_operations__operation__is_enabled=True,
         ).distinct()
 

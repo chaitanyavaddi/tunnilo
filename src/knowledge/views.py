@@ -5,6 +5,7 @@ from django.contrib import messages
 from rules.contrib.views import PermissionRequiredMixin
 
 from core.mixins import OrgMemberRequiredMixin
+from knowledge.access import ScopeBlocked
 from knowledge.mixins import KnowledgeSourcePermissionRequiredMixin
 from knowledge.schemas import KnowledgeSourceCreateSchema, KnowledgeSourceEditSchema
 from knowledge.service import KnowledgeService
@@ -61,6 +62,10 @@ class KnowledgeSourceDeleteView(KnowledgeSourcePermissionRequiredMixin, View):
     permission_required = 'knowledge.delete_source'
 
     def post(self, request, source_slug):
-        self.source.delete()
+        try:
+            KnowledgeService.delete(self.source)
+        except ScopeBlocked as blocked:
+            messages.error(request, str(blocked))
+            return redirect_to(request, reverse('knowledge:edit', kwargs={'source_slug': source_slug}))
         messages.success(request, 'Knowledge source deleted')
         return redirect_to(request, reverse('knowledge:list'))
