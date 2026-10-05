@@ -11,7 +11,7 @@ Settings on that section; Sign out hits auth_logout.
     <c-primitives.avatar name="{{ user.display_name }}" src="{{ user.avatar_url }}" size="lg" presence="online" />
   </button>
   <div role="menu" aria-label="Your account"
-       class="absolute bottom-0 left-13 z-50 hidden w-[264px] rounded-tile border border-border bg-surface p-1.5 shadow-lg [[data-open=true]>&]:block">
+       class="popover origin-bottom-left absolute bottom-0 left-13 z-50 hidden w-[264px] rounded-tile bg-surface p-1.5 shadow-popover [[data-open=true]>&]:block">
     <div class="flex items-center gap-2.5 px-2.5 pb-2.5 pt-2">
       <c-primitives.avatar name="{{ user.display_name }}" src="{{ user.avatar_url }}" size="md" />
       <div class="flex min-w-0 flex-col">

@@ -10,7 +10,7 @@ these labels are shorter.
   </span>
   {% if editable %}
     <button type="button"
-            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted">
+            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink transition-[background-color] duration-150 ease-out hover:bg-surface-muted">
       <span class="flex min-w-0 items-center gap-2 truncate">{{ slot }}</span>
       <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
     </button>

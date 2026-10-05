@@ -1,9 +1,9 @@
 <c-vars :agent="None" :operations="[]" />
-<c-components.common.card title="Operations" count="{{ operations.count }}" :fills="True">
-  <c-slot name="actions">
-    <c-primitives.button type="button" size="sm" icon="plus"
-                         hx-on:click="document.getElementById('new-operation').showModal()">Add operation</c-primitives.button>
-  </c-slot>
+{% comment %}
+No header: the tab above already says "Operations" and carries the Add
+button, so a title, count and button here would say each thing twice.
+{% endcomment %}
+<c-components.common.card :fills="True">
 
   <c-components.table.table cols="minmax(0, 1fr) 90px 100px 46px 32px">
     <c-components.table.head :columns="[{'label':'Name'},{'label':'Tools'},{'label':'Knowledge'},{'label':'On'},{'label':''}]" />

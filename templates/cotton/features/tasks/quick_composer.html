@@ -4,10 +4,13 @@ The bottom bar under the task list. Typing a title and pressing Enter opens
 the create-task modal with that title already filled in and the cursor moved
 to the description — the same "type, then keep going" flow the reply
 composers use, rather than a second place to describe what you meant.
+
+The field is 32px, the same as the send button beside it — two controls
+of different heights on one baseline read as misaligned at a glance.
 {% endcomment %}
 <form class="flex shrink-0 items-center gap-2 border-t border-border bg-surface px-4 py-3"
       hx-on:submit="event.preventDefault(); const f=this.querySelector('[name=q]'); const t=f.value.trim(); if (t) { window.tunnelOpenNewTask(t); } f.value='';">
   <input type="text" name="q" placeholder="Type a task title and press Enter"
-         class="h-9 w-full min-w-0 flex-1 rounded-control border border-border bg-surface-subtle px-3 text-body text-ink outline-0 placeholder:text-faint">
+         class="h-8 w-full min-w-0 flex-1 rounded-control border border-border bg-surface-subtle px-3 text-body text-ink outline-0 transition-[border-color,background-color] duration-150 ease-out placeholder:text-faint focus:bg-surface">
   <c-primitives.icon-button name="send" label="New task" type="submit" variant="primary" />
 </form>

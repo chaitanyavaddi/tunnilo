@@ -8,17 +8,21 @@ one place).
 `is_editing` rings the card that the right pane currently has open, computed
 by the caller with the `eq` filter — a comparison written at the call site of
 a cotton `:attr` is silently dropped, so it cannot be done here.
+
+Edges are box-shadow rings, not borders, so the three states (resting,
+hovered, being edited) change colour without a 1px border ever shifting the
+card's contents, and the transition is a single property.
 {% endcomment %}
 <div class="flex gap-3.5" id="step-{{ step.pk }}">
-  <span class="mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-small font-bold text-white">{{ number }}</span>
-  <div class="group flex flex-1 cursor-pointer flex-col gap-2 rounded-card border px-3.5 py-3 transition-colors
-              {% if is_editing %}border-accent bg-accent-soft{% else %}border-border bg-surface hover:border-accent-soft-border{% endif %}"
+  <span class="mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-small font-bold tabular-nums text-white">{{ number }}</span>
+  <div class="group flex flex-1 cursor-pointer flex-col gap-2 rounded-card px-3.5 py-3 transition-[background-color,box-shadow] duration-150 ease-out
+              {% if is_editing %}bg-accent-soft shadow-[0_0_0_1px_var(--color-accent)]{% else %}bg-surface shadow-border hover:shadow-[0_0_0_1px_var(--color-accent-soft-border),var(--shadow-border-hover)]{% endif %}"
        draggable="true"
        onclick="if (!event.target.closest('a, button')) { window.tunnelSoftNav('?routine={{ step.routine.public_id }}&tab=flow&edit_step={{ step.pk }}'); }">
     <div class="flex items-center justify-between gap-2.5">
       <span class="flex min-w-0 items-center gap-2">
         <button type="button" aria-label="Drag to reorder"
-                class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded-field text-faint hover:bg-surface-muted hover:text-muted active:cursor-grabbing">
+                class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded-field text-faint transition-[background-color,color] duration-150 ease-out hover:bg-surface-muted hover:text-muted active:cursor-grabbing">
           <c-primitives.icon name="grip-vertical" size="14" />
         </button>
         <c-features.routines.step-kind-badge kind="{{ step.kind }}" />
@@ -30,13 +34,13 @@ a cotton `:attr` is silently dropped, so it cannot be done here.
         {% if step.is_work %}
           {% with agents=step.assigned_agents %}
             {% if agents %}
-              <span class="inline-flex h-[26px] items-center gap-1.5 rounded-field border border-border py-0 pl-[3px] pr-2 text-small font-medium text-ink">
+              <span class="inline-flex h-[26px] items-center gap-1.5 rounded-cta border border-border py-0 pl-[3px] pr-2 text-small font-medium text-ink">
                 <c-primitives.agent-mark size="18" tone="{% if agents.0.is_live %}live{% else %}draft{% endif %}" />
                 {{ agents.0.name }}{% if agents|length > 1 %} +{{ agents|length|add:"-1" }}{% endif %}
               </span>
             {% else %}
               <a href="?routine={{ step.routine.public_id }}&tab=flow&edit_step={{ step.pk }}" data-soft-nav
-                 class="inline-flex h-[26px] shrink-0 cursor-pointer items-center gap-1 rounded-field border border-dashed border-border px-2 text-small font-medium text-muted no-underline hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary">
+                 class="inline-flex h-[26px] shrink-0 cursor-pointer items-center gap-1 rounded-field border border-dashed border-border pl-1.5 pr-2 text-small font-medium text-muted no-underline transition-[background-color,border-color,color,scale] duration-150 ease-out hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary motion-safe:active:scale-[0.96]">
                 <c-primitives.icon name="plus" size="12" />Assign agent
               </a>
             {% endif %}

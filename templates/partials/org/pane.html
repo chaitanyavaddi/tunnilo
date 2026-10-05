@@ -54,7 +54,7 @@ that connection on/off. When on: Available to → search → tools table.
   {% endif %}
 </div>
 
-<c-components.common.tabs label="{{ selected.name }} connection" class="!px-5">
+<c-components.common.tabs label="{{ selected.name }} connection" pad="px-5">
   <c-components.common.tab label="Personal" name="personal" active="{{ pane_lane }}"
                            onclick="location.search='?tab=enabled&app={{ selected.toolkit_slug }}&lane=personal'">
     {% if selected.personal_enabled and pane_lane == 'personal' %}

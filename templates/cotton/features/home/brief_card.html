@@ -1,4 +1,4 @@
-<c-vars :brief="None" period="month"
+<c-vars :brief="None" period="month" step=""
         :tones="{
           'brand':   'bg-accent-soft text-primary',
           'neutral': 'bg-surface-muted text-muted',
@@ -16,8 +16,12 @@ three numbers without reading the sentence.
 The time clause is simply absent when nobody has estimated an operation's
 manual time. That is the rule, not a fallback: an invented saving is the one
 figure a sceptical reader will check.
+
+Each clause arrives as its own line, 80ms behind the one above, so the
+sentence reads in the order it was written: done, saved, waiting. They are
+inline-block only so they can move; each already starts a fresh line.
 {% endcomment %}
-<section class="shrink-0 overflow-hidden rounded-panel border border-border bg-surface">
+<section class="shrink-0 overflow-hidden rounded-panel bg-surface shadow-border {% if step %}enter-rise{% endif %}" style="--enter-step: {{ step|default:0 }}">
   <div class="flex flex-col gap-2.5 px-7 py-[22px]">
     <div class="flex items-center justify-between">
       <span class="text-body text-muted">{{ brief.greeting }}</span>
@@ -30,10 +34,12 @@ figure a sceptical reader will check.
 
     <h1 class="m-0 text-[26px] font-semibold leading-[1.6] tracking-[-0.02em] text-ink">
       {% for clause in brief.clauses %}
+        <span class="enter-rise inline-block" style="--enter-step: {{ forloop.counter }}; --enter-gap: 80ms">
         {% if clause.lead %}<span class="text-faint">{{ clause.lead }}</span> {% endif %}
         <span class="mx-2 ml-0.5 inline-flex size-8 items-center justify-center rounded-cta align-[-5px] {{ tones|get_item:clause.tone }}">
           <c-primitives.icon name="{{ clause.icon }}" size="16" />
-        </span>{{ clause.text }}{% if clause.tail %} <span class="text-faint">{{ clause.tail }}</span>{% endif %}{% if not forloop.last %}<br>{% endif %}
+        </span>{{ clause.text }}{% if clause.tail %} <span class="text-faint">{{ clause.tail }}</span>{% endif %}
+        </span>{% if not forloop.last %}<br>{% endif %}
       {% endfor %}
     </h1>
   </div>

@@ -1,10 +1,22 @@
-<c-vars label="Tabs" class="" />
+<c-vars label="Tabs" class="" pad="px-[18px]" />
 {% comment %}
 The 48px tab strip. Local state, so hx-live: each <c-components.common.tab>
 sets data-tab on this element, and the panels watch it. Nothing round-trips
 to the server to change a tab.
+
+`pad` is the strip's own side inset. 18px suits a right pane, where the
+strip runs edge to edge. Inside page content, which already pads 24px, pass
+pad="" — otherwise the first tab sits 18px in from the header and card it
+should line up with.
+
+`actions` is an optional slot pinned to the right end of the strip, for the
+one action that belongs to the tab showing ("Add operation" on Operations).
+It sits outside role="tablist" so a screen reader is not told a button is
+a tab.
 {% endcomment %}
-<div role="tablist" aria-label="{{ label }}"
-     class="flex shrink-0 gap-[22px] border-b border-border px-[18px] {{ class }}" {{ attrs }}>
-  {{ slot }}
+<div class="flex shrink-0 items-center gap-3 border-b border-border {{ pad }} {{ class }}" {{ attrs }}>
+  <div role="tablist" aria-label="{{ label }}" class="flex min-w-0 gap-[22px]">
+    {{ slot }}
+  </div>
+  {% if actions %}<div class="ml-auto flex shrink-0 items-center gap-2">{{ actions }}</div>{% endif %}
 </div>

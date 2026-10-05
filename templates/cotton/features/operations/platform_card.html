@@ -4,7 +4,7 @@ One app attached to this operation. Pencil opens the tools picker; ⋮ for
 connection / remove. data-stack lifts this card above siblings while open.
 {% endcomment %}
 {% with integration=row.integration %}
-<div class="group/tools relative z-0 flex flex-col rounded-card border border-border bg-surface
+<div class="group/tools relative z-0 flex flex-col rounded-card bg-surface shadow-border
             [[data-open=true]]:z-40 [[data-stack=true]]:z-40"
      data-open="false" data-add-tools data-stack="false"
      data-whole-app="{% if row.whole_app %}true{% else %}false{% endif %}"

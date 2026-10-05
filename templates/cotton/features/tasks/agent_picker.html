@@ -27,12 +27,12 @@ first time.
      hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
   <button type="button" aria-haspopup="listbox" aria-expanded="false"
-          class="flex h-8 items-center gap-1.5 rounded-control border border-dashed border-border bg-surface px-2.5 text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+          class="flex h-8 cursor-pointer items-center gap-1.5 rounded-control border border-dashed border-border bg-surface pl-2 pr-2.5 text-body text-muted transition-[background-color,border-color,color,scale] duration-150 ease-out hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary motion-safe:active:scale-[0.96]"
           hx-on:click="const w = this.closest('[data-add-agents]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open); if (open) { window.tunnelClampDropdown(w.querySelector('[role=listbox]')); const q = w.querySelector('[data-agents-search]'); if (q) q.focus(); window.tunnelUpdateAgentsCount(w); }">
     <c-primitives.icon name="plus" size="14" />Add agent
   </button>
   <div role="listbox" aria-label="Add agent"
-       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-50 mt-1 hidden w-[280px] overflow-hidden rounded-control border border-border bg-surface shadow-lg [[data-open=true]>&]:block">
+       class="popover absolute {% if align == 'right' %}right-0 origin-top-right{% else %}left-0 origin-top-left{% endif %} top-full z-50 mt-1 hidden w-[280px] overflow-hidden rounded-cta bg-surface shadow-popover [[data-open=true]>&]:block">
     <div class="flex shrink-0 flex-col gap-1.5 border-b border-border px-2.5 py-2">
       <div class="flex items-center gap-2">
         <input type="search" value="" placeholder="Search agents"

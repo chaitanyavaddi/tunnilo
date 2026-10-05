@@ -1,15 +1,18 @@
-<c-vars :events="[]" />
+<c-vars :events="[]" step="" />
 {% comment %}
 The activity feed. Read-only and deliberately terse — this is the "what has
 been going on" glance, not the audit trail, which lives on each agent's
 Activity tab.
+
+No gap between items: each timeline item pads its own bottom and draws the
+rail through that padding, so a flex gap here would cut the rail into dashes.
 {% endcomment %}
 {% load humanize %}
-<c-components.common.card title="Lately" count="{{ events|length }}">
+<c-components.common.card class="{% if step %}enter-rise{% endif %}" style="--enter-step: {{ step|default:0 }}" title="Lately" count="{{ events|length }}">
   <c-slot name="actions">
     <a href="{% url 'dashboard_notifications' %}" class="text-body font-medium text-primary no-underline hover:underline">All activity →</a>
   </c-slot>
-  <div class="flex flex-col gap-3 border-t border-border px-4 py-3">
+  <div class="flex flex-col border-t border-border px-4 py-3">
     {% for event in events %}
       <c-components.timeline.item icon="{{ event.icon }}" label="{{ event.summary }}"
                                   time="{{ event.created_at|naturaltime }}"

@@ -4,6 +4,10 @@ The vertical three-dot menu at the end of a row (DECISIONS section 11 — row
 actions live here, not as inline controls, because turning an operation off is
 not an everyday action).
 
+The panel is inset (p-1) and its rows are rounded, so the hover tint sits
+inside the panel instead of running into its edges — 9px outside, 4px of
+padding, 5px on each row, so the two curves stay parallel.
+
 Open state lives on data-menu. Toggling also raises the nearest [data-stack]
 ancestor so sibling rows cannot paint over the open panel.
 {% endcomment %}
@@ -15,7 +19,7 @@ ancestor so sibling rows cannot paint over the open panel.
                             aria-haspopup="menu"
                             hx-on:click="event.stopPropagation(); event.preventDefault(); const w = this.closest('[data-menu]'); const open = w.dataset.open !== 'true'; document.querySelectorAll('[data-menu][data-open=true]').forEach(function(m){ if(m!==w){ m.dataset.open='false'; var c=m.closest('[data-stack]'); if(c) c.dataset.stack='false'; }}); w.dataset.open = open ? 'true' : 'false'; const stack = w.closest('[data-stack]'); if (stack) stack.dataset.stack = open ? 'true' : 'false';" />
   <div role="menu" aria-label="{{ label }}"
-       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-[80] mt-1 hidden min-w-[172px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+       class="popover absolute {% if align == 'right' %}right-0 origin-top-right{% else %}left-0 origin-top-left{% endif %} top-full z-[80] mt-1 hidden min-w-[172px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
     {{ slot }}
   </div>
 </div>

@@ -8,9 +8,11 @@
     'danger':    'border-0 bg-danger text-white hover:opacity-90',
   }"
   :sizes="{
-    'sm': 'h-[30px] px-2.5 gap-1.5 text-small',
-    'md': 'h-8 px-3 gap-[7px] text-body',
+    'sm': 'h-[30px] gap-1.5 text-small',
+    'md': 'h-8 gap-[7px] text-body',
   }"
+  :pads="{'sm': 'px-2.5', 'md': 'px-3'}"
+  :icon_pads="{'sm': 'pl-2 pr-2.5', 'md': 'pl-2.5 pr-3'}"
 />
 {% comment %}
 The one button. DECISIONS section 11: one filled primary per view, everything
@@ -19,13 +21,21 @@ not the default.
 
 `href` renders an anchor instead, so a navigation action never ends up as a
 <button> that a middle-click cannot open.
+
+Two details that are easy to undo by accident:
+- A leading icon takes 2px off its own side's padding. Geometrically even
+  padding leaves an icon+label looking pushed right, because the icon's
+  ink sits inside its box and the label's does not.
+- `active:scale-[0.96]` is the press: the button answers before the
+  request does. Exactly 0.96 — below 0.95 reads as a squash. Only the
+  properties that change are transitioned, never `all`.
 {% endcomment %}
 {% if href %}
 <a href="{{ href }}" {{ attrs }}
-   class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium no-underline transition-colors {{ variants|get_item:variant }} {{ sizes|get_item:size }} {{ class }}"
+   class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium no-underline transition-[background-color,border-color,color,scale] duration-150 ease-out motion-safe:active:scale-[0.96] {{ variants|get_item:variant }} {{ sizes|get_item:size }} {% if icon %}{{ icon_pads|get_item:size }}{% else %}{{ pads|get_item:size }}{% endif %} {{ class }}"
 >{% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ slot }}</a>
 {% else %}
 <button type="{{ type }}" {% if disabled %}disabled{% endif %} {{ attrs }}
-        class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 {{ variants|get_item:variant }} {{ sizes|get_item:size }} {{ class }}"
+        class="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-control font-medium transition-[background-color,border-color,color,scale] duration-150 ease-out motion-safe:active:not-disabled:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 {{ variants|get_item:variant }} {{ sizes|get_item:size }} {% if icon %}{{ icon_pads|get_item:size }}{% else %}{{ pads|get_item:size }}{% endif %} {{ class }}"
 >{% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ slot }}</button>
 {% endif %}

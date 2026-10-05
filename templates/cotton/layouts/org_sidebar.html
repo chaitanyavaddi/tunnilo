@@ -28,7 +28,7 @@ is.
       </button>
 
       <div role="menu" aria-label="Teams"
-           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+           class="popover origin-top-left absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
         <c-components.common.menu-item icon="check" href="{% url 'org_overview' %}">All teams</c-components.common.menu-item>
         <c-primitives.divider class="my-1" />
         {% for team in user_teams %}

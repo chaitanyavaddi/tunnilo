@@ -1,4 +1,4 @@
-<c-vars :items="[]" />
+<c-vars :items="[]" step="" />
 {% comment %}
 The single most important thing waiting — an approval, or a task the manager
 could not place.
@@ -7,7 +7,7 @@ Hidden entirely when nothing is waiting (DECISIONS section 10). A "Next up"
 card reading "nothing" is a card that trains people to skip it.
 {% endcomment %}
 {% if items %}
-<c-components.common.card title="Waiting on you" count="{{ items|length }}">
+<c-components.common.card class="{% if step %}enter-rise{% endif %}" style="--enter-step: {{ step|default:0 }}" title="Waiting on you" count="{{ items|length }}">
   <c-slot name="actions">
     <a href="{% url 'tasks:board' %}" class="text-body font-medium text-primary no-underline hover:underline">All tasks →</a>
   </c-slot>

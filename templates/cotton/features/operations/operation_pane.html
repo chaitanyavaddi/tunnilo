@@ -12,17 +12,17 @@ of somewhere a person could count on finding it.
       <c-components.common.tab name="tools" active="{{ tab }}"
                                data-soft-nav="?tab=tools">
         Tools
-        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ tools|length }}</span>
+        <c-primitives.count-chip class="ml-1">{{ tools|length }}</c-primitives.count-chip>
       </c-components.common.tab>
       <c-components.common.tab name="knowledge" active="{{ tab }}"
                                data-soft-nav="?tab=knowledge">
         Knowledge
-        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ knowledge|length }}</span>
+        <c-primitives.count-chip class="ml-1">{{ knowledge|length }}</c-primitives.count-chip>
       </c-components.common.tab>
       <c-components.common.tab name="approvals" active="{{ tab }}"
                                data-soft-nav="?tab=approvals">
         Approvals
-        <span class="ml-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-surface-subtle px-1.5 text-label font-medium text-muted">{{ approval_count }}</span>
+        <c-primitives.count-chip class="ml-1">{{ approval_count }}</c-primitives.count-chip>
       </c-components.common.tab>
     </c-components.common.tabs>
   </c-slot>
@@ -31,7 +31,7 @@ of somewhere a person could count on finding it.
   <div class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-visible px-[18px] pt-3.5 scroll-thin">
     {% if tab == 'knowledge' %}
       {% for link in knowledge %}
-        <div class="flex items-center gap-2 rounded-card border border-border bg-surface p-3">
+        <div class="flex items-center gap-2 rounded-card bg-surface p-3 shadow-border">
           <span class="flex size-7 shrink-0 items-center justify-center rounded-control bg-surface-muted text-muted">
             <c-primitives.icon name="file-text" size="14" />
           </span>
@@ -53,7 +53,7 @@ of somewhere a person could count on finding it.
       {% if approval_count %}
         {% for row in team_apps %}
           {% if row.attached and row.sensitive_in_scope %}
-            <div class="flex flex-col gap-1.5 rounded-card border border-border bg-surface p-3">
+            <div class="flex flex-col gap-1.5 rounded-card bg-surface p-3 shadow-border">
               <div class="flex items-center gap-2">
                 <c-features.org.app-logo :integration="row.integration" size="22" />
                 <span class="min-w-0 flex-1 truncate text-body font-medium text-ink">{{ row.integration.name }}</span>

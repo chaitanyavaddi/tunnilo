@@ -4,7 +4,7 @@ One of the three cards under an entity header. 12px label, 20px metric, and a
 12px note on the metric's baseline that says what the number means rather than
 repeating it ("1 on", "After publishing", "Not in a routine").
 {% endcomment %}
-<div class="flex min-w-0 flex-1 flex-col gap-1 rounded-card border border-border bg-surface px-3.5 py-3 {{ class }}" {{ attrs }}>
+<div class="flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-surface px-3.5 py-3 shadow-border {{ class }}" {{ attrs }}>
   <span class="text-small text-muted">{{ label }}</span>
   <div class="flex items-baseline gap-2">
     <span class="text-metric font-semibold tracking-[-0.01em] text-ink">{{ value }}</span>

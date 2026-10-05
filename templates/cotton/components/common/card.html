@@ -5,8 +5,13 @@ one action, then the body (DECISIONS section 11).
 
 `fills` makes it take the remaining height of the page column and scroll its
 own body — what the Operations card does on the agent Workspace tab.
+
+The edge is `shadow-border`, not a border: a card sits on the page, and a
+transparent ring with a little lift says "on top of" where a flat #E7E5E3
+line only says "next to". The rows and dividers inside keep real borders —
+those are structure.
 {% endcomment %}
-<section class="flex flex-col overflow-hidden rounded-card border border-border bg-surface {% if fills %}min-h-0 flex-1{% endif %} {{ class }}" {{ attrs }}>
+<section class="flex flex-col overflow-hidden rounded-card bg-surface shadow-border {% if fills %}min-h-0 flex-1{% endif %} {{ class }}" {{ attrs }}>
   {% if title or actions %}
     <div class="flex h-(--card-head-h) shrink-0 items-center justify-between py-0 pl-4 pr-3">
       <div class="flex min-w-0 items-center gap-2">

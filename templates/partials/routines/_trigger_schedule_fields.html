@@ -38,38 +38,38 @@ property rows use (cotton/features/tasks/property.html), just a narrower
         <c-primitives.icon name="chevron-down" size="12" class="shrink-0 text-muted" />
       </button>
       <div role="listbox" aria-label="Days"
-           class="absolute left-0 top-full z-50 mt-1 hidden w-[180px] overflow-hidden rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+           class="popover origin-top-left absolute left-0 top-full z-50 mt-1 hidden w-[180px] overflow-hidden rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" data-all-days class="size-3.5 accent-primary"
                  {% if days|length == 7 or not days %}checked{% endif %}>
           All days
         </label>
         <div class="my-1 border-t border-border"></div>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="0" class="size-3.5 accent-primary"
                  {% if 0 in days or not days %}checked{% endif %}>Monday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="1" class="size-3.5 accent-primary"
                  {% if 1 in days or not days %}checked{% endif %}>Tuesday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="2" class="size-3.5 accent-primary"
                  {% if 2 in days or not days %}checked{% endif %}>Wednesday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="3" class="size-3.5 accent-primary"
                  {% if 3 in days or not days %}checked{% endif %}>Thursday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="4" class="size-3.5 accent-primary"
                  {% if 4 in days or not days %}checked{% endif %}>Friday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="5" class="size-3.5 accent-primary"
                  {% if 5 in days or not days %}checked{% endif %}>Saturday
         </label>
-        <label class="flex h-8 cursor-pointer items-center gap-2.5 px-3 text-body text-ink hover:bg-surface-subtle">
+        <label class="flex h-8 cursor-pointer items-center gap-2.5 rounded-chip px-2.5 text-body text-ink hover:bg-surface-muted">
           <input type="checkbox" name="schedule_weekdays" value="6" class="size-3.5 accent-primary"
                  {% if 6 in days or not days %}checked{% endif %}>Sunday
         </label>

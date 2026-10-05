@@ -25,10 +25,15 @@
 
       <div class="flex min-h-0 flex-1 justify-center overflow-y-auto scroll-thin">
         <div class="flex w-full max-w-[980px] flex-col gap-4 px-7 py-6">
-          <c-features.home.brief-card :brief="brief" />
-          <c-features.home.next-up-card :items="waiting" />
+          <c-features.home.brief-card :brief="brief" step="0" />
+          <c-features.home.next-up-card :items="waiting" step="2" />
 
-          <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)">
+          {% comment %}
+          A one-time entrance, in reading order: the brief, then what waits on
+          you, then the rest. Home is opened a few times a day, not a few times
+          a minute, so it can afford 400ms once. See .enter-rise.
+          {% endcomment %}
+          <div class="enter-rise grid gap-4" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); --enter-step: 3">
             <c-features.home.agents-card :agents="agents" />
             <c-features.home.lately-card :events="events" />
           </div>

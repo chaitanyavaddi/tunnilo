@@ -24,7 +24,7 @@ section 4 removed the concept outright, not just its page.
       </button>
 
       <div role="menu" aria-label="Teams"
-           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+           class="popover origin-top-left absolute left-0 top-full z-50 mt-1 hidden min-w-[204px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
         {% for option in teams %}
           <form method="post" action="{% url 'teams:set_current' option.slug %}">
             {% csrf_token %}
@@ -117,7 +117,7 @@ section 4 removed the concept outright, not just its page.
       <c-primitives.icon name="plus" size="15" />Create new
     </button>
     <div role="menu" aria-label="Create"
-         class="absolute bottom-full left-0 z-50 mb-1 hidden w-full rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+         class="popover origin-bottom-left absolute bottom-full left-0 z-50 mb-1 hidden w-full rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
       <c-components.common.menu-item icon="bot"
         hx-on:click="document.querySelector('#new-agent [data-new-agent-folder]').value = ''; document.getElementById('new-agent').showModal()">New agent</c-components.common.menu-item>
       <c-components.common.menu-item icon="tasks"

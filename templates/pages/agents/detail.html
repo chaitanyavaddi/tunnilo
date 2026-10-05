@@ -68,19 +68,29 @@
         <c-layouts.page-content>
           <c-features.agents.agent-header :agent="agent" :operation_count="operation_count" :stats="stats" />
 
-          <c-components.common.tabs label="Agent">
-            <c-components.common.tab label="Workspace" name="workspace" active="{{ tab }}"
+          {% comment %}
+          The first tab is named for what it holds — Operations — though its
+          URL stays ?tab=workspace so existing links keep working. The card
+          under it has no header of its own; "Add operation" lives at the
+          right end of this strip, and only while that tab is showing.
+          {% endcomment %}
+          <c-components.common.tabs label="Agent" pad="">
+            <c-components.common.tab label="Operations" name="workspace" active="{{ tab }}"
                                      data-soft-nav="?tab=workspace" />
             <c-components.common.tab label="Runs" name="runs" active="{{ tab }}"
                                      data-soft-nav="?tab=runs" />
             <c-components.common.tab label="Configuration" name="config" active="{{ tab }}"
                                      data-soft-nav="?tab=config" />
+            <c-slot name="actions">
+              {% if tab != 'config' and tab != 'runs' %}
+                <c-primitives.button type="button" size="sm" icon="plus"
+                                     hx-on:click="document.getElementById('new-operation').showModal()">Add operation</c-primitives.button>
+              {% endif %}
+            </c-slot>
           </c-components.common.tabs>
 
           {% if tab == 'config' %}
-            <div class="max-w-[640px]">
-              <c-features.agents.config-pane :agent="agent" :models="models" />
-            </div>
+            <c-features.agents.config-pane :agent="agent" :models="models" />
           {% elif tab == 'runs' %}
             <c-features.agents.session-list :agent="agent" :sessions="sessions" :selected="selected_session" />
           {% else %}

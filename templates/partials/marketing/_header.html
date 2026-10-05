@@ -10,12 +10,11 @@
       <a href="{% url 'home' %}#how">Product</a>
       <a href="{% url 'why' %}">Why Tunnilo</a>
       <a href="{% url 'home' %}#faq">FAQ</a>
-      <a href="#">Security</a>
-      <a href="#">Pricing</a>
+      <a href="{% url 'home' %}#pricing">Pricing</a>
     </nav>
     <div class="flex items-center justify-end gap-5">
       <a href="{% url 'auth_login' %}" class="m-signin">Login</a>
-      <a href="#" class="m-btn m-btn-primary m-btn-sm">Book a demo</a>
+      <a href="{% url 'book_demo' %}" class="m-btn m-btn-primary m-btn-sm">Book a demo</a>
     </div>
   </div>
 </header>

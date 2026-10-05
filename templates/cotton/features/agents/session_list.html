@@ -3,8 +3,10 @@
 The Runs tab (AgentActivity board): every session this agent has run,
 newest first. Clicking a row opens its detail in the right pane, in place of
 the test chat that sits there the rest of the time.
+
+No card header, same as Operations: the Runs tab above already names it.
 {% endcomment %}
-<c-components.common.card title="Runs" count="{{ sessions|length }}" :fills="True">
+<c-components.common.card :fills="True">
   <c-components.table.table cols="120px 100px minmax(0, 1fr) minmax(0, 1fr) 110px">
     <c-components.table.head :columns="[{'label':'When'},{'label':'Source'},{'label':'Started by'},{'label':'Operation'},{'label':'Status'}]" />
     {% for session in sessions %}

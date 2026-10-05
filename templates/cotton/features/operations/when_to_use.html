@@ -4,8 +4,12 @@ The one line that decides whether this operation gets picked at all. Directly
 under the title because it is the field most likely to be left empty and the
 most expensive one to leave empty — an operation with no "when to use" line
 is an operation the task manager cannot route to.
+
+The border lives on the label and the input inside is bare, so the global
+input focus style has nothing to colour — focus-within carries it instead,
+or typing here would look exactly like not typing here.
 {% endcomment %}
-<label class="grid h-9 items-center gap-2 rounded-control border border-border bg-surface-subtle px-3"
+<label class="grid h-9 cursor-text items-center gap-2 rounded-control border border-border bg-surface-subtle px-3 transition-[border-color,background-color] duration-150 ease-out hover:border-separator focus-within:border-accent focus-within:bg-surface"
        style="grid-template-columns: 96px minmax(0, 1fr)">
   <span class="flex items-center gap-1.5 text-small text-muted">
     <c-primitives.icon name="target" size="14" />When to use

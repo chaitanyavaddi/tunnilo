@@ -199,6 +199,20 @@ LOGIN_URL = "/login/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Only one logger is configured, and only so it is not silently dropped:
+# Python discards INFO records from a logger with no handler. `marketing.leads`
+# is every address typed into the home page's "See Tunnilo" box, written to
+# stdout so the deploy's log collector keeps it until the follow-up
+# automation exists. Everything else keeps Django's default logging.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {
+        "marketing.leads": {"handlers": ["console"], "level": "INFO", "propagate": False},
+    },
+}
+
 MAIN_DOMAIN = "localhost:8000"
 
 # Set (in .env.prod, not here) to one Organization's `subdomain` value to

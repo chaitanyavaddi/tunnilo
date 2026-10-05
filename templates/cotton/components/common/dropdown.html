@@ -9,21 +9,23 @@ stands on its own in a toolbar.
 
 `open` starts the panel expanded — Tasks uses it so a multi-select filter can
 survive an htmx board redraw (`?menu=agent`) without snapping shut between
-clicks.
+clicks. A panel rendered already open skips the entrance (no `popover`):
+it is the same menu redrawn under the cursor, and fading it in again on
+every checkbox click would read as a flicker, not an arrival.
 {% endcomment %}
 <div class="relative shrink-0 {{ class }}" data-open="{{ open }}"
      hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
      {{ attrs }}>
   <button type="button" aria-haspopup="listbox" aria-expanded="{{ open }}" aria-label="{{ label }}"
-          class="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink hover:bg-surface-subtle"
+          class="flex h-[30px] cursor-pointer items-center gap-[7px] rounded-control border border-border bg-surface pl-2.5 pr-2 text-small font-medium text-ink transition-[background-color,scale] duration-150 ease-out hover:bg-surface-subtle motion-safe:active:scale-[0.96]"
           hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
     {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}
     {{ value }}
     <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
   </button>
   <div role="listbox" aria-label="{{ label }}"
-       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-50 mt-1 hidden min-w-[180px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+       class="{% if open != 'true' %}popover{% endif %} absolute {% if align == 'right' %}right-0 origin-top-right{% else %}left-0 origin-top-left{% endif %} top-full z-50 mt-1 hidden min-w-[180px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
     {{ slot }}
   </div>
 </div>

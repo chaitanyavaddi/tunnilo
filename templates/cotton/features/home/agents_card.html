@@ -1,6 +1,6 @@
-<c-vars :agents="[]" />
+<c-vars :agents="[]" step="" />
 {% load humanize %}
-<c-components.common.card title="Your agents" count="{{ agents|length }}">
+<c-components.common.card class="{% if step %}enter-rise{% endif %}" style="--enter-step: {{ step|default:0 }}" title="Your agents" count="{{ agents|length }}">
   <c-slot name="actions">
     <a href="{% url 'agents:list' %}" class="text-body font-medium text-primary no-underline hover:underline">All agents →</a>
   </c-slot>

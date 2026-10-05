@@ -13,12 +13,12 @@ they fill the field rather than sending, so the user still chooses to send.
     <div class="flex flex-wrap gap-1.5">
       {% for chip in chips %}
         <button type="button"
-                class="h-[22px] shrink-0 rounded-pill border border-border bg-surface px-2 text-small text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+                class="h-[22px] shrink-0 cursor-pointer rounded-pill border border-border bg-surface px-2 text-small text-muted transition-[background-color,border-color,color,scale] duration-150 ease-out hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary motion-safe:active:scale-[0.96]"
                 hx-on:click="const f = this.closest('form').querySelector('[name={{ name }}]'); f.value = '{{ chip.prompt|escapejs }}'; f.focus()">{{ chip.label }}</button>
       {% endfor %}
     </div>
   {% endif %}
-  <div class="flex items-end gap-2 rounded-control border border-border bg-surface px-2.5 py-2 focus-within:border-accent">
+  <div class="flex items-end gap-2 rounded-control border border-border bg-surface px-2.5 py-2 transition-[border-color] duration-150 ease-out focus-within:border-accent">
     <textarea name="{{ name }}" rows="1" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}"
               {% if disabled %}disabled{% endif %}
               {% comment %}

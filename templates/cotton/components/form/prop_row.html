@@ -1,4 +1,4 @@
-<c-vars label="" icon="" :editable="True" />
+<c-vars label="" icon="" :editable="True" :split="False" />
 {% comment %}
 Label and icon on the left, value on the right (DECISIONS section 11). The
 label column is 164px on the Agent config pane.
@@ -9,14 +9,21 @@ the row", and it is why `editable` defaults to True — almost everything in a
 config pane is editable, and config is always editable and autosaves
 (DECISIONS section 4: read-only config with an Edit button was tried and
 dropped).
+
+`split` is for a row that spans a full page column rather than a 440px
+pane: the label hugs the left edge and the value takes a fixed column
+pinned to the right edge, instead of starting 164px in and leaving the
+rest of a wide row empty. Its pl-2.5 cancels the soft field's -ml-2.5,
+which only exists to line text up under a label in the stacked layout.
 {% endcomment %}
-<div class="grid min-h-9 items-center" style="grid-template-columns: 164px minmax(0, 1fr)" {{ attrs }}>
+<div class="grid min-h-9 items-center {% if split %}gap-6{% endif %}"
+     style="grid-template-columns: {% if split %}minmax(0, 1fr) minmax(0, 400px){% else %}164px minmax(0, 1fr){% endif %}" {{ attrs }}>
   <span class="flex items-center gap-2 text-small text-muted">
     {% if icon %}<c-primitives.icon name="{{ icon }}" size="14" />{% endif %}{{ label }}
   </span>
   {% if editable %}
-    <div class="min-w-0">{{ slot }}</div>
+    <div class="min-w-0 {% if split %}pl-2.5{% endif %}">{{ slot }}</div>
   {% else %}
-    <span class="min-w-0 truncate text-body text-ink">{{ slot }}</span>
+    <span class="min-w-0 truncate text-body text-ink {% if split %}text-right{% endif %}">{{ slot }}</span>
   {% endif %}
 </div>

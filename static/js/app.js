@@ -775,4 +775,52 @@
       master.indeterminate = on > 0 && on < boxes.length;
     }
   };
+
+  /* <c-primitives.copy-button>: copy, then flip data-copied so the CSS
+   * cross-fades link → check. A second click inside the 1.6s restarts the
+   * timer rather than stacking a second one that would flip it back early.
+   * Relative URLs (a `?task=` link) are resolved against the page first —
+   * a pasted "?task=TUN005" is no use to anyone. */
+  /* The async Clipboard API can be refused (no permission, an embedded
+   * webview) — fall back to the old selection copy, and only show "Copied"
+   * when one of the two actually succeeded. */
+  function legacyCopy(value) {
+    var area = document.createElement('textarea');
+    area.value = value;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    area.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error('copy refused'));
+  }
+
+  window.tunnelCopy = function (btn, text) {
+    if (!btn) return;
+    var value = String(text || '');
+    if (value.charAt(0) === '?' || value.charAt(0) === '/') {
+      value = new URL(value, window.location.href).href;
+    }
+    var write = navigator.clipboard && window.isSecureContext
+      ? navigator.clipboard.writeText(value).catch(function () { return legacyCopy(value); })
+      : legacyCopy(value);
+    write.then(function () {
+      var label = btn.getAttribute('data-copy-label') || 'Copy';
+      var status = btn.querySelector('[data-copy-status]');
+      btn.dataset.copied = 'true';
+      btn.setAttribute('aria-label', 'Copied');
+      btn.setAttribute('title', 'Copied');
+      if (status) status.textContent = 'Copied';
+      clearTimeout(btn._tunnelCopyTimer);
+      btn._tunnelCopyTimer = setTimeout(function () {
+        btn.dataset.copied = 'false';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        if (status) status.textContent = '';
+      }, 1600);
+    }, function () { /* both refused: stay on the link icon, claim nothing */ });
+  };
 })();

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+Privacy policy and terms of service, one template keyed on `page`.
+
+Plain-language and short on purpose: Tunnilo is a closed beta run by people,
+not yet a registered company, so these say what actually happens today
+rather than borrowing a template's legalese. Have them reviewed, and replace
+them, once the legal entity exists.
+{% endcomment %}
+
+{% block title %}{% if page == 'terms' %}Terms of service{% else %}Privacy policy{% endif %} · Tunnilo{% endblock %}
+
+{% block body_class %}bg-surface-subtle font-sans text-text antialiased{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="marketing min-h-screen">
+  {% include "partials/marketing/_header.html" %}
+  <main>
+    <section class="m-section">
+      <div class="m-wrap m-legal">
+        {% if page == 'terms' %}
+          <p class="m-kicker">Terms of service</p>
+          <h1 class="m-h2">Using Tunnilo during the beta</h1>
+          <p class="m-small">Last updated October 2026</p>
+
+          <h2>Closed beta</h2>
+          <p>Tunnilo is in closed beta. We onboard teams on request, and features may change, pause or be removed while we build. We will tell you before anything changes that affects your agents or your data.</p>
+
+          <h2>Your content stays yours</h2>
+          <p>The operations, documents and data you bring into Tunnilo belong to you. We use them only to run your agents and support your team, and you can export your operations at any time.</p>
+
+          <h2>Using it responsibly</h2>
+          <p>Connect only the tools and data you are allowed to use, and keep a person in charge of each agent. Sensitive actions wait for a named approver; please don’t switch that off for actions that need it.</p>
+
+          <h2>No price during the beta</h2>
+          <p>There is no charge during the beta. We will share pricing before it applies to you, and nothing will be billed without your agreement.</p>
+
+          <h2>As-is, for now</h2>
+          <p>During the beta Tunnilo is provided as it is. We work hard to keep it running and your data safe, but we can’t promise uninterrupted service yet.</p>
+
+          <h2>Questions</h2>
+          <p>Write to <a href="mailto:hello@tunnilo.com">hello@tunnilo.com</a>.</p>
+        {% else %}
+          <p class="m-kicker">Privacy policy</p>
+          <h1 class="m-h2">What we collect, and why</h1>
+          <p class="m-small">Last updated October 2026</p>
+
+          <h2>On this website</h2>
+          <p>If you enter your email in a “See Tunnilo” box or write to us, we keep that address to reply to you. Nothing else is asked for.</p>
+
+          <h2>In the product</h2>
+          <p>When your team uses Tunnilo, we store what is needed to run your agents: your account details, the operations and documents you add, and the tasks, messages and tool activity your agents handle. Tools you connect are accessed only for the agents you connect them to.</p>
+
+          <h2>What we don’t do</h2>
+          <p>We don’t sell your data, and we don’t use it to advertise to you. We share it only with the services needed to run Tunnilo, such as hosting and the AI models your agents use, and only for that purpose.</p>
+
+          <h2>Your choices</h2>
+          <p>You can ask us for a copy of your data, or ask us to delete it, at any time.</p>
+
+          <h2>Contact</h2>
+          <p>Write to <a href="mailto:hello@tunnilo.com">hello@tunnilo.com</a>.</p>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+  {% include "partials/marketing/_footer.html" %}
+</div>
+{% endblock %}

@@ -26,10 +26,10 @@ it arrived.
       <div class="flex items-center gap-1">
         <c-components.common.dropdown label="Test as" value="{{ test_as_label|default:'You' }}" align="right" class="h-7">
           {% for role in test_as_roles %}
-            <c-components.common.menu-item icon="{% if role.value == test_as %}check{% endif %}"
-                                           href="?tab=workspace&test_as={{ role.value }}"
+            <c-components.common.menu-item href="?tab=workspace&test_as={{ role.value }}"
                                            data-soft-nav>
-              {{ role.label }}
+              <span class="min-w-0 flex-1 truncate">{{ role.label }}</span>
+              {% if role.value == test_as %}<c-primitives.icon name="check" size="14" class="text-primary" />{% endif %}
             </c-components.common.menu-item>
           {% endfor %}
         </c-components.common.dropdown>

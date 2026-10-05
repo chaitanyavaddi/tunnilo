@@ -26,6 +26,136 @@ dialog.tunnel-modal::backdrop {
   backdrop-filter: blur(4px);
 }
 
+/* Open and close. A modal is occasional, so it earns a real entrance:
+   200ms on the strong ease-out, from 0.96 rather than from nothing, and
+   from the centre (a modal has no trigger to grow out of). `scale` is its
+   own property, so it composes with the centring translate above instead
+   of replacing it.
+
+   Closing is faster than opening (150ms) — the user has already moved on.
+   `overlay` and `display` are transitioned as discrete properties so the
+   dialog stays in the top layer long enough for that exit to be seen. */
+dialog.tunnel-modal {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out),
+    overlay 150ms allow-discrete,
+    display 150ms allow-discrete;
+}
+dialog.tunnel-modal:not([open]) {
+  opacity: 0;
+  scale: 0.96;
+}
+dialog.tunnel-modal[open] {
+  transition-duration: 200ms;
+}
+@starting-style {
+  dialog.tunnel-modal[open] {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+dialog.tunnel-modal::backdrop {
+  opacity: 1;
+  transition:
+    opacity 200ms var(--ease-out),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+dialog.tunnel-modal:not([open])::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  dialog.tunnel-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* ── Popovers ─────────────────────────────────────────────────────────
+   Every menu, listbox and picker opens by flipping `hidden` to `block` off
+   a parent's data-open. @starting-style is what lets a display change
+   animate at all, and no utility combination spells it once for eighteen
+   call sites.
+
+   Enter only, and short: these open tens of times a day, so 150ms and a
+   0.96 scale is feedback, not a show. Closing is instant — the user's
+   attention has already left. The transform-origin is NOT set here: each
+   call site names the corner it hangs from (origin-top-right on a
+   right-aligned menu) with a utility, because an unlayered rule in this
+   file would beat that utility. */
+.popover {
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+@starting-style {
+  .popover {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* ── Loading indicator ────────────────────────────────────────────────
+   htmx's own indicator rule fades in on ease-in the instant a request
+   starts, so a 60ms board redraw flashes a spinner and a veil over the
+   pane. Wait 150ms before showing anything: fast swaps now show nothing,
+   slow ones still say "working". `:root` lifts this above the <style>
+   htmx injects at runtime. */
+:root .htmx-indicator {
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+:root .htmx-request .htmx-indicator,
+:root .htmx-request.htmx-indicator {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out) 150ms;
+}
+
+/* ── Staged entrance ──────────────────────────────────────────────────
+   For the rare screen where order means something — Home's brief, then
+   what waits on you, then the rest. Each block sets --enter-step (0, 1,
+   2…) and arrives 100ms after the one before it, rising 12px out of a 4px
+   blur. Lines of one sentence can tighten that to 80ms with --enter-gap.
+
+   A keyframe, not a transition, on purpose: this runs once per page load
+   and is never interrupted. `backwards` fill holds the first frame during
+   the delay so nothing pops in early, and leaves no lingering transform
+   (or stacking context) behind once it has played.
+
+   Not for anything someone sees dozens of times an hour — list rows,
+   tabs, the task board. Those get no entrance at all. */
+.enter-rise {
+  animation: enter-rise 400ms var(--ease-out) backwards;
+  animation-delay: calc(var(--enter-step, 0) * var(--enter-gap, 100ms));
+}
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────
+   Fewer and gentler, not none: fades stay, because they still say
+   "this just appeared"; movement, scale and blur go. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes enter-rise {
+    from { opacity: 0; }
+  }
+  @starting-style {
+    .popover,
+    dialog.tunnel-modal[open] {
+      scale: 1;
+    }
+  }
+  dialog.tunnel-modal:not([open]) {
+    scale: 1;
+  }
+}
+
 /* ── Switch (role="switch") ──────────────────────────────────────────
    A real <button role="switch" aria-checked>, styled off its own ARIA state
    so the thumb position and the track colour cannot disagree with what a
@@ -39,7 +169,7 @@ dialog.tunnel-modal::backdrop {
   border: 0;
   border-radius: 9px;
   background: var(--color-track);
-  transition: background-color 120ms ease;
+  transition: background-color 150ms var(--ease-out);
 }
 .switch::after {
   content: "";
@@ -51,7 +181,17 @@ dialog.tunnel-modal::backdrop {
   border-radius: 7px;
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.2);
-  transition: transform 120ms ease;
+  transition: transform 150ms var(--ease-out), width 150ms var(--ease-out);
+}
+/* The thumb stretches toward its destination while pressed — the switch
+   answers the press before the release flips it. Checked, it is pinned at
+   the right edge and stretches left, so the translate shrinks by the same
+   3px the thumb grows. */
+.switch:not(:disabled):active::after {
+  width: 17px;
+}
+.switch[aria-checked="true"]:not(:disabled):active::after {
+  transform: translateX(9px);
 }
 .switch[aria-checked="true"] {
   background: var(--color-primary);

@@ -16,9 +16,9 @@ this sets — one hx-live expression away from anything that wants to watch it.
   {% if name %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}
   <button type="button" aria-haspopup="listbox" aria-expanded="{{ open|yesno:'true,false' }}"
           {% if label %}aria-label="{{ label }}"{% endif %}
-          class="flex w-full min-w-0 items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap text-body text-ink
-                 {% if soft %}-ml-2.5 h-[30px] rounded-field border border-surface-muted bg-surface-subtle px-2.5
-                 {% else %}h-[30px] rounded-control border border-border bg-surface px-2.5{% endif %}">
+          class="flex w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap text-body text-ink transition-[background-color,border-color] duration-150 ease-out
+                 {% if soft %}-ml-2.5 h-[30px] rounded-field border border-surface-muted bg-surface-subtle px-2.5 hover:bg-surface-muted
+                 {% else %}h-[30px] rounded-control border border-border bg-surface px-2.5 hover:bg-surface-subtle{% endif %}">
     <span class="flex min-w-0 items-center gap-1.5 overflow-hidden text-ellipsis">
       {% if icon %}<c-primitives.icon name="{{ icon }}" size="13" class="text-muted" />{% endif %}
       {{ value|default:slot }}
@@ -26,7 +26,7 @@ this sets — one hx-live expression away from anything that wants to watch it.
     <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
   </button>
   {% if options %}
-    <div role="listbox" class="absolute right-0 top-full z-50 mt-1 hidden min-w-full rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+    <div role="listbox" class="popover origin-top-right absolute right-0 top-full z-50 mt-1 hidden min-w-full rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
       {{ options }}
     </div>
   {% endif %}

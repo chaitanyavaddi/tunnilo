@@ -24,7 +24,7 @@ value, so the input's `name` IS the field. The CSRF token rides on the header
 (see static/js/app.js), which is why nothing here needs a csrf token tag.
 {% endcomment %}
 {% url 'agents:config' agent.public_id as save_url %}
-<div class="flex flex-col gap-2 px-[18px] py-3.5" hx-swap="none">
+<div class="flex flex-col gap-2 py-1" hx-swap="none">
 
   <div class="flex h-7 shrink-0 items-center justify-between">
     <h2 class="m-0 text-heading font-semibold text-ink">Agent setup</h2>
@@ -32,32 +32,32 @@ value, so the input's `name` IS the field. The CSRF token rides on the header
   </div>
 
   <c-components.form.section-label>PROFILE</c-components.form.section-label>
-  <c-components.form.prop-row label="Name" icon="tag">
+  <c-components.form.prop-row :split="True" label="Name" icon="tag">
     <c-primitives.input name="name" value="{{ agent.name }}" label="Name"
                         hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none" />
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Role" icon="align-left">
+  <c-components.form.prop-row :split="True" label="Role" icon="align-left">
     <c-primitives.input name="role" value="{{ agent.role }}" label="Role"
                         placeholder="One line — what this agent is for"
                         hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none" />
   </c-components.form.prop-row>
-  <c-components.form.textarea-row label="Goal" icon="target" name="goal"
+  <c-components.form.textarea-row :split="True" label="Goal" icon="target" name="goal"
                                   value="{{ agent.goal }}" save_url="{{ save_url }}" />
-  <c-components.form.textarea-row label="Backstory" icon="file-text" name="backstory"
+  <c-components.form.textarea-row :split="True" label="Backstory" icon="file-text" name="backstory"
                                   value="{{ agent.backstory }}" save_url="{{ save_url }}" />
 
   <c-primitives.divider class="my-1" />
 
   <c-components.form.section-label>GENERAL</c-components.form.section-label>
-  <c-components.form.prop-row label="Model" icon="sparkle">
+  <c-components.form.prop-row :split="True" label="Model" icon="sparkle">
     <c-features.agents.config-choice save_url="{{ save_url }}" field="llm_model" value="{{ model_label }}" label="Model"
                                      :options="model_options" />
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Visibility" icon="lock">
+  <c-components.form.prop-row :split="True" label="Visibility" icon="lock">
     <c-features.agents.config-choice save_url="{{ save_url }}" field="visibility" value="{{ agent.get_visibility_display }}"
                                      label="Visibility" :options="visibility_options" />
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Approvals" icon="key">
+  <c-components.form.prop-row :split="True" label="Approvals" icon="key">
     <c-features.agents.config-choice save_url="{{ save_url }}" field="approvals" value="{{ agent.get_approvals_display }}"
                                      label="Approvals" :options="approval_options" />
   </c-components.form.prop-row>
@@ -69,7 +69,7 @@ value, so the input's `name` IS the field. The CSRF token rides on the header
   the two controls inside it are the things with states.
   {% endcomment %}
   <c-components.form.section-label>SLACK</c-components.form.section-label>
-  <c-components.form.prop-row label="Answers in" icon="hash">
+  <c-components.form.prop-row :split="True" label="Answers in" icon="hash">
     <div class="-ml-2.5 flex min-h-[30px] flex-wrap items-center gap-1.5 rounded-field border border-surface-muted bg-surface-subtle py-1 pl-2.5 pr-2">
       {% for subscription in agent.channel_subscriptions.all %}
         <c-primitives.pill tone="brand" class="h-[22px]">{{ subscription.label }}</c-primitives.pill>
@@ -80,24 +80,24 @@ value, so the input's `name` IS the field. The CSRF token rides on the header
       <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
     </div>
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Direct messages" icon="message-square">
+  <c-components.form.prop-row :split="True" label="Direct messages" icon="message-square">
     <c-features.agents.config-choice save_url="{{ save_url }}" field="direct_messages" value="{{ agent.direct_messages|yesno:'On,Off' }}"
                                      label="Direct messages" :options="on_off" />
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Reply without mention" icon="at-sign">
+  <c-components.form.prop-row :split="True" label="Reply without mention" icon="at-sign">
     <c-features.agents.config-choice save_url="{{ save_url }}" field="reply_without_mention" value="{{ agent.reply_without_mention|yesno:'On,Off' }}"
                                      label="Reply without mention" :options="on_off" />
   </c-components.form.prop-row>
 
   <c-primitives.divider class="my-1" />
 
-  <c-components.form.prop-row label="Owner" icon="user" :editable="False">
+  <c-components.form.prop-row :split="True" label="Owner" icon="user" :editable="False">
     {{ agent.owner.display_name|default:"Nobody yet" }}
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Created" icon="calendar" :editable="False">
+  <c-components.form.prop-row :split="True" label="Created" icon="calendar" :editable="False">
     {{ agent.created_at|date:"M j, Y" }}
   </c-components.form.prop-row>
-  <c-components.form.prop-row label="Team" icon="users" :editable="False">
+  <c-components.form.prop-row :split="True" label="Team" icon="users" :editable="False">
     {{ agent.team.name }}
   </c-components.form.prop-row>
 </div>

@@ -87,4 +87,34 @@
      their 24px. The page padding rule in FRONTEND.md ("20px 24px") is
      py-5 px-6 — not an arbitrary value. */
   --spacing: 4px;
+
+  /* Motion. Tailwind's stock ease-out (0, 0, 0.2, 1) is too soft to read as
+     a response to a click, so ease-out and ease-in-out are overridden with
+     stronger curves rather than added under new names — every `ease-out`
+     in the app should be this one. ease-icon is the cross-fade curve for
+     icons that swap state. There is deliberately no ease-in: starting slow
+     is the moment the user is watching most closely. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-icon: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Elevation. `shadow-border` stands in for a 1px border on a surface that
+     sits *on* something (a card, a list tile): a transparent ring plus two
+     soft lifts, so it reads correctly on white, on page grey and on plum
+     alike, where a fixed #E7E5E3 border only suits one of them. Dividers,
+     table rows and form fields keep real borders — those are structure,
+     not depth. `shadow-popover` is the one shadow every floating menu,
+     listbox and picker shares. */
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.08),
+    0px 1px 2px -1px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.06);
+  --shadow-popover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 4px 8px -2px oklch(0 0 0 / 0.08),
+    0px 12px 24px -4px oklch(0 0 0 / 0.10);
 }

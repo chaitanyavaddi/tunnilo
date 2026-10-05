@@ -1,0 +1,30 @@
+{% comment %}
+"See Tunnilo": one email field with the button inside it, in place of a
+Book-a-demo button in the page's centre sections. Book a demo stays in the
+header for people who already want a call.
+
+`source` is "hero" or "cta" — it rides to the server and back in the redirect
+so the thank-you (or the error) shows under the box that was used. Posts to
+marketing.views.see_tunnilo, which for now only logs the address; the
+follow-up email (booking link or walkthrough) is automation still to come.
+{% endcomment %}
+<div id="see-{{ source }}" class="m-see-wrap">
+  {% if request.GET.seen == source %}
+    <p class="m-see-done" role="status">
+      <svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9"></path></svg>
+      Thanks. We’ll be in touch shortly.
+    </p>
+  {% else %}
+    <form class="m-see" method="post" action="{% url 'see_tunnilo' %}">
+      {% csrf_token %}
+      <input type="hidden" name="source" value="{{ source }}">
+      <label class="sr-only" for="see-email-{{ source }}">Work email</label>
+      <input id="see-email-{{ source }}" type="email" name="email" required
+             autocomplete="email" inputmode="email" placeholder="Work email">
+      <button type="submit" class="m-btn m-btn-primary">See Tunnilo</button>
+    </form>
+    {% if request.GET.see_error == source %}
+      <p class="m-see-error" role="alert">That email doesn’t look right. Try again?</p>
+    {% endif %}
+  {% endif %}
+</div>

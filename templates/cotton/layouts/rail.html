@@ -35,7 +35,7 @@ destination two different "you are here" states.
       {{ workspace.name|initials|slice:":1" }}
     </button>
     <div role="menu" aria-label="Your organizations"
-         class="absolute left-13 top-0 z-50 hidden w-85 rounded-tile border border-border bg-surface p-1.5 shadow-lg [[data-open=true]>&]:block">
+         class="popover origin-top-left absolute left-13 top-0 z-50 hidden w-85 rounded-tile bg-surface p-1.5 shadow-popover [[data-open=true]>&]:block">
       <c-components.form.section-label class="px-2.5 pb-1 pt-2">YOUR ORGANIZATIONS</c-components.form.section-label>
       {% for membership in user_orgs %}
         <div role="menuitemradio" aria-checked="{% if membership.org.pk == workspace.pk %}true{% else %}false{% endif %}"

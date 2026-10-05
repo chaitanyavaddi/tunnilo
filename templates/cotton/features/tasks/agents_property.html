@@ -12,16 +12,16 @@ whole set to TaskAgentsUpdateView, which replaces the roster in one call.
        hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
        hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
     <button type="button" aria-haspopup="listbox" aria-expanded="false"
-            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink hover:bg-surface-muted"
+            class="-ml-2 flex h-7 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-pill bg-surface-subtle px-2 text-body text-ink transition-[background-color] duration-150 ease-out hover:bg-surface-muted"
             hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
       <span class="min-w-0 truncate">{{ task.assignee_label }}</span>
       <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
     </button>
     <form method="post" action="{% url 'tasks:update_agents' task.ref %}"
-          class="absolute left-0 top-full z-50 mt-1 hidden w-[220px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+          class="popover origin-top-left absolute left-0 top-full z-50 mt-1 hidden w-[220px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
       {% csrf_token %}
       {% for agent in team_agents %}
-        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
+        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-chip px-2.5 text-body text-text hover:bg-surface-muted">
           <input type="checkbox" name="agents" value="{{ agent.pk }}"
                  {% if agent in task.assigned_agents %}checked{% endif %}
                  onchange="this.form.requestSubmit()"
@@ -29,7 +29,7 @@ whole set to TaskAgentsUpdateView, which replaces the roster in one call.
           <span class="truncate">{{ agent.name }}</span>
         </label>
       {% empty %}
-        <p class="m-0 px-3 py-2 text-small text-muted">No agents on this team yet.</p>
+        <p class="m-0 px-2.5 py-2 text-small text-muted">No agents on this team yet.</p>
       {% endfor %}
     </form>
   </div>

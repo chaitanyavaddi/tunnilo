@@ -8,7 +8,8 @@ primary and start competing with the screen's one real primary action
 (DECISIONS section 11).
 {% endcomment %}
 <button type="{{ type }}"
-        class="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-field px-2.5 text-small
+        class="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-field px-2.5 text-small
+               transition-[background-color,scale] duration-150 ease-out motion-safe:active:scale-[0.96]
                {% if variant == 'primary' %}border-0 bg-primary font-semibold text-white hover:bg-primary-hover
                {% else %}border border-border bg-surface font-medium text-ink hover:bg-surface-subtle{% endif %}"
         {{ attrs }}>{{ slot }}</button>

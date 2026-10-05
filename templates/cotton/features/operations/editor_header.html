@@ -14,13 +14,18 @@ fact from the agent answering in Slack (DECISIONS section 6).
     The field sizes itself to the name (`field-sizing-content`) so the pencil
     sits against the title rather than at the end of a fixed 260px box with
     a gap of dead space in between (item 9 feedback).
+
+    The pencil says "you can edit this"; once you are editing it has said it,
+    so it folds away (the contextual icon values: 0.25 scale, 4px blur,
+    300ms) and comes back when focus leaves.
     {% endcomment %}
-    <label class="flex h-9 min-w-0 items-center gap-1.5">
+    <label class="group/name flex h-9 min-w-0 cursor-text items-center gap-1.5">
       <span class="sr-only">Operation name</span>
       <input value="{{ operation.name }}" placeholder="Name this operation" name="name"
              hx-post="{{ save_url }}" hx-trigger="change, blur" hx-swap="none"
              class="w-auto min-w-[80px] max-w-[420px] border-0 bg-transparent p-0 font-sans text-title font-semibold tracking-[-0.015em] text-ink outline-0 [field-sizing:content] placeholder:text-faint">
-      <c-primitives.icon name="pencil" size="14" class="shrink-0 text-faint" />
+      <c-primitives.icon name="pencil" size="14"
+                         class="shrink-0 text-faint transition-[opacity,filter,scale] duration-300 ease-icon group-focus-within/name:scale-[0.25] group-focus-within/name:opacity-0 group-focus-within/name:blur-[4px]" />
     </label>
 
     <span class="flex-1"></span>

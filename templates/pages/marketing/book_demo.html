@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+Book a demo: the Cal.com inline booking calendar (event chaitanyavaddi/tunnilo-demo).
+
+Two changes from Cal's generated snippet, both deliberate:
+- theme "light", not "auto". The site has no dark mode, so "auto" put a
+  dark calendar in the middle of a light page for anyone whose OS is dark.
+- No inline `overflow:scroll` on the container. Cal resizes its iframe to
+  fit the calendar; forced scrolling only added a second set of scrollbars.
+  The min-height holds the space while the embed loads, so the footer does
+  not jump up and then back down.
+{% endcomment %}
+
+{% block title %}Book a demo · Tunnilo{% endblock %}
+
+{% block body_class %}bg-surface-subtle font-sans text-text antialiased{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+{% endblock %}
+
+{% block body %}
+<div class="marketing min-h-screen">
+  {% include "partials/marketing/_header.html" %}
+  <main>
+    <section class="m-section m-demo">
+      <div class="m-wrap">
+        <div class="m-demo-head">
+          <p class="m-kicker">Book a demo</p>
+          <h1 class="m-h2">See Tunnilo on your own work.</h1>
+          <p class="m-lead">Pick a time that suits you. Bring a process your team repeats, and we’ll show you how an agent would run it.</p>
+        </div>
+        <div class="m-demo-cal" id="my-cal-inline-tunnilo-demo"></div>
+        <p class="m-demo-fallback">Calendar not loading? Email <a href="mailto:hello@tunnilo.com?subject=Book%20a%20Tunnilo%20demo">hello@tunnilo.com</a> and we’ll find a time.</p>
+      </div>
+    </section>
+  </main>
+  {% include "partials/marketing/_footer.html" %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Cal inline embed code begins -->
+<script type="text/javascript">
+  (function (C, A, L) { let p = function (a, ar) { a.q.push(ar); }; let d = C.document; C.Cal = C.Cal || function () { let cal = C.Cal; let ar = arguments; if (!cal.loaded) { cal.ns = {}; cal.q = cal.q || []; d.head.appendChild(d.createElement("script")).src = A; cal.loaded = true; } if (ar[0] === L) { const api = function () { p(api, arguments); }; const namespace = ar[1]; api.q = api.q || []; if(typeof namespace === "string"){cal.ns[namespace] = cal.ns[namespace] || api;p(cal.ns[namespace], ar);p(cal, ["initNamespace", namespace]);} else p(cal, ar); return;} p(cal, ar); }; })(window, "https://app.cal.com/embed/embed.js", "init");
+  Cal("init", "tunnilo-demo", {origin:"https://app.cal.com"});
+  Cal.config = Cal.config || {};
+  Cal.config.forwardQueryParams = true;
+
+  Cal.ns["tunnilo-demo"]("inline", {
+    elementOrSelector:"#my-cal-inline-tunnilo-demo",
+    config: {"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light"},
+    calLink: "chaitanyavaddi/tunnilo-demo",
+  });
+
+  Cal.ns["tunnilo-demo"]("ui", {"theme":"light","cssVarsPerTheme":{"light":{"cal-brand":"#5A2849"}},"hideEventTypeDetails":false,"layout":"month_view"});
+</script>
+<!-- Cal inline embed code ends -->
+{% endblock %}

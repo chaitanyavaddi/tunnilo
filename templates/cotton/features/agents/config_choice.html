@@ -11,17 +11,17 @@ which is the arrangement that silently saved nothing (see config_pane.html).
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
   <button type="button" aria-haspopup="listbox" aria-label="{{ label }}"
           data-field="{{ field }}"
-          class="-ml-2.5 flex h-[30px] w-full min-w-0 items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink"
+          class="-ml-2.5 flex h-[30px] w-full min-w-0 cursor-pointer items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink transition-[background-color,border-color] duration-150 ease-out hover:bg-surface-muted"
           hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'">
     <span class="min-w-0 truncate" data-value>{{ value }}</span>
     <c-primitives.icon name="chevron-down" size="12" class="text-muted" />
   </button>
 
   <div role="listbox" aria-label="{{ label }}"
-       class="absolute right-0 top-full z-50 mt-1 hidden min-w-full rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+       class="popover origin-top-right absolute right-0 top-full z-50 mt-1 hidden min-w-full rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
     {% for option in options %}
       <button type="button" role="option"
-              class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap border-0 bg-transparent px-3 text-left text-body text-text hover:bg-surface-subtle"
+              class="flex h-8 w-full items-center gap-2.5 whitespace-nowrap border-0 bg-transparent rounded-chip px-2.5 text-left text-body text-text hover:bg-surface-muted"
               hx-post="{{ save_url }}" hx-swap="none"
               hx-vals='{"{{ field }}": "{{ option.value|escapejs }}"}'
               hx-on:click="const w = this.closest('[data-open]'); w.querySelector('[data-value]').textContent = this.textContent.trim(); w.dataset.open = 'false'">{{ option.label }}</button>

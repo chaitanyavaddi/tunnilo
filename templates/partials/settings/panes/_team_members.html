@@ -56,7 +56,7 @@
       <c-primitives.icon-button name="dots-vertical" label="More actions" variant="ghost" size="sm"
                                 hx-on:click="const w = this.closest('[data-open]'); w.dataset.open = w.dataset.open === 'true' ? 'false' : 'true'" />
       <div role="menu"
-           class="absolute right-0 top-full z-20 mt-1 hidden min-w-[140px] rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+           class="popover origin-top-right absolute right-0 top-full z-20 mt-1 hidden min-w-[140px] rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
         <form method="post"
               action="{% url 'teams:member_remove' team.slug row.user.pk %}"
               hx-post="{% url 'teams:member_remove' team.slug row.user.pk %}"
@@ -66,7 +66,7 @@
           {% csrf_token %}
           <input type="hidden" name="settings_section" value="members" />
           <button type="submit" role="menuitem"
-                  class="flex h-8 w-full cursor-pointer items-center border-0 bg-transparent px-3 text-left text-body text-danger hover:bg-surface-subtle">
+                  class="flex h-8 w-full cursor-pointer items-center border-0 bg-transparent rounded-chip px-2.5 text-left text-body text-danger hover:bg-surface-muted">
             Remove
           </button>
         </form>

@@ -36,13 +36,13 @@ dropdown stuck open from a prior multi-select.
            hx-push-url="{{ option_url }}"
            {% if indicator %}hx-indicator="{{ indicator }}"{% endif %}
          {% endif %}
-         class="inline-flex h-[26px] cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-small no-underline
+         class="inline-flex h-[26px] cursor-pointer items-center rounded-pill border-0 px-2.5 text-small no-underline transition-[background-color,color,box-shadow] duration-150 ease-out
                 aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-ink aria-checked:shadow-[0_0_0_1px_var(--color-border)]
                 [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink"
          {{ attrs }}>{{ option.label }}</a>
     {% else %}
       <a role="radio" aria-checked="{{ option.value|eq:value|yesno:'true,false' }}"
-         class="inline-flex h-[26px] cursor-pointer items-center rounded-[6px] border-0 px-2.5 text-small no-underline
+         class="inline-flex h-[26px] cursor-pointer items-center rounded-pill border-0 px-2.5 text-small no-underline transition-[background-color,color,box-shadow] duration-150 ease-out
                 aria-checked:bg-surface aria-checked:font-semibold aria-checked:text-ink aria-checked:shadow-[0_0_0_1px_var(--color-border)]
                 [&:not([aria-checked=true])]:bg-transparent [&:not([aria-checked=true])]:text-muted [&:not([aria-checked=true])]:hover:text-ink"
          {{ attrs }}>{{ option.label }}</a>

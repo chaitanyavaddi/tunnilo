@@ -1,0 +1,36 @@
+<c-vars text="" label="Copy link" class="" />
+{% comment %}
+An icon button that copies `text` (or, with none, the page's own URL) and
+says so: the link glyph cross-fades into a check for 1.6s, then back.
+
+Both glyphs stay in the DOM, one laid over the other, so the swap is a pair
+of CSS transitions — interruptible, and with an exit as well as an entrance,
+which unmounting one icon could not give. The values are fixed rather than
+tuned per use: scale 0.25 to 1, opacity 0 to 1, blur 4px to 0, 300ms on
+ease-icon. A smaller start scale reads as a pop; a larger one as a fade.
+
+Motion is never the only signal. The check is green, the tooltip and
+accessible name change to "Copied", and a polite live region announces it.
+The wiring is window.tunnelCopy in app.js. The text rides in a data
+attribute rather than inside the handler, so an `&` in a query string
+arrives as `&` and not as an escaped entity baked into a JS string.
+{% endcomment %}
+<button type="button" aria-label="{{ label }}" title="{{ label }}" data-copied="false"
+        data-copy-label="{{ label }}" {% if text %}data-copy-text="{{ text }}"{% endif %}
+        class="group/copy relative inline-flex size-[26px] cursor-pointer items-center justify-center rounded-control border border-border bg-surface text-ink transition-[background-color,scale] duration-150 ease-out hover:bg-surface-subtle motion-safe:active:scale-[0.96] {{ class }}"
+        hx-on:click="window.tunnelCopy(this, this.dataset.copyText || window.location.href)"
+        {{ attrs }}>
+  <span class="relative flex size-3.5 items-center justify-center">
+    <span class="absolute inset-0 flex items-center justify-center text-success transition-[opacity,filter,scale] duration-300 ease-icon
+                 scale-[0.25] opacity-0 blur-[4px]
+                 group-data-[copied=true]/copy:scale-100 group-data-[copied=true]/copy:opacity-100 group-data-[copied=true]/copy:blur-none">
+      <c-primitives.icon name="check" size="14" />
+    </span>
+    <span class="flex items-center justify-center transition-[opacity,filter,scale] duration-300 ease-icon
+                 scale-100 opacity-100 blur-none
+                 group-data-[copied=true]/copy:scale-[0.25] group-data-[copied=true]/copy:opacity-0 group-data-[copied=true]/copy:blur-[4px]">
+      <c-primitives.icon name="link" size="14" />
+    </span>
+  </span>
+  <span class="sr-only" aria-live="polite" data-copy-status></span>
+</button>

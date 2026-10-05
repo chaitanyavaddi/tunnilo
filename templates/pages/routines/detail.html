@@ -46,8 +46,8 @@
         <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2 scroll-thin">
           {% for item in routines %}
             <a href="?routine={{ item.public_id }}" data-soft-nav
-               class="flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2.5 no-underline
-                      {% if routine and item.public_id == routine.public_id %}border-accent-soft-border bg-accent-soft{% else %}border-border bg-surface hover:bg-surface-muted{% endif %}">
+               class="flex cursor-pointer flex-col gap-1 rounded-control px-3 py-2.5 no-underline transition-[background-color,box-shadow] duration-150 ease-out
+                      {% if routine and item.public_id == routine.public_id %}bg-accent-soft shadow-[0_0_0_1px_var(--color-accent-soft-border)]{% else %}bg-surface shadow-border hover:shadow-border-hover{% endif %}">
               <span class="flex min-w-0 items-center gap-2">
                 <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
                 <span class="min-w-0 flex-1 truncate text-body font-medium text-ink">{{ item.name }}</span>
@@ -64,7 +64,7 @@
         </div>
         <div class="shrink-0 border-t border-border p-2">
           <button type="button"
-                  class="flex h-[34px] w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-border bg-transparent text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
+                  class="flex h-[34px] w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-dashed border-border bg-transparent text-body text-muted transition-[background-color,border-color,color,scale] duration-150 ease-out hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary motion-safe:active:scale-[0.96]"
                   hx-on:click="document.getElementById('new-routine').showModal()">
             <c-primitives.icon name="plus" size="14" />
             Add a routine
@@ -93,7 +93,7 @@
             </div>
           </div>
 
-          <c-components.common.tabs label="Routine" class="-mx-6 px-6">
+          <c-components.common.tabs label="Routine" class="-mx-6" pad="px-6">
             <c-components.common.tab label="Flow" name="flow" active="{{ tab }}"
                                      data-soft-nav="?routine={{ routine.public_id }}&tab=flow" />
             <c-components.common.tab label="Runs" name="runs" active="{{ tab }}"

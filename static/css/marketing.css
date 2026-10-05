@@ -159,6 +159,25 @@
   }
 }
 
+/* The positive counterpart (Built for leaders): what agents got done. Green
+   tags instead of plum, and it runs the other way, so the two read as a
+   pair — what teams tried, then what changed. */
+.marketing .m-ticker-good ul {
+  animation-direction: reverse;
+}
+
+.marketing .m-ticker-good li span {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+/* Heading pinned to the top of the ticker beside it. The default split head
+   bottom-aligns, which suits a heading with a sub line under it; a lone
+   heading beside a 9rem ticker would sink to the bottom of that box. */
+.marketing .m-split-head-top {
+  align-items: start;
+}
+
 /* —— Buttons —— */
 .marketing .m-btn {
   display: inline-flex;
@@ -171,7 +190,18 @@
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease;
+  border: 0;
+  cursor: pointer;
+  transition:
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marketing .m-btn:active {
+    scale: 0.96;
+  }
 }
 
 .marketing .m-btn-sm {
@@ -945,6 +975,184 @@
   text-align: center;
   font-size: 0.75rem;
   color: var(--color-faint);
+}
+
+/* —— See Tunnilo: email box with the button inside it ——
+   4px of inset around a 4px-radius button, so the box is 8px: the two
+   corners stay parallel. Focus rings the whole box, not the bare input,
+   because the box is what reads as the field. */
+.marketing .m-see-wrap {
+  margin-top: 2.25rem;
+}
+
+.marketing .m-see {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 27rem;
+  margin: 0 auto;
+  padding: 0.25rem;
+  border: 1px solid var(--m-line);
+  border-radius: calc(var(--m-radius) + 0.25rem);
+  background: var(--color-surface);
+  transition:
+    border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.marketing .m-see:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.marketing .m-see input {
+  flex: 1;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  outline: none;
+}
+
+.marketing .m-see input::placeholder {
+  color: var(--color-faint);
+}
+
+.marketing .m-see .m-btn {
+  height: 2.25rem;
+}
+
+.marketing .m-see-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.marketing .m-see-done .i {
+  width: 1rem;
+  height: 1rem;
+}
+
+.marketing .m-see-error {
+  margin: 0.625rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
+
+.marketing .m-see-alt {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+}
+
+.marketing .m-see-alt a {
+  color: var(--color-muted);
+  transition: color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.marketing .m-see-alt a:hover {
+  color: var(--color-ink);
+}
+
+/* —— Pricing (closed beta, no price yet) —— */
+.marketing .m-pricing {
+  padding: 4rem 2.5rem;
+  text-align: center;
+}
+
+.marketing .m-pricing .m-h2 {
+  margin: 0;
+}
+
+.marketing .m-pricing .m-lead {
+  margin: 1rem auto 0;
+  max-width: 32rem;
+}
+
+.marketing .m-pricing-link {
+  margin: 1.75rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.marketing .m-pricing-link a {
+  color: var(--color-primary);
+}
+
+.marketing .m-pricing-link a:hover {
+  color: var(--color-primary-hover);
+}
+
+/* —— Book a demo (Cal.com inline embed) —— */
+.marketing .m-demo-head {
+  max-width: 40rem;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+}
+
+.marketing .m-demo-head .m-h2 {
+  margin: 0;
+}
+
+.marketing .m-demo-head .m-lead {
+  margin: 1rem auto 0;
+}
+
+.marketing .m-demo-cal {
+  width: 100%;
+  min-height: 40rem;
+}
+
+.marketing .m-demo-fallback {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.marketing .m-demo-fallback a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 2px;
+}
+
+/* —— Privacy and terms —— */
+.marketing .m-legal {
+  max-width: 42rem;
+}
+
+.marketing .m-legal .m-h2 {
+  margin: 0 0 0.5rem;
+}
+
+.marketing .m-legal h2:not(.m-h2) {
+  margin: 2.25rem 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.marketing .m-legal p:not(.m-kicker):not(.m-small) {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+.marketing .m-legal a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border);
+  text-underline-offset: 2px;
 }
 
 /* —— Placeholders —— */

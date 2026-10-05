@@ -15,40 +15,40 @@ that says "Read repository" does not tell the engine which tool that is.
          hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
       <button type="button" aria-label="Text style" aria-haspopup="menu"
               data-heading-trigger
-              class="flex h-7 items-center gap-1 rounded-pill px-1.5 text-small font-medium text-text hover:bg-surface-muted">
+              class="flex h-7 items-center gap-1 rounded-pill px-1.5 text-small font-medium text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted">
         <span data-heading-label>Heading</span><c-primitives.icon name="chevron-down" size="12" />
       </button>
       <div role="menu" aria-label="Text style"
-           class="absolute left-0 top-full z-50 mt-1 hidden min-w-[140px] overflow-hidden rounded-control border border-border bg-surface py-1 shadow-lg [[data-open=true]>&]:block">
+           class="popover origin-top-left absolute left-0 top-full z-50 mt-1 hidden min-w-[140px] overflow-hidden rounded-cta bg-surface p-1 shadow-popover [[data-open=true]>&]:block">
         <button type="button" role="menuitem" data-format="p"
-                class="flex h-8 w-full items-center px-3 text-left text-small text-ink hover:bg-surface-subtle">Paragraph</button>
+                class="flex h-8 w-full items-center rounded-chip px-2.5 text-left text-small text-ink hover:bg-surface-muted">Paragraph</button>
         <button type="button" role="menuitem" data-format="h1"
-                class="flex h-8 w-full items-center px-3 text-left text-small font-semibold text-ink hover:bg-surface-subtle">Heading 1</button>
+                class="flex h-8 w-full items-center rounded-chip px-2.5 text-left text-small font-semibold text-ink hover:bg-surface-muted">Heading 1</button>
         <button type="button" role="menuitem" data-format="h2"
-                class="flex h-8 w-full items-center px-3 text-left text-small font-semibold text-ink hover:bg-surface-subtle">Heading 2</button>
+                class="flex h-8 w-full items-center rounded-chip px-2.5 text-left text-small font-semibold text-ink hover:bg-surface-muted">Heading 2</button>
         <button type="button" role="menuitem" data-format="h3"
-                class="flex h-8 w-full items-center px-3 text-left text-small font-medium text-ink hover:bg-surface-subtle">Heading 3</button>
+                class="flex h-8 w-full items-center rounded-chip px-2.5 text-left text-small font-medium text-ink hover:bg-surface-muted">Heading 3</button>
       </div>
     </div>
     <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
     <button type="button" aria-label="Bold" data-cmd="bold"
-            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><b>B</b></button>
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted"><b>B</b></button>
     <button type="button" aria-label="Italic" data-cmd="italic"
-            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text hover:bg-surface-muted"><i class="font-serif">I</i></button>
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-body text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted"><i class="font-serif">I</i></button>
     <button type="button" aria-label="Bulleted list" data-cmd="insertUnorderedList"
-            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted">
       <c-primitives.icon name="tasks" size="15" />
     </button>
     <button type="button" aria-label="Link" data-cmd="createLink"
-            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted">
       <c-primitives.icon name="link" size="15" />
     </button>
     <button type="button" aria-label="Image or video" data-cmd="insertImage"
-            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text hover:bg-surface-muted">
+            class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 text-text transition-[background-color] duration-150 ease-out hover:bg-surface-muted">
       <c-primitives.icon name="image" size="15" />
     </button>
     <c-primitives.divider orientation="vertical" class="mx-1 h-[18px]" />
-    <button type="button" aria-label="Insert a reference" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 font-mono text-small font-semibold text-primary hover:bg-surface-muted">{% templatetag openvariable %}&nbsp;{% templatetag closevariable %}</button>
+    <button type="button" aria-label="Insert a reference" class="flex h-7 min-w-7 items-center justify-center rounded-pill px-1.5 font-mono text-small font-semibold text-primary transition-[background-color] duration-150 ease-out hover:bg-surface-muted">{% templatetag openvariable %}&nbsp;{% templatetag closevariable %}</button>
     <span class="flex-1"></span>
     <button type="button" class="flex h-7 items-center gap-1.5 rounded-pill px-2 text-small font-medium text-primary hover:bg-accent-soft">
       <c-primitives.icon name="sparkles" size="14" />Help write instructions

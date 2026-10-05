@@ -15,7 +15,8 @@ below matches the sidebar — ivory is never used for a large area.
           <span class="text-label text-faint">· {{ task.created_at|date:"M j, g:i A" }}</span>
         </span>
         <div class="flex gap-1">
-          <c-primitives.icon-button name="link" label="Copy link" size="sm" />
+          {% qs_set task=task.ref pane='' menu='' as share_url %}
+          <c-primitives.copy-button text="{{ share_url }}" label="Copy link to {{ task.ref }}" />
           <c-components.common.menu label="More">
             <c-components.common.menu-item icon="check">Mark done</c-components.common.menu-item>
             <form method="post" action="{% url 'tasks:convert_to_routine' task.ref %}">
@@ -42,7 +43,7 @@ below matches the sidebar — ivory is never used for a large area.
     </c-features.tasks.suggestion-card>
   {% endif %}
 
-  <c-components.common.tabs label="Task detail" class="px-[18px]">
+  <c-components.common.tabs label="Task detail">
     {% qs_set task=task.ref pane='chat' menu='' as chat_url %}
     {% qs_set task=task.ref pane='activity' menu='' as activity_url %}
     <c-components.common.tab label="Chat" name="chat" active="{{ tab }}"
