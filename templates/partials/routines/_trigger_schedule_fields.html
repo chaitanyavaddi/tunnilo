@@ -1,33 +1,38 @@
 {% comment %}
-Schedule row: days multi-select dropdown (agent-picker style), time, compact
-timezone, then a Slack on-demand toggle underneath.
+Schedule rows: label left, field right — the same grid the Task pane's
+property rows use (cotton/features/tasks/property.html), just a narrower
+100px label column since this pane is 360px rather than 420px.
 {% endcomment %}
 {% with days=routine.weekday_set %}
-<div class="flex flex-col gap-3">
-  <div class="flex items-center gap-2">
-    {# Days dropdown #}
-    <div class="relative shrink-0" data-open="false"
-         hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
-         hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
-         hx-on:change="
-           const root = this;
-           const boxes = [...root.querySelectorAll('input[name=schedule_weekdays]')];
-           const all = root.querySelector('[data-all-days]');
-           if (event.target === all) {
-             boxes.forEach(b => b.checked = all.checked);
-           } else {
-             all.checked = boxes.every(b => b.checked);
-           }
-           const n = boxes.filter(b => b.checked).length;
-           const label = root.querySelector('[data-days-label]');
-           if (!label) return;
-           if (n === 0) label.textContent = 'Pick days';
-           else if (n === 7 || all.checked) label.textContent = 'Every day';
-           else if (n === 5 && boxes.slice(0,5).every(b => b.checked) && !boxes[5].checked && !boxes[6].checked) label.textContent = 'Weekdays';
-           else label.textContent = n + ' days';
-         ">
+<div class="flex flex-col">
+  {# Repeats — the days multi-select dropdown. #}
+  <div class="grid min-h-9 items-center py-1" style="grid-template-columns: 100px minmax(0, 1fr)"
+       data-open="false"
+       hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
+       hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'"
+       hx-on:change="
+         const root = this;
+         const boxes = [...root.querySelectorAll('input[name=schedule_weekdays]')];
+         const all = root.querySelector('[data-all-days]');
+         if (event.target === all) {
+           boxes.forEach(b => b.checked = all.checked);
+         } else {
+           all.checked = boxes.every(b => b.checked);
+         }
+         const n = boxes.filter(b => b.checked).length;
+         const label = root.querySelector('[data-days-label]');
+         if (!label) return;
+         if (n === 0) label.textContent = 'Pick days';
+         else if (n === 7 || all.checked) label.textContent = 'Every day';
+         else if (n === 5 && boxes.slice(0,5).every(b => b.checked) && !boxes[5].checked && !boxes[6].checked) label.textContent = 'Weekdays';
+         else label.textContent = n + ' days';
+       ">
+    <span class="flex items-center gap-2 text-small text-muted">
+      <c-primitives.icon name="calendar" size="14" />Repeats
+    </span>
+    <div class="relative min-w-0">
       <button type="button" aria-haspopup="listbox" aria-expanded="false"
-              class="flex h-9 min-w-[132px] items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 text-body text-ink hover:bg-surface-subtle"
+              class="flex h-9 w-full items-center justify-between gap-2 rounded-control border border-border bg-surface px-2.5 text-body text-ink hover:bg-surface-subtle"
               hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open ? 'true' : 'false'; this.setAttribute('aria-expanded', open)">
         <span data-days-label class="truncate">{{ routine.weekday_summary }}</span>
         <c-primitives.icon name="chevron-down" size="12" class="shrink-0 text-muted" />
@@ -70,37 +75,46 @@ timezone, then a Slack on-demand toggle underneath.
         </label>
       </div>
     </div>
-
-    <label class="flex h-9 shrink-0 items-center">
-      <span class="sr-only">Time</span>
-      <input type="time" name="schedule_time"
-             value="{% if routine.schedule_time %}{{ routine.schedule_time|time:'H:i' }}{% else %}09:00{% endif %}"
-             class="h-9 w-[108px] rounded-control border border-border bg-surface px-2 text-body text-ink outline-0" />
-    </label>
-
-    <label class="flex h-9 w-[96px] shrink-0 items-center">
-      <span class="sr-only">Timezone</span>
-      <select name="schedule_timezone"
-              class="h-9 w-full truncate rounded-control border border-border bg-surface px-1.5 text-small text-ink outline-0">
-        {% for tz in common_timezones %}
-          <option value="{{ tz }}" {% if routine.schedule_timezone == tz %}selected{% endif %}>{{ tz }}</option>
-        {% endfor %}
-      </select>
-    </label>
   </div>
 
-  {# Slack on-demand — maps to trigger_kind=both when on. #}
-  <div class="flex flex-col gap-1.5 rounded-control border border-border bg-surface-subtle px-3 py-2.5">
-    <div class="flex items-center justify-between gap-3">
-      <div class="flex min-w-0 flex-col gap-0.5">
-        <span class="text-body font-medium text-ink">Trigger on demand from Slack</span>
-        <span class="text-small text-muted">Ask to run this routine by name in Slack and it starts automatically.</span>
-      </div>
+  {# Time #}
+  <div class="grid min-h-9 items-center py-1" style="grid-template-columns: 100px minmax(0, 1fr)">
+    <span class="flex items-center gap-2 text-small text-muted">
+      <c-primitives.icon name="clock" size="14" />Time
+    </span>
+    <input type="time" name="schedule_time"
+           value="{% if routine.schedule_time %}{{ routine.schedule_time|time:'H:i' }}{% else %}09:00{% endif %}"
+           class="h-9 w-full rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0">
+  </div>
+
+  {# Timezone #}
+  <div class="grid min-h-9 items-center py-1" style="grid-template-columns: 100px minmax(0, 1fr)">
+    <span class="flex items-center gap-2 text-small text-muted">
+      <c-primitives.icon name="globe" size="14" />Timezone
+    </span>
+    <select name="schedule_timezone"
+            class="h-9 w-full truncate rounded-control border border-border bg-surface px-2.5 text-body text-ink outline-0">
+      {% for tz in common_timezones %}
+        <option value="{{ tz }}" {% if routine.schedule_timezone == tz %}selected{% endif %}>{{ tz }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <c-primitives.divider class="my-1" />
+
+  {# Slack on-demand — same row shape, a switch standing in for the field. #}
+  <div class="grid min-h-9 items-center py-1" style="grid-template-columns: 100px minmax(0, 1fr)">
+    <span class="flex items-center gap-2 text-small text-muted">
+      <c-primitives.icon name="message-square" size="14" />Slack
+    </span>
+    <div class="flex items-center justify-between gap-2">
+      <span class="min-w-0 truncate text-body text-ink">On demand</span>
       <input type="hidden" name="slack_on_demand" value="{% if routine.uses_slack %}1{% else %}0{% endif %}" data-slack-on-demand>
       <c-primitives.switch label="Trigger on demand from Slack"
                            :checked="routine.uses_slack"
                            hx-on:click="const on = this.getAttribute('aria-checked') !== 'true'; this.setAttribute('aria-checked', on); this.closest('form').querySelector('[data-slack-on-demand]').value = on ? '1' : '0'" />
     </div>
   </div>
+  <p class="m-0 pl-[108px] text-label text-faint">Ask to run this routine by name in Slack and it starts automatically.</p>
 </div>
 {% endwith %}

@@ -7,7 +7,7 @@ amount + unit in one row.
 <c-components.common.modal id="edit-step"
   title="{% if edit_step.is_wait %}Edit wait{% else %}Edit task{% endif %}"
   width="560">
-  <form method="post" action="{% url 'routines:step_update' routine.slug edit_step.pk %}"
+  <form method="post" action="{% url 'routines:step_update' routine.public_id edit_step.pk %}"
         class="flex flex-col gap-3" id="edit-step-form"
         data-multi="{% if edit_step.assigned_agents|length > 1 %}many{% else %}one{% endif %}"
         hx-on:submit="const d=this.querySelector('[data-description-editor]'); if(d){ const h=this.querySelector('[name=instructions]'); if(h) h.value = d.innerText; }">
@@ -107,11 +107,11 @@ amount + unit in one row.
   </form>
 
   <c-slot name="footer">
-    <form method="post" action="{% url 'routines:step_delete' routine.slug edit_step.pk %}" class="mr-auto">
+    <form method="post" action="{% url 'routines:step_delete' routine.public_id edit_step.pk %}" class="mr-auto">
       {% csrf_token %}
       <c-primitives.button type="submit" variant="ghost" class="text-danger">Delete step</c-primitives.button>
     </form>
-    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button href="?routine={{ routine.public_id }}&tab=flow">Cancel</c-primitives.button>
     <c-primitives.button variant="primary" type="submit"
                          hx-on:click="document.getElementById('edit-step-form').requestSubmit()">Save step</c-primitives.button>
   </c-slot>

@@ -19,17 +19,17 @@
       <c-slot name="right">
         <c-components.common.search-field placeholder="Search routines" />
         {% if routine %}
-          <form method="post" action="{% url 'routines:run_now' routine.slug %}" class="m-0">
+          <form method="post" action="{% url 'routines:run_now' routine.public_id %}" class="m-0">
             {% csrf_token %}
             <c-primitives.button size="sm" icon="play-circle" type="submit">Run now</c-primitives.button>
           </form>
           {% if routine.is_active %}
-            <form method="post" action="{% url 'routines:pause' routine.slug %}" class="m-0">
+            <form method="post" action="{% url 'routines:pause' routine.public_id %}" class="m-0">
               {% csrf_token %}
               <c-primitives.button size="sm" type="submit">Pause</c-primitives.button>
             </form>
           {% else %}
-            <form method="post" action="{% url 'routines:publish' routine.slug %}" class="m-0"
+            <form method="post" action="{% url 'routines:publish' routine.public_id %}" class="m-0"
                   {% if publish_errors %}title="{{ publish_errors.0 }}"{% endif %}>
               {% csrf_token %}
               <c-primitives.button size="sm" variant="primary" type="submit"
@@ -42,12 +42,12 @@
 
     <div class="flex min-h-0 flex-1">
       {# Column one: routine cards + dashed add. #}
-      <div class="flex w-[280px] shrink-0 flex-col border-r border-border bg-surface-subtle">
+      <div class="flex w-(--sidebar-w) shrink-0 flex-col border-r border-border bg-surface-subtle">
         <div class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2 scroll-thin">
           {% for item in routines %}
-            <a href="?routine={{ item.slug }}"
+            <a href="?routine={{ item.public_id }}" data-soft-nav
                class="flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2.5 no-underline
-                      {% if routine and item.slug == routine.slug %}border-accent-soft-border bg-accent-soft{% else %}border-border bg-surface hover:bg-surface-muted{% endif %}">
+                      {% if routine and item.public_id == routine.public_id %}border-accent-soft-border bg-accent-soft{% else %}border-border bg-surface hover:bg-surface-muted{% endif %}">
               <span class="flex min-w-0 items-center gap-2">
                 <c-primitives.status-dot status="{% if item.is_active %}live{% else %}draft{% endif %}" />
                 <span class="min-w-0 flex-1 truncate text-body font-medium text-ink">{{ item.name }}</span>
@@ -74,26 +74,32 @@
 
       {% if routine %}
         <c-layouts.page-content>
-          <div class="flex items-center gap-2">
-            <h1 class="m-0 text-title tracking-[-0.015em] text-ink">{{ routine.name }}</h1>
-            {% if routine.is_active %}
-              <c-primitives.pill tone="success" dot="live">Active</c-primitives.pill>
-            {% else %}
-              <c-primitives.pill dot="draft">Paused</c-primitives.pill>
-            {% endif %}
+          <div class="flex items-center gap-3.5">
+            <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-muted text-muted">
+              <c-primitives.icon name="routines" size="20" />
+            </span>
+            <div class="flex min-w-0 flex-1 flex-col gap-1">
+              <div class="flex items-center gap-2 whitespace-nowrap">
+                <h1 class="m-0 text-title tracking-[-0.015em] text-ink">{{ routine.name }}</h1>
+                {% if routine.is_active %}
+                  <c-primitives.pill tone="success" dot="live">Active</c-primitives.pill>
+                {% else %}
+                  <c-primitives.pill dot="draft">Paused</c-primitives.pill>
+                {% endif %}
+              </div>
+              <div class="truncate text-small text-muted">
+                {{ routine.goal|default:"No goal set yet" }} · {{ routine.meta_line }}
+              </div>
+            </div>
           </div>
-          <p class="m-0 text-small text-muted">{{ routine.meta_line }}</p>
-          {% if routine.goal %}
-            <p class="m-0 text-small text-muted">{{ routine.goal }}</p>
-          {% endif %}
 
           <c-components.common.tabs label="Routine" class="-mx-6 px-6">
             <c-components.common.tab label="Flow" name="flow" active="{{ tab }}"
-                                     data-soft-nav="?routine={{ routine.slug }}&tab=flow" />
+                                     data-soft-nav="?routine={{ routine.public_id }}&tab=flow" />
             <c-components.common.tab label="Runs" name="runs" active="{{ tab }}"
-                                     data-soft-nav="?routine={{ routine.slug }}&tab=runs" />
+                                     data-soft-nav="?routine={{ routine.public_id }}&tab=runs" />
             <c-components.common.tab label="Settings" name="settings" active="{{ tab }}"
-                                     data-soft-nav="?routine={{ routine.slug }}&tab=settings" />
+                                     data-soft-nav="?routine={{ routine.public_id }}&tab=settings" />
           </c-components.common.tabs>
 
           {% if tab == 'runs' %}

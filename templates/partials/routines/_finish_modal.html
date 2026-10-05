@@ -3,7 +3,7 @@ End card editor — what happens to the final handoff.
 {% endcomment %}
 {% if edit_finish and routine %}
 <c-components.common.modal id="edit-finish" title="Edit end" width="480" :open="True">
-  <form method="post" action="{% url 'routines:finish_update' routine.slug %}"
+  <form method="post" action="{% url 'routines:finish_update' routine.public_id %}"
         class="flex flex-col gap-3" id="edit-finish-form">
     {% csrf_token %}
     <fieldset class="flex flex-col gap-1.5 border-0 p-0">
@@ -37,7 +37,7 @@ End card editor — what happens to the final handoff.
 
   <c-slot name="footer">
     <span class="flex-1"></span>
-    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button href="?routine={{ routine.public_id }}&tab=flow">Cancel</c-primitives.button>
     <c-primitives.button variant="primary" type="submit"
                          hx-on:click="document.getElementById('edit-finish-form').requestSubmit()">Save end</c-primitives.button>
   </c-slot>

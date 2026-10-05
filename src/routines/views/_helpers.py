@@ -5,8 +5,8 @@ from routines.service import RoutineService
 from teams.service import TeamService
 
 
-def routine_or_404(org, slug):
-    routine = RoutineService.get(org, slug)
+def routine_or_404(org, public_id):
+    routine = RoutineService.get(org, public_id)
     if routine is None:
         from django.http import Http404
         raise Http404('No such routine')
@@ -15,7 +15,7 @@ def routine_or_404(org, slug):
 
 def flow_url(routine, **extra):
     """Back to the flow tab for this routine, optionally opening a modal."""
-    query = {'routine': routine.slug, 'tab': 'flow', **extra}
+    query = {'routine': routine.public_id, 'tab': 'flow', **extra}
     qs = '&'.join(f'{k}={v}' for k, v in query.items() if v is not None)
     from django.urls import reverse
     return f"{reverse('routines:list')}?{qs}"
@@ -28,10 +28,16 @@ def redirect_to_flow(routine, **extra):
 
 def agent_picker_context(org, user, team):
     folders, loose, others = AgentService.assignable_grouped(org, user, team)
+    all_agents = [a for _, agents in folders for a in agents] + list(loose) + list(others)
     return {
         'agent_folders': folders,
         'agent_loose': loose,
         'agent_others': others,
+        # Drives "Who works on it": one agent on the team needs no chooser at
+        # all, it's just assigned; a chooser only earns its place once there
+        # is an actual choice to make.
+        'agent_total': len(all_agents),
+        'agent_only': all_agents[0] if len(all_agents) == 1 else None,
     }
 
 

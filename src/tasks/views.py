@@ -315,7 +315,7 @@ class TaskConvertToRoutineView(OrgMemberRequiredMixin, View):
         routine = RoutineService.create(
             request.org, team, request.user, task.title,
             description=task.raw_text, agents=task.assigned_agents)
-        return redirect(f"/routines/?routine={routine.slug}")
+        return redirect(f"/routines/?routine={routine.public_id}")
 
 
 class TaskDeleteView(OrgMemberRequiredMixin, View):

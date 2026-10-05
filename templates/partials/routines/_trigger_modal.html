@@ -4,7 +4,7 @@ Slack on-demand toggle. No separate Slack / Both kind cards.
 {% endcomment %}
 {% if edit_trigger and routine %}
 <c-components.common.modal id="edit-trigger" title="Edit trigger" width="520">
-  <form method="post" action="{% url 'routines:trigger_update' routine.slug %}"
+  <form method="post" action="{% url 'routines:trigger_update' routine.public_id %}"
         class="flex flex-col gap-4" id="edit-trigger-form">
     {% csrf_token %}
     <input type="hidden" name="trigger_kind" value="schedule">
@@ -14,7 +14,7 @@ Slack on-demand toggle. No separate Slack / Both kind cards.
 
   <c-slot name="footer">
     <span class="flex-1"></span>
-    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button href="?routine={{ routine.public_id }}&tab=flow">Cancel</c-primitives.button>
     <c-primitives.button variant="primary" type="submit"
                          hx-on:click="document.getElementById('edit-trigger-form').requestSubmit()">Save trigger</c-primitives.button>
   </c-slot>

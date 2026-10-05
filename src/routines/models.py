@@ -6,6 +6,8 @@ step becomes a real TunnelTask in one thread; a Wait step pauses the chain.
 Tools stay on operations — a routine only names who, what outcome, and when
 to wait.
 """
+import uuid
+
 from django.conf import settings
 from django.db import models
 
@@ -32,6 +34,11 @@ class Routine(BaseModel):
 
     org  = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='routines')
     team = models.ForeignKey('teams.Team', on_delete=models.CASCADE, related_name='routines')
+
+    # The routine page lives at /routines/?routine=<public_id> — an opaque
+    # UUID, the same reasoning as agents.Agent.public_id: a rename never
+    # breaks a bookmark and the id can't be guessed or enumerated.
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
 
     name        = models.CharField(max_length=200)
     slug        = models.SlugField(max_length=200)

@@ -51,6 +51,6 @@
 
   /* shell */
   --rail-w: 64px; --sidebar-w: 228px; --topbar-h: 58px; --frame-pad: 10px;
-  --pane-w: 380px; --pane-w-agent: 440px; --pane-w-task: 420px; --pane-w-routine: 320px;
+  --pane-w: 380px; --pane-w-agent: 440px; --pane-w-task: 420px; --pane-w-routine: 360px;
   --row-h: 52px; --table-head-h: 34px; --card-head-h: 48px; --nav-row-h: 30px;
 }

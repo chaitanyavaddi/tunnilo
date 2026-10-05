@@ -1,66 +1,113 @@
-<c-vars :folder_rows="[]" :loose="[]" :others="[]" />
+<c-vars :folder_rows="[]" :loose="[]" :others="[]" :selected_agents="[]" align="left" />
 {% comment %}
-The "+ Add agent" popover. Folder-organised, because that is how the person
-picking already sees their own agents in the sidebar — the same shelves, not
-a second scheme invented for this dialog. Folders are per-owner, so "everyone
-else's" agents on the team have no shared shelf to sit on and are listed flat
-under their own heading instead of pretending to one.
+The "+ Add agent" popover. Same shape as the operation editor's tool picker
+(partials/operations/_platform_tools_dropdown.html): search at top, a count,
+rows that toggle on a click anywhere in them, and an Apply button that stays
+disabled until something actually changed — checking a box does not commit
+anything until Apply says so, same as that picker.
 
-Stays open across several picks: `data-open` only clears on Escape or on
-focus actually leaving the popover (the same pattern as every other dropdown
-in this app), not on each checkbox click — a task with three agents would
-otherwise take three separate opens.
+Folder-organised, because that is how the person picking already sees their
+own agents in the sidebar — the same shelves, not a second scheme invented
+for this dialog. Folders are per-owner, so "everyone else's" agents on the
+team have no shared shelf to sit on and are listed flat under their own
+heading instead of pretending to one.
 
-Each checkbox both is the value TaskCreateView reads (`name="agents"`) and
-drives the visible chip list, via the `tunnelSyncAgentChips` call on change —
-one source of truth rather than a hidden list and a visible one that could
-drift apart.
+Each row also prints the agent's own operations (`agent.capability_names`,
+set in AgentService._attach_capabilities) as a muted line under its name —
+"what can this one actually do?" answered right where the pick is made,
+instead of sending the person to the agent's own page to check.
+
+`selected_agents` (optional) seeds which checkboxes start checked — checked
+server-side rather than by a page-load script: this picker can land on a
+freshly-opened step editor, and a script-driven "check the right box" is one
+more thing that can race the page rather than just rendering correct the
+first time.
 {% endcomment %}
-<div class="relative shrink-0" data-open="false"
+<div class="relative shrink-0" data-open="false" data-add-agents
      hx-on:focusout="if (!this.contains(event.relatedTarget)) this.dataset.open = 'false'"
      hx-on:keydown="if (event.key === 'Escape') this.dataset.open = 'false'">
   <button type="button" aria-haspopup="listbox" aria-expanded="false"
           class="flex h-8 items-center gap-1.5 rounded-control border border-dashed border-border bg-surface px-2.5 text-body text-muted hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary"
-          hx-on:click="const w = this.closest('[data-open]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open)">
+          hx-on:click="const w = this.closest('[data-add-agents]'); const open = w.dataset.open !== 'true'; w.dataset.open = open; this.setAttribute('aria-expanded', open); if (open) { window.tunnelClampDropdown(w.querySelector('[role=listbox]')); const q = w.querySelector('[data-agents-search]'); if (q) q.focus(); window.tunnelUpdateAgentsCount(w); }">
     <c-primitives.icon name="plus" size="14" />Add agent
   </button>
   <div role="listbox" aria-label="Add agent"
-       class="absolute left-0 top-full z-50 mt-1 hidden max-h-[280px] w-[240px] overflow-y-auto rounded-control border border-border bg-surface py-1.5 shadow-lg scroll-thin [[data-open=true]>&]:block">
-    {% for name, agents in folder_rows %}
-      <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">{{ name }}</p>
-      {% for agent in agents %}
-        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
-          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
-                 onchange="window.tunnelSyncAgentChips(this.form)"
-                 class="size-3.5 shrink-0 rounded-sm border-border accent-primary">
-          <span class="min-w-0 truncate">{{ agent.name }}</span>
-        </label>
+       class="absolute {% if align == 'right' %}right-0{% else %}left-0{% endif %} top-full z-50 mt-1 hidden w-[280px] overflow-hidden rounded-control border border-border bg-surface shadow-lg [[data-open=true]>&]:block">
+    <div class="flex shrink-0 flex-col gap-1.5 border-b border-border px-2.5 py-2">
+      <div class="flex items-center gap-2">
+        <input type="search" value="" placeholder="Search agents"
+               aria-label="Search agents" data-agents-search autocomplete="off"
+               class="h-8 min-w-0 flex-1 rounded-control border border-border bg-surface px-2.5 font-sans text-body text-ink outline-0 placeholder:text-faint"
+               hx-on:input="window.tunnelFilterAgentsPicker(this.closest('[data-add-agents]'))"
+               hx-on:keydown="if (event.key === 'Enter') event.preventDefault()">
+        <c-primitives.button type="button" size="sm" variant="primary" data-agents-apply disabled=""
+                             hx-on:click="window.tunnelApplyAgentsPicker(this.closest('[data-add-agents]'))">
+          Apply
+        </c-primitives.button>
+      </div>
+      <span class="text-label text-muted" data-agents-count>0 of 0 selected</span>
+    </div>
+    <div class="max-h-[320px] overflow-y-auto scroll-thin" data-agents-list>
+      {% for name, agents in folder_rows %}
+        <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">{{ name }}</p>
+        {% for agent in agents %}
+          <div role="button" tabindex="0" data-agent-row data-search="{{ agent.name|lower }}"
+               class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-1.5 hover:bg-surface-subtle">
+            <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                   data-agent-check tabindex="-1"
+                   {% if agent in selected_agents %}checked{% endif %}
+                   data-was="{% if agent in selected_agents %}1{% else %}0{% endif %}"
+                   class="pointer-events-none mt-[3px] size-3.5 shrink-0 rounded-sm border-border accent-primary">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span class="min-w-0 truncate">{{ agent.name }}</span>
+              <span class="min-w-0 truncate text-label text-faint">
+                {% if agent.capability_names %}{{ agent.capability_names|join:", " }}{% if agent.capability_more %} +{{ agent.capability_more }}{% endif %}{% else %}No operations set up yet{% endif %}
+              </span>
+            </span>
+          </div>
+        {% endfor %}
       {% endfor %}
-    {% endfor %}
-    {% if loose %}
-      {% if folder_rows %}<p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Other agents</p>{% endif %}
-      {% for agent in loose %}
-        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
-          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
-                 onchange="window.tunnelSyncAgentChips(this.form)"
-                 class="size-3.5 shrink-0 rounded-sm border-border accent-primary">
-          <span class="min-w-0 truncate">{{ agent.name }}</span>
-        </label>
-      {% endfor %}
-    {% endif %}
-    {% if others %}
-      <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Everyone else's</p>
-      {% for agent in others %}
-        <label class="flex h-8 w-full cursor-pointer items-center gap-2.5 whitespace-nowrap px-3 text-body text-text hover:bg-surface-subtle">
-          <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
-                 onchange="window.tunnelSyncAgentChips(this.form)"
-                 class="size-3.5 shrink-0 rounded-sm border-border accent-primary">
-          <span class="min-w-0 truncate">{{ agent.name }}</span>
-        </label>
-      {% endfor %}
-    {% endif %}
-    {% if not folder_rows and not loose and not others %}
-      <p class="m-0 px-3 py-2 text-small text-muted">No agents on this team yet.</p>
-    {% endif %}
+      {% if loose %}
+        {% if folder_rows %}<p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Other agents</p>{% endif %}
+        {% for agent in loose %}
+          <div role="button" tabindex="0" data-agent-row data-search="{{ agent.name|lower }}"
+               class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-1.5 hover:bg-surface-subtle">
+            <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                   data-agent-check tabindex="-1"
+                   {% if agent in selected_agents %}checked{% endif %}
+                   data-was="{% if agent in selected_agents %}1{% else %}0{% endif %}"
+                   class="pointer-events-none mt-[3px] size-3.5 shrink-0 rounded-sm border-border accent-primary">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span class="min-w-0 truncate">{{ agent.name }}</span>
+              <span class="min-w-0 truncate text-label text-faint">
+                {% if agent.capability_names %}{{ agent.capability_names|join:", " }}{% if agent.capability_more %} +{{ agent.capability_more }}{% endif %}{% else %}No operations set up yet{% endif %}
+              </span>
+            </span>
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% if others %}
+        <p class="m-0 px-3 pb-1 pt-2 text-label font-medium uppercase tracking-[0.06em] text-faint">Everyone else's</p>
+        {% for agent in others %}
+          <div role="button" tabindex="0" data-agent-row data-search="{{ agent.name|lower }}"
+               class="flex w-full cursor-pointer items-start gap-2.5 px-3 py-1.5 hover:bg-surface-subtle">
+            <input type="checkbox" name="agents" value="{{ agent.pk }}" data-agent-name="{{ agent.name }}"
+                   data-agent-check tabindex="-1"
+                   {% if agent in selected_agents %}checked{% endif %}
+                   data-was="{% if agent in selected_agents %}1{% else %}0{% endif %}"
+                   class="pointer-events-none mt-[3px] size-3.5 shrink-0 rounded-sm border-border accent-primary">
+            <span class="flex min-w-0 flex-col gap-0.5">
+              <span class="min-w-0 truncate">{{ agent.name }}</span>
+              <span class="min-w-0 truncate text-label text-faint">
+                {% if agent.capability_names %}{{ agent.capability_names|join:", " }}{% if agent.capability_more %} +{{ agent.capability_more }}{% endif %}{% else %}No operations set up yet{% endif %}
+              </span>
+            </span>
+          </div>
+        {% endfor %}
+      {% endif %}
+      {% if not folder_rows and not loose and not others %}
+        <p class="m-0 px-3 py-4 text-center text-small text-muted">No agents on this team yet.</p>
+      {% endif %}
+    </div>
   </div>
 </div>

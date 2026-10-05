@@ -6,16 +6,20 @@ list posts its new order via HTMX after a drop.
   <c-features.routines.flow-trigger :routine="routine" />
   <div id="routine-steps"
        class="flex flex-col"
-       data-reorder-url="{% url 'routines:step_reorder' routine.slug %}"
+       data-reorder-url="{% url 'routines:step_reorder' routine.public_id %}"
        hx-on:dragover="window.tunnelRoutineDragOver(event)"
        hx-on:drop="window.tunnelRoutineDrop(event)">
-    {% for step in routine.steps.all %}
-      <div class="flex flex-col" data-step-row data-step-id="{{ step.pk }}">
-        <c-features.routines.flow-connector output="{{ step.previous_output }}" />
-        <c-features.routines.flow-step :step="step" :number="forloop.counter"
-                                      :total="routine.steps.count" />
-      </div>
-    {% endfor %}
+    {% with edit_step_pk=edit_step.pk|default_if_none:0 %}
+      {% for step in routine.steps.all %}
+        {% with is_editing=step.pk|eq:edit_step_pk %}
+          <div class="flex flex-col" data-step-row data-step-id="{{ step.pk }}">
+            <c-features.routines.flow-connector output="{{ step.previous_output }}" />
+            <c-features.routines.flow-step :step="step" :number="forloop.counter"
+                                          :total="routine.steps.count" :is_editing="is_editing" />
+          </div>
+        {% endwith %}
+      {% endfor %}
+    {% endwith %}
   </div>
   <c-features.routines.add-step-menu :routine="routine" />
 </div>

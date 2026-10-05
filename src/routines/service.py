@@ -18,8 +18,8 @@ class RoutineService:
         return qs.filter(team=team) if team is not None else qs
 
     @staticmethod
-    def get(org, slug):
-        return (Routine.objects.filter(org=org, slug=slug)
+    def get(org, public_id):
+        return (Routine.objects.filter(org=org, public_id=public_id)
                 .prefetch_related(
                     'steps__agent', 'steps__step_agents__agent', 'runs')
                 .first())

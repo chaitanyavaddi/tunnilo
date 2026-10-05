@@ -7,6 +7,12 @@
       "skillPath": "skills/ask-docs/SKILL.md",
       "computedHash": "77d0b1fb8a60bdf9ba3cb735a912f8f548c1eb954e02f79a5a6c6aa8e0111259"
     },
+    "better-ui": {
+      "source": "jakubkrehel/skills",
+      "sourceType": "github",
+      "skillPath": "skills/better-ui/SKILL.md",
+      "computedHash": "d05cf568f197e47b15e71e21b19be1897eba2bf187ef7b0a341bc5ffaf3ffd4d"
+    },
     "composio": {
       "source": "ComposioHQ/composio",
       "sourceType": "github",
@@ -24,6 +30,12 @@
       "sourceType": "github",
       "skillPath": "skills/design-task/SKILL.md",
       "computedHash": "900be84197c2e4b622cdd0795196054dc1657a951c20c5131a5e031778cd9aa2"
+    },
+    "emil-design-eng": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "skillPath": "skills/emil-design-eng/SKILL.md",
+      "computedHash": "51f2537e04d15911b41d78e2de24c36a0e26d41beae15e82a954fe5496a5eda9"
     },
     "getting-started": {
       "source": "crewaiinc/skills",

@@ -73,18 +73,27 @@
 
   /* Routine flow step reorder. HTML5 drag on the step card; the drop target
    * is the list of [data-step-row] wrappers. After a drop we POST the new
-   * order and let HTMX swap #routine-flow. */
+   * order and swap #routine-flow in ourselves (a plain fetch, not an HTMX
+   * request — see tunnelRoutineDrop).
+   *
+   * dragstart/dragend are bound once, by delegation, on the list container
+   * (#routine-steps) rather than per-row. A per-row hx-on:dragstart only
+   * gets wired up the first time, because htmx has to *process* a node to
+   * turn hx-on: into a real listener, and that only happens through htmx's
+   * own swap pipeline — never for the raw replaceWith() below. Delegating on
+   * the list itself survives any number of row replacements for free. */
   var _routineDragId = null;
 
-  window.tunnelRoutineDragStart = function (event, stepId) {
-    _routineDragId = String(stepId);
-    event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', _routineDragId);
+  function routineDragStart(event) {
     var row = event.target.closest('[data-step-row]');
-    if (row) row.classList.add('opacity-50');
-  };
+    if (!row) return;
+    _routineDragId = row.getAttribute('data-step-id');
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', _routineDragId || '');
+    row.classList.add('opacity-50');
+  }
 
-  window.tunnelRoutineDragEnd = function (event) {
+  function routineDragEnd() {
     _routineDragId = null;
     document.querySelectorAll('[data-step-row].opacity-50').forEach(function (el) {
       el.classList.remove('opacity-50');
@@ -92,7 +101,7 @@
     document.querySelectorAll('[data-step-row].ring-1').forEach(function (el) {
       el.classList.remove('ring-1', 'ring-accent');
     });
-  };
+  }
 
   window.tunnelRoutineDragOver = function (event) {
     event.preventDefault();
@@ -148,15 +157,9 @@
     list.dataset.bound = '1';
     list.addEventListener('dragover', window.tunnelRoutineDragOver);
     list.addEventListener('drop', window.tunnelRoutineDrop);
+    list.addEventListener('dragstart', routineDragStart);
+    list.addEventListener('dragend', routineDragEnd);
   };
-
-  document.body.addEventListener('htmx:afterSwap', function (event) {
-    if (event.target && (event.target.id === 'routine-flow' || event.target.querySelector?.('#routine-flow'))) {
-      var list = document.getElementById('routine-steps');
-      if (list) list.dataset.bound = '';
-      window.tunnelRoutineBindFlow && window.tunnelRoutineBindFlow();
-    }
-  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
@@ -612,6 +615,34 @@
     row.click();
   });
 
+  /* A dropdown panel is positioned `left-0` or `right-0` against whatever
+   * small inline trigger opens it — a fixed guess that can still overflow
+   * the nearest clipping ancestor (an `overflow-hidden` pane, say) once that
+   * trigger sits somewhere the guess didn't anticipate, e.g. after a chip
+   * row wraps. Called right after a panel opens: measures it against the
+   * nearest clipping ancestor and nudges it back in with an inline `left`,
+   * rather than trusting the CSS guess to always be right. */
+  window.tunnelClampDropdown = function (panel, boundsEl) {
+    if (!panel) return;
+    panel.style.left = '';
+    panel.style.right = '';
+    var bound = boundsEl || panel.closest('aside, [role=dialog], body');
+    if (!bound) return;
+    var rect = panel.getBoundingClientRect();
+    var boundRect = bound.getBoundingClientRect();
+    var margin = 8;
+    var wrapper = panel.offsetParent;
+    if (!wrapper) return;
+    var wrapperRect = wrapper.getBoundingClientRect();
+    if (rect.left < boundRect.left + margin) {
+      panel.style.right = 'auto';
+      panel.style.left = (boundRect.left + margin - wrapperRect.left) + 'px';
+    } else if (rect.right > boundRect.right - margin) {
+      panel.style.left = 'auto';
+      panel.style.right = (wrapperRect.right - (boundRect.right - margin)) + 'px';
+    }
+  };
+
   /* Integrations pane — searchable sensitive-action picker. */
   window.tunnelFilterSensitiveActions = function (root) {
     if (!root) return;
@@ -646,6 +677,72 @@
     if (event.key !== ' ' && event.key !== 'Enter') return;
     var row = event.target.closest('[data-sensitive-row]');
     if (!row || !row.closest('[data-sensitive-add]')) return;
+    event.preventDefault();
+    row.click();
+  });
+
+  /* "Who works on it" agent picker — same search/count/Apply shape as the
+   * operation editor's tool picker above. Checking a box only updates the
+   * count and un-disables Apply; the visible chip row (and therefore what a
+   * glance at the step shows) only changes once Apply is clicked, same as
+   * that picker never touches the server until its own Apply. */
+  window.tunnelFilterAgentsPicker = function (root) {
+    if (!root) return;
+    var q = (root.querySelector('[data-agents-search]') || {}).value || '';
+    q = q.trim().toLowerCase();
+    root.querySelectorAll('[data-agent-row]').forEach(function (row) {
+      var hit = !q || (row.dataset.search || '').indexOf(q) !== -1;
+      row.classList.toggle('hidden', !hit);
+    });
+  };
+
+  window.tunnelUpdateAgentsCount = function (root) {
+    if (!root) return;
+    var boxes = root.querySelectorAll('[data-agent-check]');
+    var total = boxes.length;
+    var selected = 0;
+    var changed = false;
+    boxes.forEach(function (box) {
+      if (box.checked) selected += 1;
+      if (box.checked !== (box.dataset.was === '1')) changed = true;
+    });
+    var label = root.querySelector('[data-agents-count]');
+    if (label) label.textContent = selected + ' of ' + total + ' selected';
+    var apply = root.querySelector('[data-agents-apply]');
+    if (apply) {
+      if (changed) apply.removeAttribute('disabled');
+      else apply.setAttribute('disabled', '');
+    }
+  };
+
+  window.tunnelApplyAgentsPicker = function (root) {
+    if (!root) return;
+    var form = root.closest('form');
+    if (form) window.tunnelSyncAgentChips(form);
+    root.querySelectorAll('[data-agent-check]').forEach(function (box) {
+      box.dataset.was = box.checked ? '1' : '0';
+    });
+    var apply = root.querySelector('[data-agents-apply]');
+    if (apply) apply.setAttribute('disabled', '');
+    root.dataset.open = 'false';
+  };
+
+  document.addEventListener('click', function (event) {
+    var row = event.target.closest('[data-agent-row]');
+    if (!row) return;
+    var root = row.closest('[data-add-agents]');
+    if (!root) return;
+    event.preventDefault();
+    var box = row.querySelector('[data-agent-check]');
+    if (!box) return;
+    box.checked = !box.checked;
+    window.tunnelUpdateAgentsCount(root);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    var row = event.target.closest('[data-agent-row]');
+    if (!row || !row.closest('[data-add-agents]')) return;
     event.preventDefault();
     row.click();
   });

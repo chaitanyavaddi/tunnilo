@@ -3,13 +3,11 @@ In-pane step editor (same fields as the old modal).
 {% endcomment %}
 <div class="flex min-h-0 flex-1 flex-col">
   <div class="flex items-center justify-between gap-2 border-b border-border px-[18px] py-3">
-    <span class="text-body font-medium text-ink">
-      {% if edit_step.is_wait %}Edit wait{% else %}Edit task{% endif %}
-    </span>
-    <c-primitives.icon-button name="x" label="Close editor" size="sm"
-                              href="?routine={{ routine.slug }}&tab=flow" />
+    <span class="text-body font-medium text-ink">Edit step {{ edit_step.order|add:1 }}</span>
+    <c-primitives.icon-button name="x" label="Close editor" size="sm" data-soft-nav
+                              href="?routine={{ routine.public_id }}&tab=flow" />
   </div>
-  <form method="post" action="{% url 'routines:step_update' routine.slug edit_step.pk %}"
+  <form method="post" action="{% url 'routines:step_update' routine.public_id edit_step.pk %}"
         class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[18px] py-3.5 scroll-thin"
         id="edit-step-form"
         data-multi="{% if edit_step.assigned_agents|length > 1 %}many{% else %}one{% endif %}"
@@ -60,34 +58,38 @@ In-pane step editor (same fields as the old modal).
         </div>
       </div>
 
-      <fieldset class="flex flex-col gap-1.5 border-0 p-0">
-        <legend class="mb-1.5 text-small font-medium text-ink">Who works on it</legend>
-        <div class="flex flex-col gap-1.5">
-          <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
-            <span class="flex items-center gap-2">
-              <input type="radio" name="mode" value="auto" class="sr-only"
-                     {% if not edit_step.assigned_agents %}checked{% endif %}
-                     hx-on:change="this.closest('form').dataset.multi = 'one'; this.closest('form').querySelectorAll('[name=agents]').forEach(i => i.checked = false); window.tunnelSyncAgentChips(this.closest('form'))">
-              <span class="text-body font-medium text-ink">Automatic</span>
+      <div class="flex flex-col gap-1.5">
+        <span class="text-small font-medium text-ink">Who works on it</span>
+        {% if agent_total > 1 %}
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div data-agent-chips class="flex flex-wrap items-center gap-1.5">
+              {% for agent in edit_step.assigned_agents %}
+                <span class="flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface-subtle pl-2.5 pr-1.5 text-body text-ink">
+                  <span class="max-w-[140px] truncate">{{ agent.name }}</span>
+                  <button type="button" aria-label="Remove {{ agent.name }}"
+                          class="flex size-4 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-muted hover:text-ink"
+                          onclick='var f=this.closest("form"); var cb=f.querySelector("[name=agents][value=\"{{ agent.pk }}\"]"); if(cb){cb.checked=false; cb.dataset.was="0";} window.tunnelSyncAgentChips(f)'>×</button>
+                </span>
+              {% endfor %}
+            </div>
+            <c-features.tasks.agent-picker :folder_rows="agent_folders" :loose="agent_loose" :others="agent_others"
+                                           :selected_agents="edit_step.assigned_agents" align="right" />
+          </div>
+        {% elif agent_only %}
+          <div class="flex flex-col gap-1 rounded-control border border-border bg-surface-subtle px-3 py-2">
+            <span class="flex items-center gap-2 text-body text-ink">
+              <c-primitives.agent-mark size="18" tone="{% if agent_only.is_live %}live{% else %}draft{% endif %}" />
+              {{ agent_only.name }}
+              <input type="hidden" name="agents" value="{{ agent_only.pk }}">
             </span>
-            <span class="text-small text-muted">The task manager picks the best agent</span>
-          </label>
-          <label class="flex cursor-pointer flex-col gap-0.5 rounded-control border border-border px-3 py-2.5 has-checked:border-accent has-checked:bg-accent-soft">
-            <span class="flex items-center gap-2">
-              <input type="radio" name="mode" value="choose" class="sr-only"
-                     {% if edit_step.assigned_agents %}checked{% endif %}
-                     hx-on:change="window.tunnelSyncAgentChips(this.closest('form'))">
-              <span class="text-body font-medium text-ink">Choose agents</span>
+            <span class="pl-[26px] text-label text-faint">
+              {% if agent_only.capability_names %}{{ agent_only.capability_names|join:", " }}{% if agent_only.capability_more %} +{{ agent_only.capability_more }}{% endif %}{% else %}No operations set up yet{% endif %}
             </span>
-            <span class="text-small text-muted">Pick one or more yourself</span>
-          </label>
-        </div>
-
-        <div class="hidden flex-wrap items-center gap-1.5 [form:has(input[value=choose]:checked)_&]:flex">
-          <div data-agent-chips class="flex flex-wrap items-center gap-1.5"></div>
-          <c-features.tasks.agent-picker :folder_rows="agent_folders" :loose="agent_loose" :others="agent_others" />
-        </div>
-      </fieldset>
+          </div>
+        {% else %}
+          <p class="m-0 text-small text-muted">No agents on this team yet — add one first.</p>
+        {% endif %}
+      </div>
 
       <label class="flex flex-col gap-1.5">
         <span class="flex items-center justify-between">
@@ -110,11 +112,11 @@ In-pane step editor (same fields as the old modal).
   </form>
 
   <div class="flex items-center gap-2 border-t border-border px-[18px] py-3">
-    <form method="post" action="{% url 'routines:step_delete' routine.slug edit_step.pk %}" class="mr-auto">
+    <form method="post" action="{% url 'routines:step_delete' routine.public_id edit_step.pk %}" class="mr-auto">
       {% csrf_token %}
       <c-primitives.button type="submit" variant="ghost" class="text-danger">Delete</c-primitives.button>
     </form>
-    <c-primitives.button href="?routine={{ routine.slug }}&tab=flow">Cancel</c-primitives.button>
+    <c-primitives.button href="?routine={{ routine.public_id }}&tab=flow" data-soft-nav>Cancel</c-primitives.button>
     <c-primitives.button variant="primary" type="submit"
                          hx-on:click="document.getElementById('edit-step-form').requestSubmit()">Save</c-primitives.button>
   </div>

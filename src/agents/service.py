@@ -111,7 +111,35 @@ class AgentService:
 
         others_qs = AgentService.get_agents(org, user=user).exclude(owner=user)
         others = list(others_qs.filter(team=team) if team is not None else others_qs)
+
+        all_agents = [a for _, agents in folder_rows for a in agents] + loose + others
+        AgentService._attach_capabilities(all_agents)
         return folder_rows, loose, others
+
+    @staticmethod
+    def _attach_capabilities(agents, limit=3):
+        """Tags each agent with `.capability_names`/`.capability_more` — its
+        enabled operations, so a picker can answer "what can this one
+        actually do?" without sending the person to the agent's own page.
+
+        One query for the whole list rather than one per agent: a picker can
+        show a few dozen names at once, and N+1 there is the kind of slowdown
+        that only shows up once a team has more than a handful of agents.
+        """
+        from agents.models import Operation
+        ids = [a.pk for a in agents]
+        if not ids:
+            return
+        rows = (Operation.objects.filter(agent_id__in=ids, is_enabled=True)
+                .order_by('agent_id', 'order', 'name')
+                .values('agent_id', 'name'))
+        by_agent = {}
+        for row in rows:
+            by_agent.setdefault(row['agent_id'], []).append(row['name'])
+        for agent in agents:
+            names = by_agent.get(agent.pk, [])
+            agent.capability_names = names[:limit]
+            agent.capability_more = max(0, len(names) - limit)
 
     @staticmethod
     def others(org, user, team=None, query=''):

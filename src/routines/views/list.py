@@ -21,8 +21,8 @@ class RoutineListView(OrgMemberRequiredMixin, View):
     def get(self, request):
         team = TeamService.get_current_team(request.org, request.user)
         routines = RoutineService.visible_to(request.org, team)
-        slug = request.GET.get('routine', '')
-        selected = next((r for r in routines if r.slug == slug), None) or (
+        public_id = request.GET.get('routine', '')
+        selected = next((r for r in routines if str(r.public_id) == public_id), None) or (
             routines[0] if routines else None)
 
         edit_step = editing_step(selected, request.GET.get('edit_step', '')) if selected else None

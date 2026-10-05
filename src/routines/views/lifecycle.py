@@ -10,8 +10,8 @@ from routines.views._helpers import redirect_to_flow, routine_or_404
 
 class RoutinePublishView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id):
+        routine = routine_or_404(request.org, public_id)
         try:
             RoutineService.publish(routine, actor=request.user)
             messages.success(request, f'{routine.name} is live.')
@@ -22,8 +22,8 @@ class RoutinePublishView(OrgMemberRequiredMixin, View):
 
 class RoutinePauseView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id):
+        routine = routine_or_404(request.org, public_id)
         RoutineService.pause(routine, actor=request.user)
         messages.success(request, f'{routine.name} is paused.')
         return redirect_to_flow(routine)
@@ -31,8 +31,8 @@ class RoutinePauseView(OrgMemberRequiredMixin, View):
 
 class RoutineRunNowView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id):
+        routine = routine_or_404(request.org, public_id)
         if not routine.steps.filter(kind='work').exists():
             messages.error(request, 'Add at least one Task step before running.')
             return redirect_to_flow(routine)

@@ -1,19 +1,24 @@
-<c-vars :step="None" :number="1" :total="1" />
+<c-vars :step="None" :number="1" :total="1" :is_editing="False" />
 {% comment %}
-One Task or Wait step. Drag the grip to rearrange; edit opens the step modal.
+One Task or Wait step. Click anywhere on the card to edit it; drag the grip
+to rearrange. The connector above already says what this step hands to the
+next one, so the card itself does not repeat it (DECISIONS: say a thing in
+one place).
+
+`is_editing` rings the card that the right pane currently has open, computed
+by the caller with the `eq` filter — a comparison written at the call site of
+a cotton `:attr` is silently dropped, so it cannot be done here.
 {% endcomment %}
 <div class="flex gap-3.5" id="step-{{ step.pk }}">
-  <span class="mt-3 flex size-[26px] shrink-0 items-center justify-center rounded-full bg-primary text-small font-bold text-white">{{ number }}</span>
-  <div class="flex flex-1 flex-col gap-2 rounded-card border border-border bg-surface px-3.5 py-3"
+  <span class="mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-small font-bold text-white">{{ number }}</span>
+  <div class="group flex flex-1 cursor-pointer flex-col gap-2 rounded-card border px-3.5 py-3 transition-colors
+              {% if is_editing %}border-accent bg-accent-soft{% else %}border-border bg-surface hover:border-accent-soft-border{% endif %}"
        draggable="true"
-       hx-on:dragstart="window.tunnelRoutineDragStart(event, '{{ step.pk }}')"
-       hx-on:dragend="window.tunnelRoutineDragEnd(event)">
+       onclick="if (!event.target.closest('a, button')) { window.tunnelSoftNav('?routine={{ step.routine.public_id }}&tab=flow&edit_step={{ step.pk }}'); }">
     <div class="flex items-center justify-between gap-2.5">
       <span class="flex min-w-0 items-center gap-2">
         <button type="button" aria-label="Drag to reorder"
-                class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded-field text-faint hover:bg-surface-muted hover:text-muted active:cursor-grabbing"
-                hx-on:mousedown="this.closest('[draggable]').draggable = true"
-                style="cursor: grab;">
+                class="flex size-6 shrink-0 cursor-grab items-center justify-center rounded-field text-faint hover:bg-surface-muted hover:text-muted active:cursor-grabbing">
           <c-primitives.icon name="grip-vertical" size="14" />
         </button>
         <c-features.routines.step-kind-badge kind="{{ step.kind }}" />
@@ -30,21 +35,17 @@ One Task or Wait step. Drag the grip to rearrange; edit opens the step modal.
                 {{ agents.0.name }}{% if agents|length > 1 %} +{{ agents|length|add:"-1" }}{% endif %}
               </span>
             {% else %}
-              <c-primitives.pill tone="amber">No agent yet</c-primitives.pill>
+              <a href="?routine={{ step.routine.public_id }}&tab=flow&edit_step={{ step.pk }}" data-soft-nav
+                 class="inline-flex h-[26px] shrink-0 cursor-pointer items-center gap-1 rounded-field border border-dashed border-border px-2 text-small font-medium text-muted no-underline hover:border-accent-soft-border hover:bg-accent-soft hover:text-primary">
+                <c-primitives.icon name="plus" size="12" />Assign agent
+              </a>
             {% endif %}
           {% endwith %}
         {% endif %}
 
-        <c-primitives.icon-button name="pencil" label="Edit step" variant="bordered" size="sm"
-                                  href="?routine={{ step.routine.slug }}&tab=flow&edit_step={{ step.pk }}" />
+        <c-primitives.icon-button name="pencil" label="Edit step" variant="ghost" size="sm" data-soft-nav
+                                  href="?routine={{ step.routine.public_id }}&tab=flow&edit_step={{ step.pk }}" />
       </span>
     </div>
-
-    {% if step.is_work and step.produces %}
-      <span class="flex items-center gap-1.5 text-small text-muted">
-        <c-primitives.icon name="package" size="14" />
-        Hands over <span class="font-medium text-ink">{{ step.produces }}</span>
-      </span>
-    {% endif %}
   </div>
 </div>

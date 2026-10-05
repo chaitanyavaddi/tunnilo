@@ -16,8 +16,8 @@ from routines.views._helpers import (
 
 class RoutineStepAddView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id):
+        routine = routine_or_404(request.org, public_id)
         data = AddStepData.from_post(request.POST)
         if not data.is_valid():
             return redirect_to_flow(routine)
@@ -27,8 +27,8 @@ class RoutineStepAddView(OrgMemberRequiredMixin, View):
 
 class RoutineStepUpdateView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug, step_id):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id, step_id):
+        routine = routine_or_404(request.org, public_id)
         step = _step_or_404(routine, step_id)
         data = StepUpdateData.from_post(request.POST)
         if not data.is_valid_for(step.kind):
@@ -39,8 +39,8 @@ class RoutineStepUpdateView(OrgMemberRequiredMixin, View):
 
 class RoutineStepDeleteView(OrgMemberRequiredMixin, View):
 
-    def post(self, request, slug, step_id):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id, step_id):
+        routine = routine_or_404(request.org, public_id)
         step = _step_or_404(routine, step_id)
         RoutineStepService.delete(step)
         return redirect_to_flow(routine)
@@ -49,12 +49,12 @@ class RoutineStepDeleteView(OrgMemberRequiredMixin, View):
 class RoutineStepReorderView(OrgMemberRequiredMixin, View):
     """HTMX endpoint — swaps the flow column after a drag reorder."""
 
-    def post(self, request, slug):
-        routine = routine_or_404(request.org, slug)
+    def post(self, request, public_id):
+        routine = routine_or_404(request.org, public_id)
         data = ReorderStepData.from_post(request.POST)
         if data is not None:
             RoutineStepService.reorder(routine, data.step_ids)
-        routine = routine_or_404(request.org, slug)
+        routine = routine_or_404(request.org, public_id)
         ctx = {
             'routine': routine,
             'edit_step': None,
