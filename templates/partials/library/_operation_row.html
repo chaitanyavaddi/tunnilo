@@ -1,0 +1,18 @@
+{% comment %}One shared operation. Draggable into this library's folders when the viewer may manage it.{% endcomment %}
+<c-components.table.row
+  draggable="{% if movable and can_shelve %}true{% else %}false{% endif %}"
+  hx-on:dragstart="event.dataTransfer.setData('text/operation-id', '{{ op.pk }}'); event.dataTransfer.effectAllowed = 'move'">
+  <c-components.table.cell-two-line icon="tasks" title="{{ op.name }}"
+    href="{% url 'library_ops:edit' op.public_id %}"
+    subtitle="{{ op.description|default:'No description yet' }}" />
+  <span class="flex min-w-0 items-center gap-1.5 text-small text-muted">
+    {% if op.level == 'team' %}<span class="truncate">{{ op.team.name }}</span>
+    {% elif op.availability == 'all' %}{% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}All teams
+    {% else %}{% if team %}<c-primitives.pill>Org</c-primitives.pill>{% endif %}<span class="truncate">{{ op.teams.all|join:", " }}</span>{% endif %}
+  </span>
+  <span class="truncate text-small text-muted">
+    {% with linked=op.linked.all %}
+      {% if linked %}{% for o in linked %}{{ o.agent.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}No agents yet{% endif %}
+    {% endwith %}
+  </span>
+</c-components.table.row>

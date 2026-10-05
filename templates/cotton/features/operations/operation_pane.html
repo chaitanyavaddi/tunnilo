@@ -47,7 +47,7 @@ of somewhere a person could count on finding it.
                 <span class="truncate text-small text-muted">{{ link.source.get_level_display }} · {{ link.source.type_label }}</span>
               {% endif %}
             </span>
-            <form method="post" action="{{ attach_url }}" class="shrink-0">
+            <form method="post" action="{{ attach_url }}" class="shrink-0" {% if operation.library_operation_id %}hidden{% endif %}>
               {% csrf_token %}
               <input type="hidden" name="source" value="{{ link.source.pk }}">
               <c-primitives.icon-button name="x" variant="ghost" size="sm" label="Remove from this operation" type="submit" />
@@ -59,6 +59,9 @@ of somewhere a person could count on finding it.
         {% endfor %}
       </div>
 
+      {% if operation.library_operation_id %}
+        <p class="m-0 text-small text-muted">This operation's knowledge comes from the library. Change it there.</p>
+      {% else %}
       <c-primitives.button variant="primary" icon="plus"
                            hx-on:click="window.tunnelOpenAddKnowledge('file')">Add knowledge</c-primitives.button>
 
@@ -77,6 +80,7 @@ of somewhere a person could count on finding it.
       {% endif %}
 
       <c-features.knowledge.add-dialog context="op:{{ operation.public_id }}" />
+      {% endif %}
 
     {% elif tab == 'approvals' %}
       <p class="m-0 text-small text-muted">

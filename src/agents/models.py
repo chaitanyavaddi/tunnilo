@@ -211,6 +211,61 @@ class OperationQuerySet(models.QuerySet):
         return self.filter(is_enabled=True)
 
 
+class LibraryOperation(BaseModel):
+    """An operation kept in a library so several agents can share it.
+
+    What is shared is the job itself — its name, when to use it, its
+    instructions and the knowledge it reads. Each agent that uses it holds a
+    linked Operation (`Operation.library_operation`) that is overwritten from
+    here on every save, so a fix made once reaches every agent. Tools are not
+    shared: what a team may call is that team's integrations policy, so each
+    linked operation keeps its own.
+
+    Scoped like a knowledge source: the org's library (all teams or selected
+    ones) or one team's. An agent may only link an operation its team can use.
+    """
+
+    class Level(models.TextChoices):
+        ORG  = 'org',  'Org library'
+        TEAM = 'team', 'Team library'
+
+    class Availability(models.TextChoices):
+        ALL      = 'all',      'All teams'
+        SELECTED = 'selected', 'Selected teams'
+
+    org          = models.ForeignKey('orgs.Organization', on_delete=models.CASCADE, related_name='library_operations')
+    public_id    = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
+    name         = models.CharField(max_length=200)
+    description  = models.CharField(max_length=500, blank=True, default='')
+    markdown_body = models.TextField(blank=True, default='')
+
+    level        = models.CharField(max_length=10, choices=Level.choices, default=Level.TEAM)
+    team         = models.ForeignKey('teams.Team', on_delete=models.CASCADE, null=True, blank=True,
+                                     related_name='library_operations')
+    availability = models.CharField(max_length=10, choices=Availability.choices, default=Availability.ALL)
+    teams        = models.ManyToManyField('teams.Team', blank=True, related_name='available_library_operations')
+    folder       = models.ForeignKey('knowledge.LibraryFolder', on_delete=models.SET_NULL, null=True,
+                                     blank=True, related_name='operations')
+
+    knowledge_sources = models.ManyToManyField('knowledge.KnowledgeSource', blank=True,
+                                               related_name='library_operations')
+    created_by   = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                     related_name='+')
+
+    class Meta:
+        ordering = ['name']
+        constraints = [
+            models.CheckConstraint(
+                name='libop_level_owner',
+                condition=(models.Q(level='org', team__isnull=True)
+                           | models.Q(level='team', team__isnull=False)),
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
 class Operation(BaseModel):
     """One named job an agent can be asked to do.
 
@@ -248,6 +303,13 @@ class Operation(BaseModel):
 
     is_enabled = models.BooleanField(default=True)
     order      = models.PositiveIntegerField(default=0)
+
+    # Set when this operation is a linked copy of a library operation: its
+    # name, description, instructions and knowledge are then kept in step
+    # from there and are not edited here. Detaching clears it and keeps the
+    # content as this agent's own.
+    library_operation = models.ForeignKey(LibraryOperation, on_delete=models.SET_NULL, null=True,
+                                          blank=True, related_name='linked')
 
     # Roughly how long this job takes a person, in minutes. Set by the owner,
     # and the only input to the Home brief's "saved you about X" clause.

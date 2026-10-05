@@ -1,0 +1,10 @@
+<c-vars section="knowledge" library="" />
+{% comment %}The Library's two halves. `library` carries the org/team tab across.{% endcomment %}
+<nav aria-label="Library section" class="flex h-[30px] shrink-0 items-center gap-0.5 rounded-control border border-border bg-surface-subtle p-0.5">
+  <a href="{% url 'knowledge:list' %}{% if library %}?library={{ library }}{% endif %}"
+     aria-current="{% if section == 'knowledge' %}page{% else %}false{% endif %}"
+     class="inline-flex h-[26px] items-center rounded-pill px-2.5 text-small no-underline aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--color-border)] [&:not([aria-current=page])]:text-muted [&:not([aria-current=page])]:hover:text-ink">Knowledge</a>
+  <a href="{% url 'library_ops:list' %}{% if library %}?library={{ library }}{% endif %}"
+     aria-current="{% if section == 'operations' %}page{% else %}false{% endif %}"
+     class="inline-flex h-[26px] items-center rounded-pill px-2.5 text-small no-underline aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--color-border)] [&:not([aria-current=page])]:text-muted [&:not([aria-current=page])]:hover:text-ink">Operations</a>
+</nav>

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from agents import views
+from agents import library_views, views
 
 app_name = 'agents'
 
@@ -20,6 +20,10 @@ urlpatterns = [
          views.OperationAutosaveView.as_view(), name='operation_save'),
     path('ops/<uuid:public_id>/prompt/',
          views.OperationPromptView.as_view(), name='operation_prompt'),
+    path('ops/<uuid:public_id>/promote/',
+         library_views.OperationPromoteView.as_view(), name='operation_promote'),
+    path('ops/<uuid:public_id>/detach/',
+         library_views.OperationDetachView.as_view(), name='operation_detach'),
     path('ops/<uuid:public_id>/knowledge/attach/',
          views.OperationKnowledgeAttachView.as_view(), name='operation_knowledge_attach'),
     path('ops/<uuid:public_id>/tools/attach/',
@@ -33,6 +37,7 @@ urlpatterns = [
     path('<uuid:public_id>/move/',    views.AgentMoveView.as_view(),           name='move'),
     path('<uuid:public_id>/delete/',  views.AgentDeleteView.as_view(),         name='delete'),
 
+    path('<uuid:public_id>/operations/link/',   library_views.AgentLinkLibraryOperationView.as_view(), name='operation_link'),
     path('<uuid:public_id>/operations/new/',    views.OperationCreateView.as_view(), name='operation_create'),
     path('<uuid:public_id>/operations/toggle/', views.OperationToggleView.as_view(), name='operation_toggle'),
     path('<uuid:public_id>/operations/delete/', views.OperationDeleteView.as_view(), name='operation_delete'),

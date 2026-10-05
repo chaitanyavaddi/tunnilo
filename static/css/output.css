@@ -494,6 +494,9 @@
   .mb-3 {
     margin-bottom: calc(var(--spacing) * 3);
   }
+  .mb-4 {
+    margin-bottom: calc(var(--spacing) * 4);
+  }
   .-ml-1\.5 {
     margin-left: calc(var(--spacing) * -1.5);
   }
@@ -953,6 +956,9 @@
   }
   .max-w-\[760px\] {
     max-width: 760px;
+  }
+  .max-w-\[820px\] {
+    max-width: 820px;
   }
   .max-w-\[980px\] {
     max-width: 980px;
@@ -1627,6 +1633,9 @@
   }
   .pt-2\.5 {
     padding-top: calc(var(--spacing) * 2.5);
+  }
+  .pt-3 {
+    padding-top: calc(var(--spacing) * 3);
   }
   .pt-3\.5 {
     padding-top: calc(var(--spacing) * 3.5);
@@ -2545,6 +2554,20 @@
   .aria-selected\:text-ink[aria-selected="true"] {
     color: var(--color-ink);
   }
+  .aria-\[current\=page\]\:bg-surface[aria-current="page"] {
+    background-color: var(--color-surface);
+  }
+  .aria-\[current\=page\]\:font-semibold[aria-current="page"] {
+    --tw-font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-semibold);
+  }
+  .aria-\[current\=page\]\:text-ink[aria-current="page"] {
+    color: var(--color-ink);
+  }
+  .aria-\[current\=page\]\:shadow-\[0_0_0_1px_var\(--color-border\)\][aria-current="page"] {
+    --tw-shadow: 0 0 0 1px var(--tw-shadow-color, var(--color-border));
+    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+  }
   .aria-\[current\=true\]\:bg-surface[aria-current="true"] {
     background-color: var(--color-surface);
   }
@@ -2620,6 +2643,14 @@
   }
   @media (hover: hover) {
     .\[\&\:not\(\[aria-checked\=true\]\)\]\:hover\:text-ink:not([aria-checked=true]):hover {
+      color: var(--color-ink);
+    }
+  }
+  .\[\&\:not\(\[aria-current\=page\]\)\]\:text-muted:not([aria-current=page]) {
+    color: var(--color-muted);
+  }
+  @media (hover: hover) {
+    .\[\&\:not\(\[aria-current\=page\]\)\]\:hover\:text-ink:not([aria-current=page]):hover {
       color: var(--color-ink);
     }
   }

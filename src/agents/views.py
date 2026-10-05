@@ -23,6 +23,7 @@ from utils.view_helper import safe_path
 from agents.service import AgentService
 from core.mixins import OrgMemberRequiredMixin, crumbs
 from engine.commands import available_models
+from agents.library import LibraryOps
 from knowledge.access import LibraryAccess
 from teams.service import TeamService
 from tools.models import Approval, Tool
@@ -90,6 +91,9 @@ class AgentDetailView(AgentPermissionRequiredMixin, View):
             'stats': AgentService.stats(agent),
             'operations': operations,
             'operation_count': len(operations),
+            # Shared operations this agent's team may link and has not yet.
+            'library_ops': list(LibraryOps.available_to_agent(agent).exclude(
+                linked__agent=agent)),
             'models': available_models(),
             'model_label': _model_label(agent.llm_model),
             'model_options': [{'value': m, 'label': _model_label(m)} for m in available_models()],
@@ -278,7 +282,19 @@ class OperationEditorView(OperationPermissionRequiredMixin, View):
             ),
             'references': OperationPicker.resources(operation),
             'tab': request.GET.get('tab', 'tools'),
+            'library_op': operation.library_operation,
+            'promote_destinations': _promote_destinations(request.user, agent),
         })
+
+
+def _promote_destinations(user, agent):
+    """Libraries this operation could move to — ones the agent's team can use."""
+    options = []
+    if LibraryOps.can_add(user, agent.org, agent.team):
+        options.append({'value': str(agent.team_id), 'label': f'{agent.team.name} library'})
+    if LibraryOps.can_add(user, agent.org, None):
+        options.append({'value': 'org', 'label': 'Org library (all teams)'})
+    return options
 
 
 class OperationAutosaveView(OperationPermissionRequiredMixin, View):

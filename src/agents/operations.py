@@ -199,6 +199,11 @@ class OperationService:
         from core.html_text import HtmlToMarkdown
         from core.markdown import render_markdown
 
+        if operation.library_operation_id:
+            # A linked copy follows its library operation; edits happen there
+            # (agents.library), or after detaching.
+            return operation
+
         fields = ['updated_at']
         if name is not None and name.strip() and name.strip() != operation.name:
             operation.name = name.strip()[:200]
@@ -263,6 +268,8 @@ class OperationService:
         the form said, not whatever exists."""
         if kind not in LINKS or not str(pk).isdigit():
             return None
+        if kind == KNOWLEDGE and operation.library_operation_id:
+            return None  # a linked copy's knowledge is the library operation's
         join, field, model = LINKS[kind]
         row = model.objects.filter(pk=int(pk), org=operation.org).first()
         if row is None:

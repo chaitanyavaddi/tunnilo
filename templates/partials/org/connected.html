@@ -4,7 +4,7 @@ per app. Selecting a row opens the detail pane.
 {% endcomment %}
 
 {% if chips %}
-  <div class="flex flex-wrap gap-1.5">
+  <div class="flex shrink-0 flex-wrap gap-1.5">
     <a href="{{ integrations_url }}?tab=enabled"
        hx-get="{{ integrations_url }}?tab=enabled&partial=board"
        hx-target="#integrations-swap" hx-swap="innerHTML"
@@ -26,7 +26,7 @@ per app. Selecting a row opens the detail pane.
   </div>
 {% endif %}
 
-<section class="overflow-hidden rounded-card border border-border">
+<section class="shrink-0 overflow-hidden rounded-card border border-border">
   {# grid-cols must match a class already in output.css (or rebuild CSS). #}
   <div class="grid h-[34px] grid-cols-[minmax(0,1.4fr)_132px_minmax(0,1fr)_100px] items-center gap-3.5 bg-surface-subtle px-4 text-label text-muted">
     <span>APP</span><span>TOOLS</span><span>AVAILABLE TO</span><span>STATUS</span>

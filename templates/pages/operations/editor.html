@@ -62,11 +62,44 @@
         {% endcomment %}
         {% url 'agents:operation_save' operation.public_id as save_url %}
         <div class="flex min-w-0 flex-1 flex-col">
-          <c-features.operations.editor-header :operation="operation" :agent="agent"
-                                               save_url="{{ save_url }}" />
-          <c-features.operations.instructions-editor :operation="operation"
-                                                     :references="references"
-                                                     save_url="{{ save_url }}" />
+          {% if library_op %}
+            {% comment %}A linked copy: read-only here, edited in the library.{% endcomment %}
+            <div class="mx-6 mt-4 flex items-center gap-3 rounded-card bg-accent-soft px-4 py-3">
+              <c-primitives.icon name="library" size="16" class="shrink-0 text-primary" />
+              <span class="min-w-0 flex-1 text-small text-ink">
+                Linked to <strong>{{ library_op.name }}</strong> in the library. Its title, instructions and
+                knowledge are edited there and reach every agent that uses it. Tools are this agent's own.
+              </span>
+              <c-primitives.button size="sm" href="{% url 'library_ops:edit' library_op.public_id %}">Open in library</c-primitives.button>
+              <form method="post" action="{% url 'agents:operation_detach' operation.public_id %}">
+                {% csrf_token %}
+                <c-primitives.button size="sm" type="submit">Detach</c-primitives.button>
+              </form>
+            </div>
+            <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-6 py-4 scroll-thin">
+              <h1 class="m-0 text-title font-semibold text-ink">{{ operation.name }}</h1>
+              {% if operation.description %}<p class="m-0 text-small text-muted">{{ operation.description }}</p>{% endif %}
+              <div class="prose-instructions text-body text-ink">{{ operation.skill.body_html|safe }}</div>
+            </div>
+          {% else %}
+            <c-features.operations.editor-header :operation="operation" :agent="agent"
+                                                 save_url="{{ save_url }}" />
+            <c-features.operations.instructions-editor :operation="operation"
+                                                       :references="references"
+                                                       save_url="{{ save_url }}" />
+            {% if promote_destinations %}
+              <form method="post" action="{% url 'agents:operation_promote' operation.public_id %}"
+                    class="mx-6 mb-4 flex items-center gap-2 text-small text-muted">
+                {% csrf_token %}
+                <span>Share it with other agents:</span>
+                <select name="destination" aria-label="Library"
+                        class="h-7 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-1.5 text-small text-ink outline-0">
+                  {% for option in promote_destinations %}<option value="{{ option.value }}">{{ option.label }}</option>{% endfor %}
+                </select>
+                <c-primitives.button size="sm" type="submit">Move to library</c-primitives.button>
+              </form>
+            {% endif %}
+          {% endif %}
         </div>
 
         <c-features.operations.operation-pane :operation="operation" :tools="tools"

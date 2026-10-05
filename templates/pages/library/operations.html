@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Library · Operations{% endblock %}
+
+{% comment %}
+Shared operations, in the same org/team libraries and folders as knowledge.
+An agent uses one by linking it (New operation → From the library on the
+agent page); a linked copy follows every save made here.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.app-page active="library" title="Library">
+  <c-slot name="actions">
+    <c-features.knowledge.library-nav section="operations" library="{{ active }}" />
+    <c-components.common.segmented label="Library" name="library" value="{{ active }}" :options="tabs" />
+    {% if destinations %}
+      <c-primitives.button variant="primary" icon="plus"
+                           hx-on:click="document.getElementById('new-library-op').showModal()">New operation</c-primitives.button>
+    {% endif %}
+  </c-slot>
+
+  <c-components.common.messages />
+
+  <c-components.common.card title="{% if team %}{{ team.name }} operations{% else %}Org operations{% endif %}" count="{{ count }}" :fills="True">
+    <c-slot name="actions">
+      {% if can_shelve %}
+        <form method="post" action="{% url 'library_ops:folder_create' %}" class="flex items-center gap-1.5">
+          {% csrf_token %}
+          <input type="hidden" name="library" value="{{ active }}">
+          <input type="text" name="name" required placeholder="New folder" aria-label="New folder name"
+                 class="h-[30px] w-32 rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+          <c-primitives.icon-button name="plus" size="sm" label="Create folder" type="submit" />
+        </form>
+      {% endif %}
+    </c-slot>
+    {% url 'library_ops:move' as move_url %}
+    <c-components.table.table cols="minmax(0, 1fr) 160px 200px">
+      <c-components.table.head :columns="[{'label':'Operation'},{'label':'Available to'},{'label':'Used by'}]" />
+
+      {% for group in groups %}
+        <details open class="group/folder border-t border-border">
+          <summary class="flex h-10 cursor-pointer list-none items-center gap-2 pl-4 pr-3 text-body text-ink hover:bg-surface-subtle [&.drop-over]:bg-accent-soft"
+                   hx-on:dragover="event.preventDefault(); this.classList.add('drop-over')"
+                   hx-on:dragleave="this.classList.remove('drop-over')"
+                   hx-on:drop="event.preventDefault(); this.classList.remove('drop-over'); window.tunnelDragMove('{{ move_url }}', 'operation=' + event.dataTransfer.getData('text/operation-id') + '&folder={{ group.folder.pk }}')">
+            <c-primitives.icon name="chevron-right" size="13" class="text-muted transition-transform group-open/folder:rotate-90" />
+            <c-primitives.icon name="folder" size="15" class="text-muted" />
+            <span class="min-w-0 flex-1 truncate font-medium">{{ group.folder.name }}</span>
+            <span class="text-label text-muted">{{ group.ops|length }}</span>
+            {% if can_shelve %}
+              <c-components.common.menu label="Folder actions">
+                <form method="post" action="{% url 'knowledge:folder_rename' group.folder.pk %}" class="flex items-center gap-1.5 px-2 py-1.5">
+                  {% csrf_token %}
+                  <input type="hidden" name="back" value="operations">
+                  <input type="text" name="name" value="{{ group.folder.name }}" aria-label="Folder name"
+                         class="h-7 min-w-0 flex-1 rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+                  <c-primitives.button size="sm" type="submit">Rename</c-primitives.button>
+                </form>
+                <form method="post" action="{% url 'knowledge:folder_delete' group.folder.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="back" value="operations">
+                  <c-components.common.menu-item icon="trash" tone="danger" type="submit">Delete folder</c-components.common.menu-item>
+                </form>
+              </c-components.common.menu>
+            {% endif %}
+          </summary>
+          <div class="pl-5">
+            {% for op in group.ops %}
+              {% include "partials/library/_operation_row.html" with movable=True %}
+            {% empty %}
+              <p class="m-0 border-t border-border py-3 pl-4 text-small text-muted">Drop operations here.</p>
+            {% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+
+      <div class="flex flex-col [&.drop-over]:bg-accent-soft"
+           hx-on:dragover="event.preventDefault(); this.classList.add('drop-over')"
+           hx-on:dragleave="if (!this.contains(event.relatedTarget)) this.classList.remove('drop-over')"
+           hx-on:drop="event.preventDefault(); this.classList.remove('drop-over'); window.tunnelDragMove('{{ move_url }}', 'operation=' + event.dataTransfer.getData('text/operation-id') + '&folder=')">
+        {% for op in unfiled %}
+          {% include "partials/library/_operation_row.html" with movable=True %}
+        {% endfor %}
+      </div>
+
+      {% if shared %}
+        <div class="flex h-9 items-center border-t border-border bg-surface-subtle pl-4 text-label font-medium uppercase tracking-wide text-muted">
+          From the org library
+        </div>
+        {% for op in shared %}
+          {% include "partials/library/_operation_row.html" with movable=False %}
+        {% endfor %}
+      {% endif %}
+
+      {% if not count and not groups %}
+        <c-components.common.empty-state title="No shared operations yet" icon="library"
+          note="Create one here, or open an agent's operation and choose Move to library. Every agent that links it follows your edits." />
+      {% endif %}
+    </c-components.table.table>
+  </c-components.common.card>
+
+  {% if destinations %}
+    <c-components.common.modal id="new-library-op" title="New shared operation" width="460">
+      <form method="post" action="{% url 'library_ops:create' %}" class="flex flex-col gap-3" data-scope-fields>
+        {% csrf_token %}
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Title</span>
+          <c-primitives.input name="name" placeholder="e.g. Explain a charge" soft="" />
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-small font-medium text-ink">Library</span>
+          <select name="destination"
+                  class="h-[30px] w-full cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2.5 text-body text-ink outline-0">
+            {% for option in destinations %}
+              <option value="{{ option.value }}" {% if option.value == active %}selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <div class="flex justify-end">
+          <c-primitives.button variant="primary" type="submit">Create</c-primitives.button>
+        </div>
+      </form>
+    </c-components.common.modal>
+  {% endif %}
+</c-layouts.app-page>
+{% endblock %}

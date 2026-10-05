@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ op.name }}{% endblock %}
+
+{% comment %}
+A shared operation. Saving overwrites every linked agent's copy — name,
+when-to-use, instructions and knowledge — and marks live agents as needing
+republish, so a shared change never goes live silently. Tools are chosen on
+each agent's own operation, because they follow that team's integrations.
+{% endcomment %}
+
+{% block body %}
+<c-layouts.app-page active="library" title="{{ op.name }}">
+  <div class="flex max-w-[820px] flex-col gap-4">
+    <c-components.common.messages />
+
+    <form method="post" class="flex flex-col gap-4">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="details">
+      <c-components.common.card title="Operation">
+        <div class="flex flex-col gap-3 px-4 pb-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">Title</span>
+            <c-primitives.input name="name" value="{{ op.name }}" label="Title" soft="" />
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">When to use it</span>
+            <c-primitives.input name="description" value="{{ op.description }}" label="When to use it"
+                                placeholder="One line: when should an agent use this?" soft="" />
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-small font-medium text-ink">Instructions</span>
+            <textarea name="markdown" rows="16" {% if not can_manage %}readonly{% endif %}
+                      class="w-full rounded-field border border-surface-muted bg-surface-subtle px-2.5 py-2 font-mono text-small text-ink outline-0">{{ op.markdown_body }}</textarea>
+            <span class="text-small text-muted">Markdown. Tools are added on each agent's own copy, since they follow that team's integrations.</span>
+          </label>
+          {% if can_manage %}
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-small text-muted">Saving updates {{ linked|length }} linked agent{{ linked|length|pluralize }}.</span>
+              <c-primitives.button variant="primary" type="submit">Save</c-primitives.button>
+            </div>
+          {% endif %}
+        </div>
+      </c-components.common.card>
+    </form>
+
+    <c-components.common.card title="Knowledge" count="{{ attached|length }}">
+      <div class="flex flex-col gap-2 px-4 pb-4">
+        {% for source in attached %}
+          <div class="flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 shadow-border">
+            <span class="min-w-0 flex-1 truncate text-small text-ink">{{ source.name }}
+              <span class="text-muted">· {{ source.get_level_display }}</span></span>
+            {% if can_manage %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="knowledge_remove">
+                <input type="hidden" name="source" value="{{ source.pk }}">
+                <c-primitives.icon-button name="x" variant="ghost" size="sm" label="Remove {{ source.name }}" type="submit" />
+              </form>
+            {% endif %}
+          </div>
+        {% empty %}
+          <span class="text-small text-muted">No knowledge attached.</span>
+        {% endfor %}
+        {% if can_manage and offer %}
+          <form method="post" class="flex items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="knowledge_add">
+            <select name="source" required aria-label="Add knowledge"
+                    class="h-[30px] min-w-0 flex-1 cursor-pointer rounded-field border border-surface-muted bg-surface-subtle px-2 text-small text-ink outline-0">
+              <option value="">Add knowledge every team using this can read…</option>
+              {% for source in offer %}<option value="{{ source.pk }}">{{ source.name }} — {{ source.get_level_display }}</option>{% endfor %}
+            </select>
+            <c-primitives.button type="submit">Add</c-primitives.button>
+          </form>
+        {% endif %}
+      </div>
+    </c-components.common.card>
+
+    {% if can_manage %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="scope">
+        <c-components.common.card title="Who can use it">
+          <div class="flex flex-col gap-3 px-4 pb-4">
+            {% include "partials/library/_scope_fields.html" %}
+            <div class="flex justify-end"><c-primitives.button type="submit">Update access</c-primitives.button></div>
+          </div>
+        </c-components.common.card>
+      </form>
+    {% endif %}
+
+    <c-components.common.card title="Linked agents" count="{{ linked|length }}">
+      <div class="flex flex-col gap-1 px-4 pb-4">
+        {% for operation in linked %}
+          <a href="{% url 'agents:operation' operation.public_id %}" class="text-small text-primary">{{ operation.agent.name }}</a>
+        {% empty %}
+          <span class="text-small text-muted">No agent uses this yet. Open an agent, choose Add operation, then pick it from the library.</span>
+        {% endfor %}
+      </div>
+    </c-components.common.card>
+
+    <div class="flex justify-between gap-2">
+      {% if can_manage %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="delete">
+          <c-primitives.button type="submit">Delete</c-primitives.button>
+        </form>
+      {% else %}<span></span>{% endif %}
+      <c-primitives.button href="{% url 'library_ops:list' %}">Back to operations</c-primitives.button>
+    </div>
+  </div>
+</c-layouts.app-page>
+{% endblock %}

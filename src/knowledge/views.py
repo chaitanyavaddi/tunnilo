@@ -210,7 +210,9 @@ def _library_team(request, value):
 
 
 def _back_to_library(request, team):
-    return redirect(f"{reverse('knowledge:list')}?library={team.pk if team else ORG}")
+    """Folders serve both halves of the Library; go back to the one used."""
+    page = 'library_ops:list' if request.POST.get('back') == 'operations' else 'knowledge:list'
+    return redirect(f"{reverse(page)}?library={team.pk if team else ORG}")
 
 
 class FolderCreateView(OrgMemberRequiredMixin, View):

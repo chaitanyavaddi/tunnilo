@@ -26,6 +26,9 @@ urlpatterns = [
     path("teams/", include("teams.urls")),
     path("settings/", include("settings_ui.urls")),
     path("account/", include("users.urls")),
+    # Before library/: the Operations half of the Library lives in the agents
+    # app, which owns operations, and must not be read as a knowledge slug.
+    path("library/operations/", include("agents.library_urls")),
     path("library/", include("knowledge.urls")),
     path("agents/", include("agents.urls")),
     path("channels/", include("channels.urls")),

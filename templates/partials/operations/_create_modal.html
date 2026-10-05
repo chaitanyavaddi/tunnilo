@@ -17,6 +17,25 @@ after, the same shape as New agent / New team.
     </label>
   </form>
 
+  {% if library_ops %}
+    <div class="flex flex-col gap-1.5 border-t border-border pt-3">
+      <span class="text-small font-medium text-ink">Or use one from the library</span>
+      <span class="text-small text-muted">A linked copy follows the library: fix it once there and every agent using it gets the fix.</span>
+      {% for op in library_ops %}
+        <form method="post" action="{% url 'agents:operation_link' agent.public_id %}"
+              class="flex items-center gap-2 rounded-control bg-surface px-2.5 py-1.5 shadow-border">
+          {% csrf_token %}
+          <input type="hidden" name="operation" value="{{ op.public_id }}">
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-small font-medium text-ink">{{ op.name }}</span>
+            {% if op.description %}<span class="truncate text-label text-muted">{{ op.description }}</span>{% endif %}
+          </span>
+          <c-primitives.button size="sm" type="submit">Use</c-primitives.button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   <c-slot name="footer">
     <span class="flex-1"></span>
     <c-primitives.button hx-on:click="document.getElementById('new-operation').close()">Cancel</c-primitives.button>

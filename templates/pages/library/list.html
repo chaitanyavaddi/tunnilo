@@ -16,6 +16,7 @@ something is busy, so the polling stops on its own once everything is read.
 {% block body %}
 <c-layouts.app-page active="library" title="Library">
   <c-slot name="actions">
+    <c-features.knowledge.library-nav section="knowledge" library="{{ active }}" />
     <c-components.common.segmented label="Library" name="library" value="{{ active }}" :options="tabs" />
     {% if can_add %}
       <c-primitives.button variant="primary" icon="plus"
