@@ -140,8 +140,9 @@ def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None,
     in personal mode, where the agent acts with that person's own account and
     has nothing to act with if they have never connected.
 
-    Not mapped yet, on purpose:
-      * Knowledge — needs an embedder and a vector store configured first.
+    Knowledge is not put in the prompt. An agent with documents attached gets
+    three tools to list, read and search them (knowledge.tools), so a library
+    costs context only when a question needs it.
 
     `allow_delegation` defaults to the agent's own setting; the conversation
     strategy overrides it to False, since a single-agent chat has nobody to
@@ -190,6 +191,8 @@ def build_agent(agent, streaming=False, allow_delegation=None, extra_tools=None,
 
     from engine.crewai_tools import build_tools
     tools = build_tools(OperationService.tools_for(agent), agent=agent, user=user)
+    from knowledge.tools import tools_for as knowledge_tools
+    tools += knowledge_tools(agent)
     tools += list(extra_tools or [])
     if tools:
         kwargs['tools'] = tools

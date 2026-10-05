@@ -44,8 +44,8 @@ class LibraryFixture(TestCase):
 
     def file(self, slug, **scope):
         teams = scope.pop('teams', ())
-        source = KnowledgeSource.objects.create(
-            org=self.org, name=slug, slug=slug, content='x', **scope)
+        scope.setdefault('content', 'x')
+        source = KnowledgeSource.objects.create(org=self.org, name=slug, slug=slug, **scope)
         source.teams.set(teams)
         return source
 
@@ -358,3 +358,73 @@ class OperationKnowledgeTab(LibraryFixture):
                                    headers={'host': 'acme.lvh.me:8000'})
         self.assertContains(response, 'Upload and attach')
         self.assertContains(response, 'handbook')
+
+
+class KnowledgeTools(LibraryFixture):
+    """What an agent can read through its tools, and nothing more."""
+
+    def setUp(self):
+        super().setUp()
+        self.operation = OperationService.create(self.seller, self.admin)
+        self.operation.is_enabled = True
+        self.operation.save(update_fields=['is_enabled'])
+
+    def attach(self, source):
+        OperationService.toggle(self.operation, KNOWLEDGE, source.pk)
+        return source
+
+    def tool(self, cls):
+        return cls(agent_id=self.seller.pk)
+
+    def test_no_documents_means_no_tools(self):
+        from knowledge.tools import tools_for
+        self.assertEqual(tools_for(self.seller), [])
+
+    def test_list_read_and_search_cover_attached_documents(self):
+        from knowledge.tools import ListKnowledgeTool, ReadKnowledgeTool, SearchKnowledgeTool, tools_for
+        self.attach(self.file('refunds', content='Customers may return items within 30 days for a refund.'))
+        self.attach(self.file('shipping', content='Orders ship from Lyon within two working days.'))
+
+        self.assertEqual(len(tools_for(self.seller)), 3)
+        listed = self.tool(ListKnowledgeTool)._run()
+        self.assertIn('id: refunds', listed)
+        self.assertIn('within 30 days', self.tool(ReadKnowledgeTool)._run(id='refunds'))
+        found = self.tool(SearchKnowledgeTool)._run(question='how long do customers have to return items?')
+        self.assertTrue(found.startswith('[refunds (id: refunds)]'))
+
+    def test_a_document_taken_away_disappears_from_every_tool(self):
+        from knowledge.tools import ReadKnowledgeTool, SearchKnowledgeTool
+        source = self.attach(self.file('refunds', content='Return within 30 days.'))
+        KnowledgeSource.objects.filter(pk=source.pk).update(
+            availability=Availability.SELECTED)  # sales not selected
+        self.assertIn('No document', self.tool(ReadKnowledgeTool)._run(id='refunds'))
+        self.assertIn('no documents', self.tool(SearchKnowledgeTool)._run(question='return'))
+
+    def test_an_unattached_document_cannot_be_read_by_id(self):
+        from knowledge.tools import ReadKnowledgeTool
+        self.attach(self.file('refunds', content='x'))
+        self.file('secret-plans', content='launch date')
+        self.assertIn('No document', self.tool(ReadKnowledgeTool)._run(id='secret-plans'))
+
+    def test_long_documents_are_read_in_parts(self):
+        from knowledge.tools import PART_CHARS, ReadKnowledgeTool
+        self.attach(self.file('manual', content='a' * (PART_CHARS + 10)))
+        second = self.tool(ReadKnowledgeTool)._run(id='manual', part=2)
+        self.assertIn('part 2 of 2', second)
+        self.assertTrue(second.endswith('a' * 10))
+
+
+class LocalSearch(TestCase):
+
+    def test_chunks_cover_the_whole_text_and_overlap(self):
+        from knowledge.index import CHUNK_CHARS, chunks
+        text = ' '.join(f'word{i}.' for i in range(2000))
+        pieces = list(chunks(text))
+        self.assertGreater(len(pieces), 1)
+        self.assertTrue(all(len(p) <= CHUNK_CHARS for p in pieces))
+        self.assertIn('word1999.', pieces[-1])
+
+    def test_a_question_of_only_stopwords_finds_nothing(self):
+        from knowledge.index import LocalIndex
+        source = KnowledgeSource(slug='a', name='A', content='the and of')
+        self.assertEqual(LocalIndex().search([source], 'what is the'), [])
