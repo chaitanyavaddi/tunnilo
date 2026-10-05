@@ -7,6 +7,7 @@ from django_q.tasks import schedule
 
 from core.conversation import Origin
 from routines.models import Routine, RoutineRun, RoutineStep
+from tasks.artifacts import ArtifactStore
 from tasks.models import TunnelTask
 from tasks.service import TunnelTaskService
 
@@ -150,8 +151,9 @@ class RoutineRunner:
         if artifact is not None:
             if artifact.summary:
                 parts.append(artifact.summary[:SUMMARY_LIMIT])
-            if artifact.url:
-                parts.append(f'Full outcome: {artifact.url}')
+            link = ArtifactStore.link(artifact)
+            if link:
+                parts.append(f'Full outcome: {link}')
             return '\n'.join(parts)
 
         text = (prior_task.brief or prior_task.raw_text or '').strip()

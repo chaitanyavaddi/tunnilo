@@ -35,6 +35,7 @@ dependencies = [
     "whitenoise>=6.12.0",
     "composio>=0.24.0",
     "composio-crewai>=0.24.0",
+    "boto3>=1.43.108",
 ]
 
 [tool.uv]

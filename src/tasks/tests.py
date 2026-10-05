@@ -232,3 +232,36 @@ class Approvals(TaskFixture):
         self.assertEqual(response.status_code, 404)
         self.approval.refresh_from_db()
         self.assertTrue(self.approval.is_pending)
+
+
+class ArtifactStorage(TaskFixture):
+    """Where an artifact's bytes go, and how the next step reaches them."""
+
+    def test_with_r2_configured_the_file_is_private_and_linked_by_signature(self):
+        from unittest import mock
+        from tasks.artifacts import ArtifactStore
+
+        task = self.open_ticket()
+        with mock.patch('tasks.artifacts.r2') as r2:
+            r2.configured.return_value = True
+            r2.presigned_url.return_value = 'https://signed.example/x?sig=1'
+            artifact = ArtifactStore.put_task_outcome(task, 'findings')
+
+            r2.put.assert_called_once()
+            self.assertEqual(artifact.url, '')
+            self.assertEqual(ArtifactStore.link(artifact), 'https://signed.example/x?sig=1')
+
+            ArtifactStore.delete(artifact)
+            r2.delete.assert_called_once_with(artifact.storage_key)
+
+    def test_without_r2_the_file_goes_to_bunny_and_keeps_its_cdn_url(self):
+        from unittest import mock
+        from tasks.artifacts import ArtifactStore
+
+        task = self.open_ticket()
+        with mock.patch('tasks.artifacts.r2') as r2, \
+                mock.patch.object(ArtifactStore, '_upload', return_value='https://cdn.example/a.md'):
+            r2.configured.return_value = False
+            artifact = ArtifactStore.put_task_outcome(task, 'findings')
+
+        self.assertEqual(ArtifactStore.link(artifact), 'https://cdn.example/a.md')

@@ -370,6 +370,17 @@ BUNNY_STORAGE_ZONE     = env("BUNNY_STORAGE_ZONE")
 BUNNY_ACCESS_KEY       = env("BUNNY_ACCESS_KEY")
 BUNNY_CDN_BASE         = env("BUNNY_CDN_BASE")
 
+# ── Cloudflare R2 (private files) ─────────────────────────────────
+# Plain environ reads rather than env(): a deployment without the keys still
+# boots and falls back to Bunny, and the docker build needs no placeholders.
+R2_ACCOUNT_ID        = os.environ.get("CLOUDFLARE_R2_ACCOUNT_ID", "").strip()
+R2_ACCESS_KEY_ID     = os.environ.get("CLOUDFLARE_R2_ACCESS_KEY_ID", "").strip()
+R2_SECRET_ACCESS_KEY = os.environ.get("CLOUDFLARE_R2_SECRET_ACCESS_KEY", "").strip()
+R2_BUCKET            = os.environ.get("CLOUDFLARE_R2_BUCKET", "").strip()
+# "eu" or "fedramp" when the bucket was created in that jurisdiction — its
+# endpoint differs, and the default one answers AccessDenied, not "wrong place".
+R2_JURISDICTION      = os.environ.get("CLOUDFLARE_R2_JURISDICTION", "").strip().lower()
+
 # ── Brand colours ────────────────────────────────────────────────────
 # The seven themeable tokens, defaulting to the plum palette in
 # static/css/tokens.css. These are the ONLY colours an organization will ever

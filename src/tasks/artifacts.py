@@ -1,4 +1,9 @@
-"""Files produced by (or attached to) a TunnelTask, stored on Bunny."""
+"""Files produced by (or attached to) a TunnelTask.
+
+New files go to private R2 when it is configured, and to Bunny otherwise. Which
+one holds a given row is read off `url`: Bunny rows carry their CDN address, R2
+rows carry none — they are only ever reached through `ArtifactStore.link`.
+"""
 from __future__ import annotations
 
 import ssl
@@ -8,6 +13,7 @@ import urllib.request
 from django.conf import settings
 from django.db import models
 
+from core import r2
 from core.bunny import delete_file, slugify_filename
 from core.models import BaseModel
 
@@ -15,7 +21,7 @@ SUMMARY_LIMIT = 2000
 
 
 class TaskArtifact(BaseModel):
-    """A pointer to a Bunny object — the blob itself never lives on the box."""
+    """A pointer to a stored object — the blob itself never lives on the box."""
 
     class Kind(models.TextChoices):
         OUTCOME    = 'outcome',    'Outcome'
@@ -38,7 +44,7 @@ class TaskArtifact(BaseModel):
 
     kind          = models.CharField(max_length=20, choices=Kind.choices, default=Kind.OUTCOME)
     storage_key   = models.CharField(max_length=500)
-    url           = models.URLField(max_length=500)
+    url           = models.URLField(max_length=500, blank=True, default='')
     summary       = models.TextField(blank=True, default='')
     content_type  = models.CharField(max_length=100, blank=True, default='')
     size          = models.PositiveIntegerField(default=0)
@@ -80,7 +86,11 @@ class ArtifactStore:
     ) -> TaskArtifact:
         data = body.encode('utf-8') if isinstance(body, str) else body
         key = cls._path(org, kind=kind, task=task, team=team, person=person, filename=filename)
-        url = cls._upload(key, data, content_type)
+        if r2.configured():
+            r2.put(key, data, content_type)
+            url = ''
+        else:
+            url = cls._upload(key, data, content_type)
         return TaskArtifact.objects.create(
             org=org,
             task=task,
@@ -109,9 +119,28 @@ class ArtifactStore:
         )
 
     @classmethod
+    def link(cls, artifact: TaskArtifact) -> str:
+        """An address the file can be fetched from right now: its public CDN
+        URL on Bunny, a short-lived signed one on R2."""
+        if artifact.url:
+            return artifact.url
+        if artifact.storage_key and r2.configured():
+            return r2.presigned_url(artifact.storage_key)
+        return ''
+
+    @classmethod
+    def read(cls, artifact: TaskArtifact) -> bytes:
+        if artifact.url or not r2.configured():
+            raise RuntimeError('Only R2-stored artifacts can be read back here.')
+        return r2.get(artifact.storage_key)
+
+    @classmethod
     def delete(cls, artifact: TaskArtifact) -> None:
         if artifact.storage_key:
-            delete_file(artifact.storage_key)
+            if artifact.url:
+                delete_file(artifact.storage_key)
+            elif r2.configured():
+                r2.delete(artifact.storage_key)
         artifact.delete()
 
     @staticmethod
